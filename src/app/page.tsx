@@ -1,0 +1,78 @@
+"use client";
+
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { Avatar, BottomNav, GroupPhoto, Loading } from "@/components/ui";
+import { computeBalances } from "@/lib/balances";
+import { fmt, fmtSigned, plural } from "@/lib/format";
+import { seedDemo, useData } from "@/lib/store";
+
+export default function Home() {
+  const data = useData();
+  const router = useRouter();
+  if (!data) return <Loading />;
+
+  const rows = data.groups.map((g) => {
+    const txs = data.transactions.filter((t) => t.groupId === g.id);
+    const bal = computeBalances(g.members, txs);
+    return { g, mine: g.meId ? bal.get(g.meId) ?? 0 : null, count: txs.length };
+  });
+  const owed = rows.reduce((a, r) => a + Math.max(0, r.mine ?? 0), 0);
+  const owe = rows.reduce((a, r) => a + Math.max(0, -(r.mine ?? 0)), 0);
+  const total = owed - owe;
+  const me = data.groups.find((g) => g.meId)?.members.find((m) => m.id === data.groups.find((x) => x.meId)?.meId);
+
+  return (
+    <main className="screen">
+      <div className="hdr" style={{ margin: "10px 0 14px" }}>
+        <div>
+          <div className="mu small">{me ? `Ahoj, ${me.name}` : "Ahoj"}</div>
+          <h1 className="h1" style={{ marginTop: 2 }}>Tvoje skupiny</h1>
+        </div>
+        {me && <Link href="/profile" aria-label="Profil"><Avatar name={me.name} accent /></Link>}
+      </div>
+
+      {rows.length === 0 ? (
+        <div className="card empty">
+          <div className="h1" style={{ fontSize: 22 }}>Zatiaľ žiadna skupina</div>
+          <p className="mu">Založ skupinu pre výlet, byt alebo obedy a pridávaj spoločné výdavky.</p>
+          <div className="stack">
+            <Link href="/groups/new" className="btn block">+ Nová skupina</Link>
+            <button className="btn ghost block" onClick={() => router.push(`/groups/${seedDemo()}`)}>Vyskúšať s ukážkovými dátami</button>
+          </div>
+        </div>
+      ) : (
+        <>
+          <div className="card" style={{ padding: "18px 18px 16px" }}>
+            <div className="mu small">Celkový zostatok</div>
+            <div className={`big tn ${total > 0 ? "pos" : total < 0 ? "neg" : ""}`} style={{ fontSize: 38, margin: "4px 0 12px" }}>
+              {fmtSigned(total)} €
+            </div>
+            <div className="row">
+              <div><div className="mu small">Dlhujú ti</div><div className="amt pos">{fmt(owed)} €</div></div>
+              <div><div className="mu small">Ty dlžíš</div><div className="amt neg">{fmt(owe)} €</div></div>
+            </div>
+          </div>
+
+          <div className="sec"><b>Skupiny</b><span className="mu small">{rows.length}</span></div>
+          <div className="card list">
+            {rows.map(({ g, mine, count }) => (
+              <Link key={g.id} href={`/groups/${g.id}`} className="rowi">
+                <GroupPhoto group={g} />
+                <div className="grow">
+                  <b className="ellip" style={{ display: "block" }}>{g.name}</b>
+                  <div className="mu small">{plural(g.members.length, "člen", "členovia", "členov")} · {plural(count, "transakcia", "transakcie", "transakcií")}</div>
+                </div>
+                <div className={`amt ${mine && mine > 0 ? "pos" : mine && mine < 0 ? "neg" : "mu"}`}>
+                  {mine === null ? "" : mine === 0 ? "vyrovnané" : `${fmtSigned(mine)} €`}
+                </div>
+              </Link>
+            ))}
+          </div>
+          <Link href="/groups/new" className="btn ghost block" style={{ marginTop: 14 }}>+ Nová skupina</Link>
+        </>
+      )}
+      <BottomNav active="groups" plusHref="/groups/new" />
+    </main>
+  );
+}

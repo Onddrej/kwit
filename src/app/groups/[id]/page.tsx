@@ -1,0 +1,188 @@
+"use client";
+
+import Link from "next/link";
+import { useParams } from "next/navigation";
+import { useEffect, useState } from "react";
+import { BubbleChart } from "@/components/BubbleChart";
+import { Icon } from "@/components/icons";
+import { Avatar, BottomNav, GroupPhoto, Header, Loading, TxRow } from "@/components/ui";
+import { fmt, fmtSigned, plural, today } from "@/lib/format";
+import { addMember, deleteTransaction, removeMember, saveTransaction, updateGroup } from "@/lib/store";
+import type { Payment } from "@/lib/types";
+import { useGroup } from "@/lib/useGroup";
+
+type Tab = "balances" | "transactions" | "members";
+
+export default function GroupPage() {
+  const { id } = useParams<{ id: string }>();
+  const view = useGroup(id);
+  const [tab, setTab] = useState<Tab>("balances");
+  const [toast, setToast] = useState<{ text: string; undo?: () => void } | null>(null);
+  const [memberFilter, setMemberFilter] = useState("");
+  const [typeFilter, setTypeFilter] = useState<"" | "expense" | "transfer">("");
+  const [newMember, setNewMember] = useState("");
+
+  useEffect(() => {
+    if (!toast) return;
+    const t = setTimeout(() => setToast(null), 5000);
+    return () => clearTimeout(t);
+  }, [toast]);
+
+  if (view.loading) return <Loading />;
+  if (!view.group)
+    return (
+      <main className="screen">
+        <Header back="/" title="Skupina" />
+        <div className="card empty"><p className="mu">Táto skupina neexistuje alebo bola zmazaná.</p><Link className="btn" href="/">Späť na skupiny</Link></div>
+      </main>
+    );
+
+  const { group, txs, balances, payments } = view;
+  const name = (mid: string) => group.members.find((m) => m.id === mid)?.name ?? "?";
+  const usedIds = new Set(txs.flatMap((t) => [...t.payers.map((p) => p.memberId), ...t.shares.map((s) => s.memberId)]));
+
+  const record = (p: Payment) => {
+    const txId = saveTransaction({
+      groupId: group.id,
+      type: "transfer",
+      title: `${name(p.from)} → ${name(p.to)}`,
+      date: today(),
+      amount: p.amount,
+      payers: [{ memberId: p.from, amount: p.amount }],
+      splitMode: "exact",
+      shares: [{ memberId: p.to, value: p.amount }],
+    });
+    setToast({ text: `Zaznamenaný prevod ${fmt(p.amount)} €`, undo: () => deleteTransaction(txId) });
+  };
+
+  const filtered = txs.filter(
+    (t) =>
+      (!typeFilter || t.type === typeFilter) &&
+      (!memberFilter || t.payers.some((p) => p.memberId === memberFilter) || t.shares.some((s) => s.memberId === memberFilter && s.value > 0)),
+  );
+  const filteredSum = filtered.filter((t) => t.type === "expense").reduce((a, t) => a + t.amount, 0);
+
+  return (
+    <main className="screen">
+      <Header
+        back="/"
+        left={<GroupPhoto group={group} />}
+        title={
+          <div style={{ minWidth: 0 }}>
+            <div className="big ellip" style={{ fontSize: 20 }}>{group.name}</div>
+            <div className="mu small">{plural(group.members.length, "člen", "členovia", "členov")} · {group.currency}</div>
+          </div>
+        }
+        right={<Link href={`/groups/${group.id}/settings`} className="icon-btn" aria-label="Nastavenia skupiny"><Icon name="settings" /></Link>}
+      />
+
+      <div className="seg" role="tablist">
+        {([["balances", "Zostatky"], ["transactions", "Transakcie"], ["members", "Členovia"]] as const).map(([k, l]) => (
+          <button key={k} role="tab" aria-selected={tab === k} className={tab === k ? "on" : ""} onClick={() => setTab(k)}>{l}</button>
+        ))}
+      </div>
+
+      {tab === "balances" && (
+        <>
+          <div className="card" style={{ marginTop: 10, padding: "10px 10px 12px" }}>
+            <BubbleChart members={group.members} balances={balances} />
+          </div>
+
+          <div className="sec"><b>Navrhované vyrovnanie</b><span className="mu small">{payments.length ? plural(payments.length, "platba", "platby", "platieb") : ""}</span></div>
+          {payments.length ? (
+            <div className="card list">
+              {payments.map((p) => (
+                <div key={p.from + p.to} className="rowi" style={{ padding: "8px 14px" }}>
+                  <div className="grow"><b>{name(p.from)}</b> <span className="mu">→</span> <b>{name(p.to)}</b> <span className="amt" style={{ marginLeft: 6 }}>{fmt(p.amount)} €</span></div>
+                  <button className="btn sm" onClick={() => record(p)}>Zaznamenať</button>
+                </div>
+              ))}
+            </div>
+          ) : (
+            <div className="card" style={{ padding: 14 }}><span className="mu">Nikto nikomu nič nedlží.</span></div>
+          )}
+
+          <div className="sec"><b>Posledné transakcie</b>{txs.length > 3 && <button className="mu small" onClick={() => setTab("transactions")}>Všetky</button>}</div>
+          {txs.length ? (
+            <div className="card list">{txs.slice(0, 3).map((t) => <TxRow key={t.id} tx={t} members={group.members} href={`/groups/${group.id}/tx/${t.id}`} />)}</div>
+          ) : (
+            <div className="card empty"><p className="mu">Zatiaľ žiadne výdavky. Pridaj prvý tlačidlom plus.</p></div>
+          )}
+        </>
+      )}
+
+      {tab === "transactions" && (
+        <>
+          <div className="chips" style={{ margin: "10px 0 2px" }}>
+            <select className="chip" value={memberFilter} onChange={(e) => setMemberFilter(e.target.value)} aria-label="Filter podľa člena">
+              <option value="">Všetci</option>
+              {group.members.map((m) => <option key={m.id} value={m.id}>{m.name}</option>)}
+            </select>
+            <select className="chip" value={typeFilter} onChange={(e) => setTypeFilter(e.target.value as typeof typeFilter)} aria-label="Filter podľa typu">
+              <option value="">Výdavky aj prevody</option>
+              <option value="expense">Len výdavky</option>
+              <option value="transfer">Len prevody</option>
+            </select>
+          </div>
+          <div className="sec"><b>{plural(filtered.length, "transakcia", "transakcie", "transakcií")}</b><span className="mu small">výdavky spolu {fmt(filteredSum)} €</span></div>
+          {filtered.length ? (
+            <div className="card list">{filtered.map((t) => <TxRow key={t.id} tx={t} members={group.members} href={`/groups/${group.id}/tx/${t.id}`} />)}</div>
+          ) : (
+            <div className="card empty"><p className="mu">Nič tu nie je.</p></div>
+          )}
+        </>
+      )}
+
+      {tab === "members" && (
+        <>
+          <div className="card list" style={{ marginTop: 10 }}>
+            {group.members.map((m) => {
+              const b = balances.get(m.id) ?? 0;
+              const isMe = group.meId === m.id;
+              const removable = b === 0 && !usedIds.has(m.id);
+              return (
+                <div key={m.id} className="rowi">
+                  <Avatar name={m.name} accent={isMe} />
+                  <div className="grow">
+                    <b>{m.name}</b>{isMe && <span className="tag">ty</span>}
+                    <div className={`small tn ${b > 0 ? "pos" : b < 0 ? "neg" : "mu"}`} style={{ marginTop: 2 }}>{fmtSigned(b)} €</div>
+                  </div>
+                  {!isMe && <button className="btn sm soft" onClick={() => updateGroup(group.id, { meId: m.id })}>To som ja</button>}
+                  {removable ? (
+                    <button className="btn sm red" onClick={() => removeMember(group.id, m.id)}>Odstrániť</button>
+                  ) : (
+                    <span className="mu small" title={b !== 0 ? "Člen má nenulový zostatok" : "Člen má transakcie"} style={{ display: "flex", gap: 4, alignItems: "center" }}>
+                      <Icon name="lock" size={14} />
+                    </span>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+          <p className="mu small" style={{ margin: "8px 4px 0" }}>Člena so zostatkom alebo s transakciami nemožno odstrániť.</p>
+          <form
+            className="card field"
+            style={{ marginTop: 12 }}
+            onSubmit={(e) => {
+              e.preventDefault();
+              if (newMember.trim()) addMember(group.id, newMember.trim());
+              setNewMember("");
+            }}
+          >
+            <label htmlFor="new-m">Nový člen</label>
+            <input id="new-m" value={newMember} onChange={(e) => setNewMember(e.target.value)} placeholder="meno" enterKeyHint="done" />
+            <button className="btn sm" type="submit" disabled={!newMember.trim()}>Pridať</button>
+          </form>
+        </>
+      )}
+
+      {toast && (
+        <div className="banner ok" role="status" style={{ position: "fixed", left: 16, right: 16, bottom: 100, maxWidth: 448, margin: "0 auto", boxShadow: "var(--sh)", zIndex: 30 }}>
+          <Icon name="check" size={18} /> <span style={{ flex: 1 }}>{toast.text}</span>
+          {toast.undo && <button style={{ fontWeight: 700, color: "var(--ac-dk)" }} onClick={() => { toast.undo?.(); setToast(null); }}>Späť</button>}
+        </div>
+      )}
+      <BottomNav active="groups" plusHref={`/groups/${group.id}/tx/new`} />
+    </main>
+  );
+}
