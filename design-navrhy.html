@@ -1,0 +1,263 @@
+<!doctype html>
+<html lang="sk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kwit – návrhy dizajnu</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500;600&family=Manrope:wght@400;500;600;700;800&family=Poppins:wght@400;500;600;700&family=Sora:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600;700&family=Bricolage+Grotesque:opsz,wght@12..96,400;500;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=DM+Serif+Display&family=DM+Sans:wght@400;500;700&family=Space+Grotesk:wght@400;500;700&family=Nunito:wght@400;600;700;800&family=Fraunces:opsz,wght@9..144,400;9..144,600;9..144,700&family=Figtree:wght@400;500;600;700;800&family=Outfit:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--pbg:#e9e7e2;--ptx:#16171a;--pmu:#6a6c72;--pchip:#fff;--pline:#d6d3cc}
+@media (prefers-color-scheme:dark){:root{--pbg:#131316;--ptx:#f0f0f2;--pmu:#9a9ca4;--pchip:#1e1f24;--pline:#2c2d33}}
+*{box-sizing:border-box;margin:0}
+body{background:var(--pbg);color:var(--ptx);font-family:Inter,system-ui,sans-serif;padding:0 16px 80px}
+.pghd{max-width:1300px;margin:0 auto;padding:40px 0 16px}
+.pghd h1{font-size:30px;letter-spacing:-.02em}
+.pghd p{color:var(--pmu);margin-top:8px;max-width:680px;line-height:1.5}
+.chips{position:sticky;top:0;z-index:10;background:var(--pbg);padding:10px 0;max-width:1300px;margin:0 auto;display:flex;gap:8px;overflow-x:auto;scrollbar-width:none}
+.chips a{flex:none;background:var(--pchip);border:1px solid var(--pline);color:var(--ptx);text-decoration:none;font-size:13px;padding:6px 12px;border-radius:99px}
+.chips a:hover{border-color:var(--ptx)}
+.grp{max-width:1300px;margin:48px auto 0;font-size:12px;letter-spacing:.1em;text-transform:uppercase;color:var(--pmu)}
+section.theme{max-width:1300px;margin:0 auto;padding:36px 0 8px;border-top:1px solid var(--pline);margin-top:16px}
+.th-head{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 16px;margin-bottom:6px}
+.th-head .no{font-size:13px;color:var(--pmu);font-variant-numeric:tabular-nums}
+.th-head h2{font-size:22px;letter-spacing:-.01em}
+.th-desc{color:var(--pmu);font-size:14px;line-height:1.5;max-width:680px;margin-bottom:22px}
+.prow{display:flex;flex-wrap:wrap;gap:28px}
+
+/* ---------- phone frame + shared bits ---------- */
+.phone{width:390px;height:844px;flex:none;border-radius:46px;border:9px solid #0d0d0f;box-shadow:0 18px 40px rgba(0,0,0,.25);overflow:hidden;position:relative;
+  background:var(--bg);color:var(--tx);font-family:var(--font),system-ui,sans-serif;font-size:14px;line-height:1.25}
+.phone *{font-family:inherit}
+.pg{height:100%;position:relative;display:flex;flex-direction:column;overflow:hidden}
+.sb{display:flex;justify-content:space-between;align-items:center;height:44px;padding:6px 24px 0;font-size:13px;font-weight:600;flex:none}
+.sb span:last-child{letter-spacing:2px;font-size:11px}
+.ico{stroke:currentColor;fill:none;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.bw{position:relative}
+.bb{position:absolute;transform:translate(-50%,-50%);border-radius:50%;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;line-height:1.15}
+.tn{font-variant-numeric:tabular-nums}
+
+/* ---------- legacy: Mint Fresh (nested) ---------- */
+.mint{
+.scr{height:100%;display:flex;flex-direction:column;padding:0 16px;position:relative}
+.hd,.big{font-family:var(--head),var(--font),sans-serif;font-weight:var(--hw);letter-spacing:var(--ls,-.01em)}
+.mu{color:var(--mu)}.pos{color:var(--pos)}.neg{color:var(--neg)}
+.card{background:var(--su);border:var(--bw) solid var(--ln);border-radius:var(--r);box-shadow:var(--sh)}
+.av{width:34px;height:34px;border-radius:50%;flex:none;display:grid;place-items:center;font-size:13px;font-weight:700;background:var(--su2);color:var(--tx);border:var(--bw) solid var(--ln)}
+.av.sm{width:26px;height:26px;font-size:11px}
+.av.ac{background:var(--ac);color:var(--onac);border-color:var(--ac)}
+.btn{background:var(--ac);color:var(--onac);border:var(--bw) solid var(--ln);border-radius:calc(var(--r)*.7);padding:9px 14px;font-weight:700;font-size:13px;box-shadow:var(--sh)}
+.btn.ghost{background:transparent;color:var(--ac);border-color:var(--ac);box-shadow:none}
+.rowi{display:flex;align-items:center;gap:12px;padding:12px 14px;border-bottom:1px solid var(--ln)}
+.rowi:last-child{border-bottom:0}
+.rowi .grow{flex:1;min-width:0}
+.rowi b{font-weight:600}
+.small{font-size:12px}
+.amt{font-variant-numeric:tabular-nums;font-weight:700;white-space:nowrap}
+.seg{display:flex;background:var(--su2);border-radius:calc(var(--r)*.8);padding:3px;gap:2px;border:var(--bw) solid var(--ln)}
+.seg span{flex:1;text-align:center;padding:8px 4px;border-radius:calc(var(--r)*.6);font-size:13px;font-weight:600;color:var(--mu)}
+.seg span.on{background:var(--ac);color:var(--onac)}
+.chip{display:inline-block;padding:6px 11px;border-radius:99px;border:var(--bw) solid var(--ln);background:var(--su);font-size:12.5px;font-weight:600;color:var(--mu)}
+.chip.on{background:var(--ac);color:var(--onac);border-color:var(--ac)}
+.sec{display:flex;justify-content:space-between;align-items:baseline;margin:16px 2px 8px}
+.sec b{font-size:15px}
+.nav{position:absolute;left:0;right:0;bottom:0}
+.nav-in{display:flex;align-items:center;justify-content:space-around;padding:8px 8px 22px;background:var(--su);border-top:var(--bw) solid var(--ln);color:var(--mu)}
+.nav-in div{display:flex;flex-direction:column;align-items:center;gap:3px;font-size:10.5px;font-weight:600;min-width:64px}
+.nav-in div.on{color:var(--ac)}
+.nav-in .fab{background:var(--ac);color:var(--onac);width:52px;height:52px;border-radius:calc(var(--r)*.9);min-width:0;margin-top:-18px;justify-content:center;box-shadow:var(--sh);border:var(--bw) solid var(--ln)}
+.bub-wrap{position:relative;height:226px;margin:0 auto;width:100%}
+.bub{position:absolute;border-radius:50%;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;transform:translate(-50%,-50%);line-height:1.15}
+.bub b{font-size:12px;font-weight:700}.bub span{font-size:11.5px;font-weight:600;font-variant-numeric:tabular-nums}
+.bs-fill .bub{background:var(--c);color:#fff;border:var(--bw) solid var(--ln)}
+.legend{display:flex;gap:14px;justify-content:center;font-size:11.5px;color:var(--mu);margin-top:2px}
+.legend i{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:5px}
+.kp{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.kp span{height:38px;display:grid;place-items:center;border-radius:calc(var(--r)*.6);background:var(--su);border:var(--bw) solid var(--ln);font-weight:600;font-size:16px}
+.kp span.op{background:var(--su2);color:var(--ac)}
+.field{padding:10px 14px;display:flex;justify-content:space-between;align-items:center}
+}
+</style>
+</head>
+<body>
+<div class="pghd">
+  <h1>Kwit – návrhy dizajnu</h1>
+  <p>Tri zostávajúce návrhy: Mint Fresh (01), Wallet (02) a Pager (03). Tri obrazovky v každom: <b>Prehľad skupín</b>, <b>Detail skupiny</b> a <b>Nový výdavok</b>. 390 × 844.</p>
+</div>
+<nav class="chips" id="chips"></nav>
+<main id="main"></main>
+
+<script>
+const I={
+ home:'M3 11l9-8 9 8v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z',
+ act:'M3 12h4l3-8 4 16 3-8h4',
+ plus:'M12 5v14M5 12h14',
+ user:'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21a8 8 0 0 1 16 0',
+ back:'M15 18l-6-6 6-6',
+ share:'M12 3v12M7 8l5-5 5 5M5 14v6h14v-6',
+ close:'M6 6l12 12M18 6L6 18',
+ chev:'M9 6l6 6-6 6',
+ arrow:'M5 12h14M13 6l6 6-6 6',
+ menu:'M4 7h16M4 12h16M4 17h16',
+ dots:'M5 12h.01M12 12h.01M19 12h.01',
+ search:'M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM21 21l-4-4',
+ check:'M5 12l5 5 9-10',
+ calc:'M6 3h12v18H6zM9 7h6M9 12h.01M12 12h.01M15 12h.01M9 16h.01M12 16h.01M15 16h.01',
+ users:'M9 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zM2 20a7 7 0 0 1 14 0M16 4.5a3.5 3.5 0 0 1 0 6.5M18 14a7 7 0 0 1 4 6',
+ swap:'M7 4L3 8l4 4M3 8h14M17 20l4-4-4-4M21 16H7',
+ send:'M4 12l16-8-6 16-2-7z',
+ list:'M4 6h16M4 12h16M4 18h10',
+ bell:'M6 17V11a6 6 0 0 1 12 0v6l2 2H4zM10 21h4',
+ cal:'M4 6h16v14H4zM4 10h16M8 3v4M16 3v4'
+};
+const ic=(k,s=22,w=2)=>`<svg class="ico" width="${s}" height="${s}" viewBox="0 0 24 24" style="stroke-width:${w}"><path d="${I[k]}"/></svg>`;
+const SB=(c='')=>`<div class="sb ${c}"><span>9:41</span><span>●●● ▮</span></div>`;
+const MEM=[['Ondrej',85.7],['Peter',-48.2],['Jana',-37.5],['Marta',24.1],['Tomáš',-24.1]];
+const fm=v=>Math.abs(v).toFixed(2).replace('.',',');
+const sg=v=>(v<0?'−':'+')+fm(v);
+const PAY=[['Peter','Ondrej','48,20'],['Jana','Ondrej','37,50'],['Tomáš','Marta','24,10']];
+const GR=[['⛰️','Chata Tatry','5 členov · 18 transakcií',85.7],['🏠','Byt Brno','3 členovia · 42 transakcií',-23.1],['🏖️','Chorvátsko 2026','6 členov · 27 transakcií',14.4],['🍜','Obedy v práci','4 členovia · 9 transakcií',0]];
+const TX=[['Večera v koliba','Ondrej','48,50','12. 7.','expense','Halušky pre všetkých, Peter mal navyše pivo'],['Lístky na lanovku','Marta','96,00','12. 7.','expense','Skupinová zľava, 4 dospelí + 1 študent'],['Jana → Marta','Jana','20,00','11. 7.','transfer','Vrátené za raňajky'],['Nákup v Tescu','Peter','63,20','10. 7.','expense','Jedlo na dva dni, bez alkoholu'],['Drevo na kúrenie','Tomáš','22,80','9. 7.','expense','Platené hotovosťou chatárovi']];
+const PH=(e,s=36,bg='#cfd8dc')=>`<div style="width:${s}px;height:${s}px;border-radius:30%;background:${bg};display:grid;place-items:center;font-size:${Math.round(s*.5)}px;flex:none;overflow:hidden">${e}</div>`;
+const KEYS=['7','8','9','÷','4','5','6','×','1','2','3','−',',','0','⌫','+'];
+const kp=(c='kp')=>`<div class="${c}">${KEYS.map(k=>`<span class="${'÷×−+'.includes(k)?'op':''}">${k}</span>`).join('')}</div>`;
+const P0=[[.325,.44],[.64,.33],[.75,.67],[.16,.76],[.48,.79]];
+function bubs(W,H,k,pos=P0){return `<div class="bw" style="width:${W}px;height:${H}px">`+MEM.map((m,i)=>{const d=2*k*Math.sqrt(Math.abs(m[1]));return `<div class="bb ${m[1]<0?'neg':'pos'}" style="left:${pos[i][0]*W}px;top:${pos[i][1]*H}px;width:${d}px;height:${d}px"><b>${m[0]}</b><span>${sg(m[1])}</span></div>`}).join('')+'</div>'}
+const D=[];
+const reg=o=>D.push(o);
+/* ================= 01 Mint Fresh (ponechaný) ================= */
+(()=>{
+const t={f:'Inter',h:'Inter',hw:700,bg:'#f4f8f6',su:'#fff',su2:'#e8f2ee',tx:'#10231c',mu:'#6b8179',ac:'#16a37f',onac:'#fff',pos:'#16a37f',neg:'#e5584b',ln:'#e1ece7',r:20,bw:0,sh:'0 6px 20px rgba(16,35,28,.07)'};
+const av=(x,c='')=>`<div class="av ${c}">${x}</div>`;
+const nav=on=>`<div class="nav"><div class="nav-in"><div class="${on==0?'on':''}">${ic('home')}Skupiny</div><div>${ic('act')}Aktivita</div><div class="fab">${ic('plus')}</div><div>${ic('user')}Profil</div></div></div>`;
+const home=()=>`<div class="scr">${SB()}
+ <div style="display:flex;justify-content:space-between;align-items:center;margin:6px 0 14px"><div><div class="mu small">Ahoj, Ondrej</div><div class="big" style="font-size:28px;margin-top:2px">Tvoje skupiny</div></div>${av('O','ac')}</div>
+ <div class="card" style="padding:18px 18px 16px"><div class="mu small">Celkový zostatok</div><div class="big pos" style="font-size:38px;margin:4px 0 12px;font-variant-numeric:tabular-nums">+77,00 €</div>
+  <div style="display:flex;gap:10px"><div style="flex:1"><div class="mu small">Dlhujú ti</div><div class="amt pos">100,10 €</div></div><div style="flex:1"><div class="mu small">Ty dlžíš</div><div class="amt neg">23,10 €</div></div><div class="btn" style="align-self:center">Vyrovnať</div></div></div>
+ <div class="sec"><b class="hd">Skupiny</b><span class="mu small">Zoradiť ▾</span></div>
+ <div class="card" style="overflow:hidden">${GR.map(g=>`<div class="rowi">${PH(g[0],40,'#e8f2ee')}<div class="grow"><b>${g[1]}</b><div class="mu small">${g[2]}</div></div><div class="amt ${g[3]>0?'pos':g[3]<0?'neg':'mu'}">${g[3]?sg(g[3])+' €':'vyrovnané'}</div></div>`).join('')}</div>
+ <div style="margin-top:14px;display:flex;gap:10px"><div class="btn ghost" style="flex:1;text-align:center">+ Nová skupina</div><div class="btn ghost" style="flex:1;text-align:center">Pripojiť cez odkaz</div></div>${nav(0)}</div>`;
+const group=()=>{const B=[['Ondrej',85.7,'pos',100,100],['Peter',48.2,'neg',205,75],['Jana',37.5,'neg',240,152],['Marta',24.1,'pos',45,172],['Tomáš',24.1,'neg',150,178]];
+ const bs=B.map(b=>{const d=2*5.4*Math.sqrt(b[1]);return `<div class="bub" style="--c:var(--${b[2]});left:${b[3]}px;top:${b[4]}px;width:${d}px;height:${d}px"><b>${b[0]}</b><span>${b[2]=='pos'?'+':'−'}${fm(b[1])}</span></div>`}).join('');
+ return `<div class="scr">${SB()}
+ <div style="display:flex;align-items:center;justify-content:space-between;margin:2px 0 10px"><div style="display:flex;align-items:center;gap:6px">${ic('back')}${PH('⛰️',40,'#e8f2ee')}<div><div class="big" style="font-size:20px">Chata Tatry</div><div class="mu small">5 členov · EUR</div></div></div>${ic('share')}</div>
+ <div class="seg"><span class="on">Zostatky</span><span>Transakcie</span><span>Aktivita</span></div>
+ <div class="card bs-fill" style="margin-top:10px;padding:8px 8px 8px"><div class="bub-wrap" style="height:210px"><div style="position:absolute;inset:0;width:340px;left:50%;margin-left:-170px">${bs}</div></div></div>
+ <div class="sec" style="margin:12px 2px 6px"><b class="hd">Navrhované vyrovnanie</b><span class="mu small">3 platby</span></div>
+ <div class="card" style="overflow:hidden">${PAY.map(p=>`<div class="rowi" style="padding:7px 14px"><div class="grow"><b>${p[0]}</b> <span class="mu">→</span> <b>${p[1]}</b> <span class="amt" style="margin-left:6px">${p[2]} €</span></div><div class="btn" style="padding:6px 10px;font-size:12px">Zaznamenať</div></div>`).join('')}</div>
+ <div class="sec" style="margin:12px 2px 6px"><b class="hd">Posledné výdavky</b><span class="mu small">Všetky</span></div>
+ <div class="card" style="overflow:hidden">${TX.slice(0,2).map(x=>`<div class="rowi" style="padding:8px 14px"><div class="grow"><b>${x[0]}</b><div class="mu small">${x[5]}</div></div><div class="amt small">${x[2]} €</div></div>`).join('')}</div>${nav(0)}</div>`};
+const add=()=>`<div class="scr" style="padding-bottom:12px">${SB()}
+ <div style="display:flex;align-items:center;justify-content:space-between;margin:2px 0 10px">${ic('close')}<div class="big" style="font-size:18px">Nový výdavok</div><div style="width:22px"></div></div>
+ <div class="seg"><span class="on">Výdavok</span><span>Prevod</span><span>Príjem</span></div>
+ <div class="card field" style="margin-top:10px"><span class="mu">Názov</span><b>Večera v koliba</b></div>
+ <div class="card field" style="margin-top:6px"><span class="mu">Poznámka</span><span class="small">Halušky pre všetkých</span></div>
+ <div style="text-align:center;margin:8px 0 4px"><div class="mu small tn">32,00 + 16,50</div><div class="big tn" style="font-size:40px">48,50 <span class="mu" style="font-size:24px">€</span></div></div>
+ <div style="display:flex;gap:6px;align-items:center;margin-bottom:6px"><span class="mu small">Platil</span><span class="chip on">Ondrej</span><span class="chip">+ ďalší platiteľ</span></div>
+ <div style="display:flex;gap:6px;margin-bottom:6px"><span class="chip on">Rovnomerne</span><span class="chip">Sumy</span><span class="chip">%</span><span class="chip">Váhy</span></div>
+ <div class="card" style="overflow:hidden">${MEM.map(m=>`<div class="rowi" style="padding:4px 12px;gap:10px">${av(m[0][0],'sm')}<div class="grow">${m[0]}</div><div class="amt small">9,70 €</div><div style="width:18px;height:18px;border-radius:50%;background:var(--ac);color:#fff;display:grid;place-items:center;font-size:11px">✓</div></div>`).join('')}</div>
+ <div class="small pos" style="text-align:center;margin:5px 0 6px;font-weight:600">✓ Delenie sedí: 48,50 € z 48,50 €</div>
+ ${kp()}<div class="btn" style="margin-top:auto;text-align:center;padding:12px;font-size:15px">Uložiť výdavok</div></div>`;
+const s=[`--font:'${t.f}'`,`--head:'${t.h}'`,`--hw:${t.hw}`,`--bg:${t.bg}`,`--su:${t.su}`,`--su2:${t.su2}`,`--tx:${t.tx}`,`--mu:${t.mu}`,`--ac:${t.ac}`,`--onac:${t.onac}`,`--pos:${t.pos}`,`--neg:${t.neg}`,`--ln:${t.ln}`,`--r:${t.r}px`,`--bw:${t.bw}px`,`--sh:${t.sh}`].join(';');
+reg({sec:'Ponechaný z prvého kola',n:'Mint Fresh',cls:'mint',vars:s,d:'Svieže a svetlé, spodná lišta so stredovým tlačidlom. Tvoj obľúbený smer, doplnený o poznámky pri výdavkoch a fotku skupiny.',css:'',s:[home,group,add]});
+})();
+
+/* ================= 04 Wallet ================= */
+const WC=['#1f6f5c','#e4572e','#3a6ea5','#7b7f87'];
+reg({sec:'Kreatívne layouty',n:'Wallet',cls:'wal',d:'Skupiny sú karty poskladané na seba ako v peňaženke. Detail skupiny je farebná karta s fotkou, vyrovnanie sa „potiahne“. Navigácia je len plávajúce tlačidlo a avatar.',
+css:`&{--bg:#f2f0ec;--tx:#1d1d1b;--font:'Bricolage Grotesque';--mu:#7a776f;--pos:#1f8a5b;--neg:#d6452a}
+& .pad{padding:0 16px}
+& .hdr{display:flex;justify-content:space-between;align-items:center;margin:6px 0 10px}
+& .stack{position:relative;margin:16px 16px 0}
+& .wc{position:absolute;left:0;right:0;height:196px;border-radius:24px;padding:14px 18px;color:#fff;box-shadow:0 -4px 14px rgba(0,0,0,.12)}
+& .wc .r{display:flex;align-items:center;gap:10px}
+& .wc b{font-weight:700;font-size:17px}& .wc .bal{margin-left:auto;font-weight:700;font-variant-numeric:tabular-nums}
+& .fabr{position:absolute;right:20px;bottom:24px;width:60px;height:60px;border-radius:22px;background:#1d1d1b;color:#fff;display:grid;place-items:center;box-shadow:0 8px 20px rgba(0,0,0,.25)}
+& .pan{background:#fff;border-radius:24px;padding:10px}
+& .row{display:flex;align-items:center;gap:10px;padding:9px 6px;border-bottom:1px solid #eee}
+& .row:last-child{border:0}& .row .g{flex:1}& .row small{display:block;color:var(--mu);font-size:12px}
+& .sw{display:flex;align-items:center;gap:10px;background:#f2f0ec;border-radius:99px;padding:6px 6px 6px 14px;margin:6px 0}
+& .sw .h{width:38px;height:38px;border-radius:50%;background:#1d1d1b;color:#fff;display:grid;place-items:center}
+& .bb{color:#fff}& .bb.pos{background:var(--pos)}& .bb.neg{background:var(--neg)}
+& .bb b{font-size:11px}& .bb span{font-size:11px}
+& .lab{font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--mu);margin:14px 4px 6px}
+& .bars div{display:flex;align-items:center;gap:8px;font-size:12px;margin:4px 0}
+& .bars i{display:block;height:14px;border-radius:7px;background:#e4572e;flex:none}
+& .kp{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+& .kp span{height:38px;display:grid;place-items:center;border-radius:12px;background:#fff;font-weight:600;font-size:16px}
+& .kp span.op{background:#1d1d1b;color:#fff}`,
+s:[()=>`<div class="pg pad">${SB()}<div class="hdr"><div><div style="color:var(--mu);font-size:13px">Ahoj, Ondrej</div><div style="font-size:30px;font-weight:700;letter-spacing:-.03em;color:var(--pos)" class="tn">+77,00 €</div></div><div style="width:44px;height:44px;border-radius:50%;background:#1d1d1b;color:#fff;display:grid;place-items:center;font-weight:700">O</div></div>
+ <div class="stack" style="height:380px;margin:12px 0 0">${GR.map((g,i)=>`<div class="wc" style="top:${i*58}px;background:${WC[i]};z-index:${i}"><div class="r">${PH(g[0],i==3?44:34,'rgba(255,255,255,.22)')}<b>${g[1]}</b><span class="bal">${g[3]?sg(g[3])+' €':'vyrovnané'}</span></div>${i==3?`<div style="margin-top:16px;font-size:13px;opacity:.9">${g[2]}</div><div style="margin-top:50px;display:flex;gap:6px">${['O','M','P','J'].map(x=>`<span style="width:30px;height:30px;border-radius:50%;background:rgba(255,255,255,.25);display:grid;place-items:center;font-size:12px;font-weight:700">${x}</span>`).join('')}</div>`:''}</div>`).join('')}</div>
+ <div class="lab" style="margin-top:20px">Nedávna aktivita</div><div class="pan"><div class="row"><div class="g"><b>Marta pridala Lístky na lanovku</b><small>Chata Tatry · pred 2 hodinami</small></div><b class="tn">96,00 €</b></div><div class="row"><div class="g"><b>Peter zaplatil Nákup v Tescu</b><small>Byt Brno · včera</small></div><b class="tn">63,20 €</b></div></div>
+ <div class="fabr">${ic('plus',28)}</div></div>`,
+()=>`<div class="pg">${SB()}<div style="margin:0 16px;background:${WC[0]};border-radius:24px;padding:14px 16px 16px;color:#fff"><div style="display:flex;justify-content:space-between">${ic('back')}${ic('share')}</div><div style="display:flex;align-items:center;gap:12px;margin-top:8px">${PH('⛰️',54,'rgba(255,255,255,.22)')}<div><div style="font-size:24px;font-weight:700;letter-spacing:-.02em">Chata Tatry</div><div style="opacity:.85;font-size:13px">5 členov · EUR · tvoj zostatok</div></div></div><div style="font-size:34px;font-weight:700;margin-top:8px" class="tn">+85,70 €</div></div>
+ <div style="margin:10px 16px 0" class="pan"><div style="display:flex;justify-content:center">${bubs(330,196,4.9,[[.31,.44],[.65,.33],[.76,.68],[.15,.77],[.48,.8]])}</div></div>
+ <div class="lab" style="margin:12px 20px 4px">Navrhované vyrovnanie</div><div style="margin:0 16px">${PAY.map(p=>`<div class="sw"><div style="flex:1"><b>${p[0]} → ${p[1]}</b> <span class="tn" style="margin-left:6px">${p[2]} €</span></div><span style="font-size:11px;color:var(--mu)">potiahni</span><div class="h">${ic('arrow',18)}</div></div>`).join('')}</div>
+ <div class="lab" style="margin:10px 20px 4px">Výdavky</div><div class="pan" style="margin:0 16px">${TX.slice(0,2).map(x=>`<div class="row" style="padding:6px"><div class="g"><b>${x[0]}</b><small>${x[5]}</small></div><b class="tn">${x[2]} €</b></div>`).join('')}</div>
+ <div class="fabr">${ic('plus',28)}</div></div>`,
+()=>`<div class="pg">${SB()}<div style="display:flex;justify-content:space-between;align-items:center;padding:0 20px;height:36px">${ic('close')}<b>Nový výdavok</b><span style="width:22px"></span></div>
+ <div style="margin:6px 16px 0;background:#e4572e;color:#fff;border-radius:24px;padding:12px 18px 16px"><div style="display:flex;gap:6px;font-size:12px;font-weight:600"><span style="background:#fff;color:#e4572e;padding:5px 11px;border-radius:99px">Výdavok</span><span style="padding:5px 8px;opacity:.85">Prevod</span><span style="padding:5px 8px;opacity:.85">Príjem</span></div><div style="opacity:.85;margin-top:10px" class="tn">32,00 + 16,50</div><div style="font-size:48px;font-weight:700;letter-spacing:-.04em;line-height:1.1" class="tn">48,50 €</div></div>
+ <div class="pan" style="margin:10px 16px 0"><div class="row"><span style="color:var(--mu);width:80px">Názov</span><b>Večera v koliba</b></div><div class="row"><span style="color:var(--mu);width:80px">Poznámka</span><span>Halušky pre všetkých</span></div><div class="row"><span style="color:var(--mu);width:80px">Platil</span><b>Ondrej</b></div></div>
+ <div style="margin:10px 20px 0;display:flex;gap:6px;font-size:12px;font-weight:600"><span style="background:#1d1d1b;color:#fff;padding:6px 12px;border-radius:99px">Rovnomerne</span><span style="background:#fff;padding:6px 12px;border-radius:99px">Sumy</span><span style="background:#fff;padding:6px 12px;border-radius:99px">%</span><span style="background:#fff;padding:6px 12px;border-radius:99px">Váhy</span></div>
+ <div class="bars" style="margin:8px 20px 0">${MEM.map(m=>`<div><span style="width:52px">${m[0]}</span><i style="width:150px"></i><b class="tn">9,70 €</b></div>`).join('')}</div>
+ <div style="margin:auto 16px 16px"><div class="kp">${KEYS.map(k=>`<span class="${'÷×−+'.includes(k)?'op':''}">${k}</span>`).join('')}</div><div style="margin-top:8px;background:#1d1d1b;color:#fff;border-radius:16px;text-align:center;padding:13px;font-weight:700">Uložiť výdavok</div></div></div>`]});
+
+const ring=(s,w,p,c,t='rgba(128,128,128,.2)')=>{const r=(s-w)/2,L=2*Math.PI*r;return `<circle cx="${s/2}" cy="${s/2}" r="${r}" fill="none" stroke="${t}" stroke-width="${w}"/><circle cx="${s/2}" cy="${s/2}" r="${r}" fill="none" stroke="${c}" stroke-width="${w}" stroke-linecap="round" stroke-dasharray="${L*p} ${L}" transform="rotate(-90 ${s/2} ${s/2})"/>`};
+const spark=(pts,w=70,h=26)=>{const mx=Math.max(...pts),mn=Math.min(...pts);return pts.map((v,i)=>`${i?'L':'M'}${(i/(pts.length-1)*w).toFixed(1)} ${(h-(v-mn)/(mx-mn||1)*h).toFixed(1)}`).join('')};
+
+/* ================= 11 Pager ================= */
+const dock=on=>`<div class="dock">${[['home','Skupiny'],['act','Aktivita'],['plus','Pridať'],['user','Profil']].map((x,i)=>`<div class="${i==on?'on':''}">${ic(x[0],22)}${i==on?`<span>${x[1]}</span>`:''}</div>`).join('')}</div>`;
+reg({sec:'Kreatívne layouty',n:'Pager',cls:'pgr',d:'Všetko sa listuje do strán. Skupiny sú veľké karty v karuseli, bubliny a výdavky tiež nadväzujú ďalšou stranou. Spodná „dock“ lišta rozširuje len aktívnu položku.',
+css:`&{--bg:#e8eee4;--tx:#1d2b22;--font:'Outfit';--mu:#6a7a6f;--pos:#16794c;--neg:#c9432f}
+& .ph{display:flex;justify-content:space-between;align-items:center;padding:0 20px;height:48px}
+& .car{display:flex;gap:12px;padding:0 0 0 20px;overflow:hidden}
+& .cd{flex:none;width:296px;height:300px;border-radius:32px;padding:20px;display:flex;flex-direction:column;justify-content:space-between}
+& .dots{display:flex;gap:6px;justify-content:center;margin:12px 0}
+& .dots i{width:7px;height:7px;border-radius:50%;background:#b8c5bb}& .dots i.on{width:22px;border-radius:4px;background:#1d2b22}
+& .dock{position:absolute;left:20px;right:20px;bottom:22px;background:#1d2b22;border-radius:99px;padding:8px;display:flex;justify-content:space-between;color:#9fb2a5}
+& .dock div{height:48px;min-width:48px;border-radius:99px;display:flex;align-items:center;justify-content:center;gap:8px;padding:0 14px}
+& .dock div.on{background:#d3f26a;color:#1d2b22;font-weight:700}
+& .pill{font-size:13px;font-weight:600;background:#fff;border-radius:99px;padding:7px 14px;display:inline-block}
+& .bb{color:#fff}& .bb.pos{background:var(--pos)}& .bb.neg{background:var(--neg)}
+& .bb b{font-size:12px}& .bb span{font-size:12px}
+& .tcs{display:flex;gap:10px;padding:0 0 0 20px;overflow:hidden}
+& .tc{flex:none;width:236px;background:#fff;border-radius:22px;padding:14px}
+& .tc small{display:block;color:var(--mu);font-size:12.5px;margin-top:4px}
+& .kp{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;padding:0 20px}
+& .kp span{height:54px;display:grid;place-items:center;border-radius:20px;background:#fff;font-weight:600;font-size:22px}
+& .kp span.op{background:#1d2b22;color:#d3f26a}`,
+s:[()=>`<div class="pg">${SB()}<div class="ph"><div><div style="color:var(--mu);font-size:13px">Celkový zostatok</div><b class="tn" style="font-size:28px;color:var(--pos)">+77,00 €</b></div><div style="width:44px;height:44px;border-radius:50%;background:#1d2b22;color:#d3f26a;display:grid;place-items:center;font-weight:700">O</div></div>
+ <div class="car" style="margin-top:8px">${GR.slice(0,3).map((g,i)=>{const bg=['#d3f26a','#ffc7b0','#bfe0f5'][i];return `<div class="cd" style="background:${bg}"><div style="display:flex;justify-content:space-between">${PH(g[0],84,'rgba(255,255,255,.55)')}<span style="font-size:13px;font-weight:700">${g[2].split(' · ')[0]}</span></div><div><div style="font-size:26px;font-weight:700;letter-spacing:-.02em">${g[1]}</div><div class="tn" style="font-size:34px;font-weight:700;letter-spacing:-.03em;color:${g[3]>0?'#0e5a37':'#a8321f'}">${sg(g[3])} €</div></div></div>`}).join('')}</div>
+ <div class="dots"><i class="on"></i><i></i><i></i><i></i></div>
+ <div style="margin:0 20px;background:#fff;border-radius:22px;padding:14px"><b>Čo treba vyrovnať v Chate Tatry</b><div style="margin-top:6px;color:var(--mu)">Peter → Ondrej <b class="tn" style="color:var(--tx)">48,20 €</b></div><div style="color:var(--mu)">Jana → Ondrej <b class="tn" style="color:var(--tx)">37,50 €</b></div><div style="font-size:12.5px;color:var(--mu);margin-top:6px">Posledná poznámka: ${TX[0][5]}</div></div>${dock(0)}</div>`,
+()=>`<div class="pg">${SB()}<div class="ph">${ic('back')}<div style="display:flex;align-items:center;gap:8px">${PH('⛰️',34,'#fff')}<b style="font-size:20px">Chata Tatry</b></div>${ic('share')}</div>
+ <div style="display:flex;gap:18px;padding:0 20px;font-weight:600;font-size:15px"><span>Zostatky</span><span style="color:var(--mu)">Vyrovnanie</span><span style="color:var(--mu)">Výdavky</span></div><div class="dots" style="justify-content:flex-start;padding:8px 20px 0;margin:0"><i class="on"></i><i></i><i></i></div>
+ <div style="position:relative;margin-top:4px;flex:none"><div style="margin:0 22px 0 0">${bubs(350,330,6.9,[[.33,.3],[.74,.26],[.7,.66],[.2,.7],[.47,.88]])}</div><div style="position:absolute;right:0;top:20px;bottom:20px;width:22px;background:#fff;border-radius:16px 0 0 16px"></div></div>
+ <div style="margin:6px 20px 8px;font-weight:600">Posledné výdavky <span style="color:var(--mu);font-weight:400">· potiahni</span></div>
+ <div class="tcs">${TX.slice(0,3).map(x=>`<div class="tc"><div style="display:flex;justify-content:space-between"><b>${x[0]}</b><b class="tn">${x[2]} €</b></div><small>${x[5]}</small></div>`).join('')}</div>${dock(0)}</div>`,
+()=>`<div class="pg">${SB()}<div class="ph">${ic('close')}<span style="font-weight:600">Krok 2 z 3</span><span style="width:22px"></span></div>
+ <div style="display:flex;gap:6px;padding:0 20px"><i style="flex:1;height:5px;border-radius:3px;background:#1d2b22"></i><i style="flex:1;height:5px;border-radius:3px;background:#1d2b22"></i><i style="flex:1;height:5px;border-radius:3px;background:#b8c5bb"></i></div>
+ <div style="padding:16px 20px 0"><span class="pill">✓ Výdavok</span> <span class="pill">✓ Večera v koliba</span></div><div style="padding:6px 20px 0;color:var(--mu);font-size:13px">Poznámka: Halušky pre všetkých</div>
+ <div style="padding:16px 20px 0;font-size:30px;font-weight:600;letter-spacing:-.03em;line-height:1.1">Koľko to<br>bolo?</div>
+ <div style="padding:8px 20px 0"><div class="tn" style="color:var(--mu)">32,00 + 16,50</div><div class="tn" style="font-size:56px;font-weight:700;letter-spacing:-.04em;line-height:1.05">48,50 €</div><div style="color:var(--pos);font-weight:600;font-size:13px">Platil Ondrej · po 9,70 € medzi 5 ľudí</div></div>
+ <div style="margin-top:auto;padding-bottom:104px">${kp()}</div>
+ <div style="position:absolute;left:20px;right:20px;bottom:22px;display:flex;gap:10px"><div style="flex:1;background:#fff;border-radius:99px;text-align:center;padding:16px;font-weight:600">Späť</div><div style="flex:2;background:#1d2b22;color:#d3f26a;border-radius:99px;text-align:center;padding:16px;font-weight:700">Ďalej: delenie →</div></div></div>`]});
+
+
+/* ================= render ================= */
+const main=document.getElementById('main'),chips=document.getElementById('chips');
+let lastSec='';
+const only=new URLSearchParams(location.search).get('d');if(only){const st=document.createElement('style');st.textContent='.pghd,.chips,.grp{display:none}';document.head.appendChild(st)}
+D.forEach((t,i)=>{
+ if(only&&String(i+1)!==only)return;
+ const id='t'+(i+1),no=String(i+1).padStart(2,'0');
+ if(t.css){const st=document.createElement('style');st.textContent=t.css.replace(/&/g,'.'+t.cls.split(' ').join('.'));document.head.appendChild(st)}
+ chips.insertAdjacentHTML('beforeend',`<a href="#${id}">${no} ${t.n}</a>`);
+ if(t.sec!==lastSec){main.insertAdjacentHTML('beforeend',`<div class="grp">${t.sec}</div>`);lastSec=t.sec}
+ main.insertAdjacentHTML('beforeend',`<section class="theme" id="${id}"><div class="th-head"><span class="no">${no} / ${D.length}</span><h2>${t.n}</h2></div><p class="th-desc">${t.d}</p>
+ <div class="prow">${t.s.map(f=>`<div class="phone ${t.cls}" style="${t.vars||''}">${f()}</div>`).join('')}</div></section>`);
+});
+</script>
+</body>
+</html>

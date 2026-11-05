@@ -1,0 +1,234 @@
+<!doctype html>
+<html lang="sk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kwit – finálny dizajn</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{--pbg:#e9e7e2;--ptx:#16171a;--pmu:#6a6c72;--pchip:#fff;--pline:#d6d3cc}
+@media (prefers-color-scheme:dark){:root{--pbg:#131316;--ptx:#f0f0f2;--pmu:#9a9ca4;--pchip:#1e1f24;--pline:#2c2d33}}
+*{box-sizing:border-box;margin:0}
+body{background:var(--pbg);color:var(--ptx);font-family:Inter,system-ui,sans-serif;padding:0 16px 80px}
+.pghd{max-width:1300px;margin:0 auto;padding:40px 0 8px}
+.pghd h1{font-size:30px;letter-spacing:-.02em}
+.pghd p{color:var(--pmu);margin-top:8px;max-width:760px;line-height:1.5}
+.chips{position:sticky;top:0;z-index:10;background:var(--pbg);padding:10px 0;max-width:1300px;margin:12px auto 0;display:flex;gap:8px;overflow-x:auto;scrollbar-width:none}
+.chips a{flex:none;background:var(--pchip);border:1px solid var(--pline);color:var(--ptx);text-decoration:none;font-size:13px;padding:6px 12px;border-radius:99px}
+.sect{max-width:1300px;margin:0 auto;padding:36px 0 8px;border-top:1px solid var(--pline);margin-top:16px}
+.sect h2{font-size:22px;letter-spacing:-.01em}
+.sect>p{color:var(--pmu);font-size:14px;line-height:1.5;max-width:700px;margin:6px 0 22px}
+.prow{display:flex;flex-wrap:wrap;gap:28px}
+figure{display:flex;flex-direction:column;gap:10px}
+figcaption{font-size:13px;color:var(--pmu);max-width:390px;line-height:1.45}
+figcaption b{color:var(--ptx)}
+
+/* ---------- Mint Fresh ---------- */
+.phone{--bg:#f4f8f6;--su:#fff;--su2:#e8f2ee;--tx:#10231c;--mu:#6b8179;--ac:#16a37f;--pos:#16a37f;--neg:#e5584b;--ln:#e1ece7;--sh:0 6px 20px rgba(16,35,28,.07);
+  width:390px;height:844px;flex:none;border-radius:46px;border:9px solid #0d0d0f;box-shadow:0 18px 40px rgba(0,0,0,.25);overflow:hidden;position:relative;background:var(--bg);color:var(--tx);font-family:Inter,system-ui,sans-serif;font-size:14px;line-height:1.25}
+.scr{height:100%;position:relative;display:flex;flex-direction:column;overflow:hidden;padding:0 16px}
+.sb{display:flex;justify-content:space-between;align-items:center;height:44px;padding:6px 8px 0;font-size:13px;font-weight:600;flex:none}
+.sb span:last-child{letter-spacing:2px;font-size:11px}
+.ico{stroke:currentColor;fill:none;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.tn{font-variant-numeric:tabular-nums}.mu{color:var(--mu)}.pos{color:var(--pos)}.neg{color:var(--neg)}.small{font-size:12px}
+.big{font-weight:700;letter-spacing:-.01em}
+.card{background:var(--su);border-radius:20px;box-shadow:var(--sh)}
+.rowi{display:flex;align-items:center;gap:12px;padding:12px 14px;border-bottom:1px solid var(--ln)}
+.rowi:last-child{border-bottom:0}.rowi .grow{flex:1;min-width:0}.rowi b{font-weight:600}
+.amt{font-variant-numeric:tabular-nums;font-weight:700;white-space:nowrap}
+.av{width:34px;height:34px;border-radius:50%;flex:none;display:grid;place-items:center;font-size:13px;font-weight:700;background:var(--su2)}
+.av.sm{width:26px;height:26px;font-size:11px}.av.ac{background:var(--ac);color:#fff}
+.ph{display:grid;place-items:center;flex:none;background:var(--su2);border-radius:30%}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;background:var(--ac);color:#fff;border-radius:14px;padding:9px 14px;font-weight:700;font-size:13px;box-shadow:var(--sh);white-space:nowrap}
+.btn.ghost{background:transparent;color:var(--ac);border:1.5px solid var(--ac);box-shadow:none}
+.btn.soft{background:var(--su2);color:var(--tx);box-shadow:none}
+.btn.red{background:#fde3e0;color:var(--neg);box-shadow:none}
+.btn.off{background:#d6e3dd;color:#94a79f;box-shadow:none}
+.seg{display:flex;background:var(--su2);border-radius:16px;padding:3px;gap:2px}
+.seg span{flex:1;text-align:center;padding:8px 4px;border-radius:12px;font-size:13px;font-weight:600;color:var(--mu)}
+.seg span.on{background:var(--ac);color:#fff}
+.chip{display:inline-flex;align-items:center;gap:4px;padding:6px 11px;border-radius:99px;background:var(--su);font-size:12.5px;font-weight:600;color:var(--mu);white-space:nowrap}
+.chip.on{background:var(--ac);color:#fff}
+.sec{display:flex;justify-content:space-between;align-items:baseline;margin:16px 2px 8px}.sec b{font-size:15px}
+.field{padding:10px 14px;display:flex;justify-content:space-between;align-items:center;gap:12px}
+.hdr{display:flex;align-items:center;justify-content:space-between;margin:2px 0 10px}
+.bub-wrap{position:relative;margin:0 auto}
+.bub{position:absolute;border-radius:50%;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;transform:translate(-50%,-50%);line-height:1.15;color:#fff}
+.bub.pos{background:var(--pos)}.bub.neg{background:var(--neg)}.bub b{font-size:12px;font-weight:700}.bub span{font-size:11.5px;font-weight:600}
+.legend{display:flex;gap:14px;justify-content:center;font-size:11.5px;color:var(--mu);margin-top:2px}
+.legend i{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:5px}
+.nav{position:absolute;left:0;right:0;bottom:0;display:flex;align-items:center;justify-content:space-around;padding:8px 8px 22px;background:var(--su);color:var(--mu);z-index:4;box-shadow:0 -4px 16px rgba(16,35,28,.05)}
+.nav div{display:flex;flex-direction:column;align-items:center;gap:3px;font-size:10.5px;font-weight:600;min-width:64px}
+.nav div.on{color:var(--ac)}
+.nav .fab{background:var(--ac);color:#fff;width:52px;height:52px;border-radius:18px;min-width:0;margin-top:-18px;justify-content:center;box-shadow:var(--sh)}
+.kp{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.kp span{height:38px;display:grid;place-items:center;border-radius:12px;background:var(--su);font-weight:600;font-size:16px}
+.kp span.op{background:var(--su2);color:var(--ac)}
+.ok{width:18px;height:18px;border-radius:50%;background:var(--ac);color:#fff;display:grid;place-items:center;flex:none}
+.tag{display:inline-block;font-size:11px;font-weight:600;padding:2px 8px;border-radius:99px;background:var(--su2);color:var(--mu);margin-left:6px}
+.note{display:block;color:#4f6b61;font-size:12px;margin-top:3px}
+.ti{display:grid;place-items:center;width:34px;height:34px;border-radius:12px;flex:none}
+.banner{margin:0 0 10px;padding:10px 14px;border-radius:14px;font-size:12.5px;font-weight:600;display:flex;gap:8px;align-items:center}
+.banner.grey{background:#e3e9e6;color:#4b5a54}.banner.mint{background:var(--su2);color:#0d5c47}.banner.warn{background:#fff1d6;color:#7a5200}
+.scrim{position:absolute;inset:0;background:rgba(16,35,28,.45);z-index:5}
+.sheet{position:absolute;left:0;right:0;bottom:0;background:var(--bg);border-radius:28px 28px 0 0;padding:10px 16px 28px;z-index:6}
+.grab{width:40px;height:4px;border-radius:2px;background:#c5d6cd;margin:0 auto 14px}
+.tl{position:relative;padding-left:22px}.tl:before{content:'';position:absolute;left:5px;top:6px;bottom:6px;width:2px;background:var(--ln)}
+.tl>div{position:relative;margin-bottom:12px}.tl>div:before{content:'';position:absolute;left:-22px;top:3px;width:12px;height:12px;border-radius:50%;background:var(--ac);box-shadow:0 0 0 3px var(--bg)}
+.inp{background:var(--su2);border-radius:10px;padding:5px 10px;min-width:80px;text-align:right;font-weight:700}
+</style>
+</head>
+<body>
+<div class="pghd">
+  <h1>Kwit – finálny dizajn</h1>
+  <p>Všetko výhradne podľa návrhu 01 Mint Fresh: biela spodná lišta so stredovým tlačidlom plus, biele karty so zaoblením 20, zelené segmenty a pridanie výdavku na jednej obrazovke s kalkulačkou. 15 obrazoviek pokrýva celé zadanie zo špecifikácie.</p>
+</div>
+<nav class="chips" id="chips"></nav>
+<main id="main"></main>
+
+<script>
+const I={home:'M3 11l9-8 9 8v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z',act:'M3 12h4l3-8 4 16 3-8h4',plus:'M12 5v14M5 12h14',user:'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21a8 8 0 0 1 16 0',back:'M15 18l-6-6 6-6',share:'M12 3v12M7 8l5-5 5 5M5 14v6h14v-6',close:'M6 6l12 12M18 6L6 18',chev:'M9 6l6 6-6 6',dots:'M5 12h.01M12 12h.01M19 12h.01',check:'M5 12l5 5 9-10',swap:'M7 4L3 8l4 4M3 8h14M17 20l4-4-4-4M21 16H7',down:'M12 5v14M6 13l6 6 6-6',link:'M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1',download:'M12 4v11M7 11l5 5 5-5M5 20h14',wifi:'M2 9a15 15 0 0 1 20 0M5 13a10 10 0 0 1 14 0M8.5 16.5a5 5 0 0 1 7 0M12 20h.01',camera:'M4 8h3l2-3h6l2 3h3v11H4zM12 17a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7z',lock:'M6 11h12v9H6zM8 11V8a4 4 0 0 1 8 0v3',edit:'M4 20h4L19 9l-4-4L4 16zM13 7l4 4',trash:'M5 7h14M9 7V4h6v3M7 7l1 13h8l1-13',archive:'M3 5h18v4H3zM5 9v10h14V9M10 13h4',cog:'M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM19 12l2-1-2-4-2 1-2-2V4h-4v2L9 8 7 7 5 11l2 1v0l-2 1 2 4 2-1 2 2v2h4v-2l2-2 2 1 2-4z',users:'M9 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zM2 20a7 7 0 0 1 14 0M16 4.5a3.5 3.5 0 0 1 0 6.5M18 14a7 7 0 0 1 4 6',filter:'M4 6h16M7 12h10M10 18h4'};
+const ic=(k,s=22,w=2)=>`<svg class="ico" width="${s}" height="${s}" viewBox="0 0 24 24" style="stroke-width:${w}"><path d="${I[k]}"/></svg>`;
+const SB='<div class="sb"><span>9:41</span><span>●●● ▮</span></div>';
+const MEM=[['Ondrej',85.7],['Peter',-48.2],['Jana',-37.5],['Marta',24.1],['Tomáš',-24.1]];
+const fm=v=>Math.abs(v).toFixed(2).replace('.',',');const sg=v=>(v<0?'−':'+')+fm(v);
+const PAY=[['Peter','Ondrej','48,20'],['Jana','Ondrej','37,50'],['Tomáš','Marta','24,10']];
+const GR=[['⛰️','Chata Tatry','5 členov · 18 transakcií',85.7],['🏠','Byt Brno','3 členovia · 42 transakcií',-23.1],['🏖️','Chorvátsko 2026','6 členov · 27 transakcií',14.4],['🍜','Obedy v práci','4 členovia · 9 transakcií',0]];
+const cl=v=>v>0?'pos':v<0?'neg':'mu';
+const PH=(e,s=40)=>`<div class="ph" style="width:${s}px;height:${s}px;font-size:${Math.round(s*.5)}px">${e}</div>`;
+const av=(t,c='')=>`<div class="av ${c}">${t}</div>`;
+const KEYS=['7','8','9','÷','4','5','6','×','1','2','3','−',',','0','⌫','+'];
+const kp=()=>`<div class="kp">${KEYS.map(k=>`<span class="${'÷×−+'.includes(k)?'op':''}">${k}</span>`).join('')}</div>`;
+const B=[['Ondrej',85.7,'pos',100,100],['Peter',48.2,'neg',205,75],['Jana',37.5,'neg',240,152],['Marta',24.1,'pos',45,172],['Tomáš',24.1,'neg',150,178]];
+const bubbles=(k=5.4)=>`<div class="bub-wrap" style="width:300px;height:216px">${B.map(b=>{const d=2*k*Math.sqrt(b[1]);return `<div class="bub ${b[2]}" style="left:${b[3]+8}px;top:${b[4]+4}px;width:${d}px;height:${d}px"><b>${b[0]}</b><span>${b[2]=='pos'?'+':'−'}${fm(b[1])}</span></div>`}).join('')}</div><div class="legend"><span><i style="background:var(--pos)"></i>v pluse</span><span><i style="background:var(--neg)"></i>v mínuse</span><span>veľkosť = suma</span></div>`;
+const nav=on=>`<div class="nav"><div class="${on==0?'on':''}">${ic('home')}Skupiny</div><div class="${on==1?'on':''}">${ic('act')}Aktivita</div><div class="fab">${ic('plus')}</div><div class="${on==3?'on':''}">${ic('user')}Profil</div></div>`;
+const gh=(name='Chata Tatry',e='⛰️',sub='5 členov · EUR',right=ic('share'))=>`<div class="hdr"><div style="display:flex;align-items:center;gap:8px">${ic('back')}${PH(e,40)}<div><div class="big" style="font-size:20px">${name}</div><div class="mu small">${sub}</div></div></div>${right}</div>`;
+const seg=on=>`<div class="seg">${['Zostatky','Transakcie','Aktivita'].map((x,i)=>`<span class="${i==on?'on':''}">${x}</span>`).join('')}</div>`;
+const TXS=[['Večera v koliba','Ondrej','48,50','12. 7.','e','Halušky pre všetkých, Peter mal navyše pivo'],['Lístky na lanovku','Marta','96,00','12. 7.','e','Skupinová zľava, 4 dospelí + 1 študent'],['Jana → Marta','Jana','20,00','11. 7.','t','Vrátené za raňajky'],['Nákup v Tescu','Peter','63,20','10. 7.','e','Jedlo na dva dni, bez alkoholu'],['Drevo na kúrenie','Tomáš','22,80','9. 7.','e','Platené hotovosťou chatárovi']];
+const tx=x=>`<div class="rowi"><div class="ti" style="background:${x[4]=='e'?'#fde8e5':'#e3eefb'};color:${x[4]=='e'?'var(--neg)':'#3b62b8'}">${ic(x[4]=='e'?'down':'swap',17)}</div><div class="grow"><b>${x[0]}</b><div class="mu small">${x[4]=='e'?'Platil '+x[1]:'Prevod'} · ${x[3]}</div><span class="note">${x[5]}</span></div><div class="amt">${x[2]} €</div></div>`;
+const groupRow=g=>`<div class="rowi">${PH(g[0],40)}<div class="grow"><b>${g[1]}</b><div class="mu small">${g[2]}</div></div><div class="amt ${cl(g[3])}">${g[3]?sg(g[3])+' €':'vyrovnané'}</div></div>`;
+
+const SECT=[];const S=(id,title,desc,list)=>SECT.push({id,title,desc,list});
+
+S('a','Prehľad','Hlavná navigácia je spodná lišta z Mint Fresh: Skupiny, Aktivita, plus a Profil.',[
+['<b>Prehľad skupín.</b> Celkový zostatok, skupiny s fotkou a zostatkom, nová skupina a pripojenie cez odkaz.',()=>`<div class="scr">${SB}
+ <div class="hdr" style="margin:6px 0 14px"><div><div class="mu small">Ahoj, Ondrej</div><div class="big" style="font-size:28px;margin-top:2px">Tvoje skupiny</div></div>${av('O','ac')}</div>
+ <div class="card" style="padding:18px 18px 16px"><div class="mu small">Celkový zostatok</div><div class="big pos tn" style="font-size:38px;margin:4px 0 12px">+77,00 €</div>
+ <div style="display:flex;gap:10px"><div style="flex:1"><div class="mu small">Dlhujú ti</div><div class="amt pos">100,10 €</div></div><div style="flex:1"><div class="mu small">Ty dlžíš</div><div class="amt neg">23,10 €</div></div><div class="btn" style="align-self:center">Vyrovnať</div></div></div>
+ <div class="sec"><b>Skupiny</b><span class="mu small">Zoradiť ▾</span></div><div class="card" style="overflow:hidden">${GR.map(groupRow).join('')}</div>
+ <div style="margin-top:14px;display:flex;gap:10px"><div class="btn ghost" style="flex:1">+ Nová skupina</div><div class="btn ghost" style="flex:1">Pripojiť cez odkaz</div></div>${nav(0)}</div>`],
+['<b>Aktivita.</b> Posledné zmeny naprieč všetkými skupinami, s poznámkami.',()=>`<div class="scr">${SB}
+ <div class="hdr" style="margin:6px 0 14px"><div class="big" style="font-size:28px">Aktivita</div>${ic('filter')}</div>
+ <div style="display:flex;gap:6px;margin-bottom:12px"><span class="chip on">Všetky skupiny</span><span class="chip">Chata Tatry</span><span class="chip">Byt Brno</span></div>
+ <div class="sec" style="margin-top:4px"><b>Dnes</b></div><div class="card" style="overflow:hidden">
+ <div class="rowi">${PH('⛰️',34)}<div class="grow"><b>Marta pridala Lístky na lanovku</b><div class="mu small">Chata Tatry · 18:42</div><span class="note">Skupinová zľava, 4 dospelí + 1 študent</span></div><div class="amt">96,00 €</div></div>
+ <div class="rowi">${PH('⛰️',34)}<div class="grow"><b>Ondrej upravil Večera v koliba</b><div class="mu small">Chata Tatry · suma 45,00 → 48,50 €</div></div><div class="amt">48,50 €</div></div></div>
+ <div class="sec"><b>Včera</b></div><div class="card" style="overflow:hidden">
+ <div class="rowi">${PH('⛰️',34)}<div class="grow"><b>Jana zaznamenala prevod Marte</b><div class="mu small">Chata Tatry · 21:10</div><span class="note">Vrátené za raňajky</span></div><div class="amt">20,00 €</div></div>
+ <div class="rowi">${PH('🏠',34)}<div class="grow"><b>Peter pridal Nákup v Tescu</b><div class="mu small">Byt Brno · 17:05</div><span class="note">Jedlo na dva dni, bez alkoholu</span></div><div class="amt">63,20 €</div></div></div>${nav(1)}</div>`],
+['<b>Nová skupina.</b> Fotka skupiny (voliteľná), názov, jedna mena a prví členovia, aj bez účtu.',()=>`<div class="scr">${SB}
+ <div class="hdr">${ic('close')}<div class="big" style="font-size:18px">Nová skupina</div><div style="width:22px"></div></div>
+ <div style="display:grid;place-items:center;margin:10px 0 14px"><div class="card" style="width:96px;height:96px;border-radius:30%;display:grid;place-items:center;color:var(--ac)">${ic('camera',30)}</div><div class="mu small" style="margin-top:8px">Pridať fotku skupiny</div></div>
+ <div class="card field"><span class="mu">Názov</span><b>Chata Tatry</b></div>
+ <div class="card field" style="margin-top:6px"><span class="mu">Mena</span><b style="display:flex;align-items:center;gap:4px">EUR ${ic('chev',16)}</b></div>
+ <div class="sec"><b>Členovia</b><span class="mu small">3</span></div>
+ <div class="card" style="overflow:hidden"><div class="rowi">${av('O','ac')}<div class="grow"><b>Ondrej</b> <span class="tag">ty · správca</span></div></div><div class="rowi">${av('M')}<div class="grow"><b>Marta</b> <span class="tag">bez účtu</span></div>${ic('close',18)}</div><div class="rowi">${av('P')}<div class="grow"><b>Peter</b> <span class="tag">bez účtu</span></div>${ic('close',18)}</div><div class="rowi" style="color:var(--ac);font-weight:700">${ic('plus',20)} Pridať člena</div></div>
+ <div class="btn" style="margin-top:auto;margin-bottom:24px;padding:13px;font-size:15px">Vytvoriť skupinu</div></div>`],
+['<b>Offline.</b> Jasný pruh hore, posledná uložená verzia, tlačidlá na úpravy sú vypnuté.',()=>`<div class="scr">${SB}
+ <div class="banner grey" style="margin-top:4px">${ic('wifi',18)} Si offline. Úpravy sú vypnuté, kým sa nepripojíš.</div>
+ <div class="hdr" style="margin:2px 0 14px"><div><div class="mu small">Aktualizované dnes 18:42</div><div class="big" style="font-size:28px;margin-top:2px">Tvoje skupiny</div></div>${av('O','ac')}</div>
+ <div class="card" style="padding:18px"><div class="mu small">Celkový zostatok</div><div class="big pos tn" style="font-size:38px;margin-top:4px">+77,00 €</div></div>
+ <div class="sec"><b>Skupiny</b></div><div class="card" style="overflow:hidden">${GR.map(groupRow).join('')}</div>
+ <div style="margin-top:14px;display:flex;gap:10px"><div class="btn off" style="flex:1">+ Nová skupina</div><div class="btn off" style="flex:1">Pripojiť cez odkaz</div></div>
+ ${nav(0).replace('class="fab"','class="fab" style="background:#c9d8d1"')}</div>`]]);
+
+S('b','Skupina','Detail skupiny s tromi záložkami. Poznámka je vidieť hneď pri každej transakcii.',[
+['<b>Zostatky.</b> Bublinový graf, navrhované vyrovnanie a posledné výdavky s poznámkou.',()=>`<div class="scr">${SB}${gh()}${seg(0)}
+ <div class="card" style="margin-top:10px;padding:8px 8px 10px">${bubbles()}</div>
+ <div class="sec" style="margin:12px 2px 6px"><b>Navrhované vyrovnanie</b><span class="mu small">3 platby</span></div>
+ <div class="card" style="overflow:hidden">${PAY.map(p=>`<div class="rowi" style="padding:7px 14px"><div class="grow"><b>${p[0]}</b> <span class="mu">→</span> <b>${p[1]}</b> <span class="amt" style="margin-left:6px">${p[2]} €</span></div><div class="btn" style="padding:6px 10px;font-size:12px">Zaznamenať</div></div>`).join('')}</div>
+ <div class="sec" style="margin:12px 2px 6px"><b>Posledné výdavky</b><span class="mu small">Všetky</span></div>
+ <div class="card" style="overflow:hidden">${tx(TXS[0])}</div>${nav(0)}</div>`],
+['<b>Transakcie.</b> Filter podľa člena a typu, export do CSV. Každá transakcia ukazuje poznámku.',()=>`<div class="scr">${SB}${gh('Chata Tatry','⛰️','18 transakcií')}${seg(1)}
+ <div style="display:flex;gap:6px;margin:10px 0 2px"><span class="chip on">Všetci ▾</span><span class="chip">Výdavky aj prevody ▾</span><span class="chip">${ic('download',14)} CSV</span></div>
+ <div class="sec" style="margin:10px 2px 6px"><b>Júl 2026</b><span class="mu small">spolu 250,50 €</span></div>
+ <div class="card" style="overflow:hidden">${TXS.map(tx).join('')}</div>${nav(0)}</div>`],
+['<b>Zaznamenať platbu.</b> Navrhovaná platba sa jedným klikom uloží ako prevod. Pred uložením sa dá doplniť poznámka.',()=>`<div class="scr">${SB}${gh()}${seg(0)}<div class="card" style="margin-top:10px;height:250px"></div><div class="scrim"></div>
+ <div class="sheet"><div class="grab"></div><div class="big" style="font-size:20px">Zaznamenať prevod</div><div class="mu small" style="margin:2px 0 14px">Uloží sa ako prevod medzi členmi</div>
+ <div class="card" style="padding:16px;text-align:center"><div style="display:flex;justify-content:center;align-items:center;gap:12px">${av('P')}<span class="mu">${ic('swap',20)}</span>${av('O','ac')}</div><div style="margin-top:8px"><b>Peter</b> <span class="mu">→</span> <b>Ondrej</b></div><div class="big tn" style="font-size:32px;margin-top:4px">48,20 €</div></div>
+ <div class="card field" style="margin-top:8px"><span class="mu">Dátum</span><b>12. 7. 2026</b></div><div class="card field" style="margin-top:6px"><span class="mu">Poznámka</span><span class="mu">Prevod cez banku</span></div>
+ <div style="display:flex;gap:10px;margin-top:14px"><div class="btn soft" style="flex:1;padding:12px">Zrušiť</div><div class="btn" style="flex:2;padding:12px">Zaznamenať prevod</div></div></div></div>`],
+['<b>Detail transakcie.</b> Celá poznámka, kto platil a ako sa delilo. Úprava a mazanie, pod tým história zmien.',()=>`<div class="scr">${SB}
+ <div class="hdr">${ic('back')}<div class="big" style="font-size:18px">Výdavok</div><div style="display:flex;gap:14px">${ic('edit')}${ic('trash')}</div></div>
+ <div class="card" style="padding:18px;text-align:center"><div class="mu small">Večera v koliba · 12. 7. 2026</div><div class="big tn" style="font-size:40px;margin:4px 0 8px">48,50 €</div><div class="mu small">Poznámka</div><div style="margin-top:2px">Halušky pre všetkých, Peter mal navyše pivo</div></div>
+ <div class="sec" style="margin:14px 2px 6px"><b>Platil</b></div><div class="card" style="overflow:hidden"><div class="rowi" style="padding:9px 14px">${av('O','ac')}<div class="grow"><b>Ondrej</b></div><div class="amt">48,50 €</div></div></div>
+ <div class="sec" style="margin:14px 2px 6px"><b>Delenie</b><span class="mu small">rovnomerne</span></div><div class="card" style="overflow:hidden">${MEM.map(m=>`<div class="rowi" style="padding:6px 14px">${av(m[0][0],'sm')}<div class="grow">${m[0]}</div><div class="amt small">9,70 €</div></div>`).join('')}</div>
+ <div class="sec" style="margin:14px 2px 8px"><b>História zmien</b></div><div class="tl"><div><b>Ondrej upravil sumu</b><div class="mu small">45,00 → 48,50 € · dnes 18:42</div></div><div><b>Ondrej pridal výdavok</b><div class="mu small">12. 7. 20:03</div></div></div></div>`],
+['<b>Archivovaná skupina.</b> Len na čítanie: bez tlačidla Zaznamenať, plus je vypnuté. Správca ju môže obnoviť.',()=>`<div class="scr">${SB}${gh('Obedy v práci','🍜','4 členovia · EUR',ic('dots'))}
+ <div class="banner grey">${ic('archive',18)} Skupina je archivovaná, len na čítanie.</div>${seg(1)}
+ <div class="sec" style="margin:12px 2px 6px"><b>Jún 2026</b></div><div class="card" style="overflow:hidden">${[['Pizza','Dana','22,40','28. 6.','e','Margherita a dve colly'],['Dana → Ondrej','Dana','11,20','30. 6.','t','Vyrovnanie za jún']].map(tx).join('')}</div>
+ <div class="mu small" style="text-align:center;margin:14px 0">Všetci členovia majú zostatok 0,00 €.</div><div class="btn ghost">Obnoviť skupinu</div>
+ ${nav(0).replace('class="fab"','class="fab" style="background:#c9d8d1"')}</div>`]]);
+
+S('c','Pridanie transakcie','Jedna obrazovka ako v Mint Fresh: typ, názov, poznámka, kalkulačka, platiteľ, delenie a kontrola súčtu.',[
+['<b>Nový výdavok.</b> Kalkulačka je priamo v sume, delenie rovnomerne s podielom každého a kontrolou súčtu.',()=>`<div class="scr" style="padding-bottom:12px">${SB}
+ <div class="hdr">${ic('close')}<div class="big" style="font-size:18px">Nový výdavok</div><div style="width:22px"></div></div>
+ <div class="seg"><span class="on">Výdavok</span><span>Prevod</span></div>
+ <div class="card field" style="margin-top:10px"><span class="mu">Názov</span><b>Večera v koliba</b></div>
+ <div class="card field" style="margin-top:6px"><span class="mu">Poznámka</span><span class="small">Halušky pre všetkých</span></div>
+ <div style="text-align:center;margin:8px 0 4px"><div class="mu small tn">32,00 + 16,50</div><div class="big tn" style="font-size:40px">48,50 <span class="mu" style="font-size:24px">€</span></div></div>
+ <div style="display:flex;gap:6px;align-items:center;margin-bottom:6px"><span class="mu small">Platil</span><span class="chip on">Ondrej</span><span class="chip">+ ďalší platiteľ</span><span class="chip" style="margin-left:auto">12. 7.</span></div>
+ <div style="display:flex;gap:6px;margin-bottom:6px"><span class="chip on">Rovnomerne</span><span class="chip">Sumy</span><span class="chip">%</span><span class="chip">Váhy</span></div>
+ <div class="card" style="overflow:hidden">${MEM.map(m=>`<div class="rowi" style="padding:4px 12px;gap:10px">${av(m[0][0],'sm')}<div class="grow">${m[0]}</div><div class="amt small">9,70 €</div><div class="ok">${ic('check',11,3)}</div></div>`).join('')}</div>
+ <div class="small pos" style="text-align:center;margin:5px 0 6px;font-weight:600">✓ Delenie sedí: 48,50 € z 48,50 €</div>${kp()}
+ <div class="btn" style="margin-top:auto;padding:12px;font-size:15px">Uložiť výdavok</div></div>`],
+['<b>Delenie presnými sumami.</b> Keď súčet nesedí, formulár ukáže rozdiel a uloženie nedovolí.',()=>`<div class="scr" style="padding-bottom:12px">${SB}
+ <div class="hdr">${ic('close')}<div class="big" style="font-size:18px">Nový výdavok</div><div style="width:22px"></div></div>
+ <div class="seg"><span class="on">Výdavok</span><span>Prevod</span></div>
+ <div class="card field" style="margin-top:10px"><span class="mu">Názov</span><b>Večera v koliba</b></div>
+ <div style="text-align:center;margin:8px 0 4px"><div class="mu small">Celková suma</div><div class="big tn" style="font-size:40px">48,50 <span class="mu" style="font-size:24px">€</span></div></div>
+ <div style="display:flex;gap:6px;align-items:center;margin-bottom:6px"><span class="mu small">Platil</span><span class="chip on">Ondrej</span><span class="chip">+ ďalší platiteľ</span></div>
+ <div style="display:flex;gap:6px;margin-bottom:6px"><span class="chip">Rovnomerne</span><span class="chip on">Sumy</span><span class="chip">%</span><span class="chip">Váhy</span></div>
+ <div class="card" style="overflow:hidden">${[['Ondrej','15,00'],['Peter','12,00'],['Jana','8,00'],['Marta','10,00'],['Tomáš','0,00']].map(m=>`<div class="rowi" style="padding:5px 12px;gap:10px">${av(m[0][0],'sm')}<div class="grow">${m[0]}</div><div class="inp tn">${m[1]} €</div></div>`).join('')}</div>
+ <div class="banner warn" style="margin:8px 0">⚠ Chýba 3,50 €. Súčet je 45,00 € z 48,50 €.</div>${kp()}
+ <div class="btn off" style="margin-top:auto;padding:12px;font-size:15px">Uložiť výdavok</div></div>`],
+['<b>Prevod.</b> Rovnaká obrazovka s typom Prevod: od koho, komu, suma a poznámka, bez delenia.',()=>`<div class="scr" style="padding-bottom:12px">${SB}
+ <div class="hdr">${ic('close')}<div class="big" style="font-size:18px">Nový prevod</div><div style="width:22px"></div></div>
+ <div class="seg"><span>Výdavok</span><span class="on">Prevod</span></div>
+ <div class="card" style="margin-top:10px;padding:14px;display:flex;align-items:center;justify-content:space-between"><div style="text-align:center;width:110px">${av('J').replace('class="av ','class="av " style="margin:0 auto 6px;width:44px;height:44px"')}<div class="mu small">Od</div><b>Jana ▾</b></div><div class="mu">${ic('swap',24)}</div><div style="text-align:center;width:110px">${av('M').replace('class="av ','class="av " style="margin:0 auto 6px;width:44px;height:44px"')}<div class="mu small">Komu</div><b>Marta ▾</b></div></div>
+ <div style="text-align:center;margin:14px 0 8px"><div class="mu small tn">20</div><div class="big tn" style="font-size:44px">20,00 <span class="mu" style="font-size:26px">€</span></div></div>
+ <div class="card field"><span class="mu">Poznámka</span><span class="small">Vrátené za raňajky</span></div><div class="card field" style="margin-top:6px"><span class="mu">Dátum</span><b>11. 7. 2026</b></div>
+ <div style="margin-top:auto">${kp()}</div><div class="btn" style="margin-top:10px;padding:12px;font-size:15px">Uložiť prevod</div></div>`]]);
+
+S('d','Správa skupiny a hosť','Členov, odkaz, export a archiváciu spravuje prihlásený správca. Hosť s odkazom môže pozerať aj upravovať transakcie.',[
+['<b>Členovia.</b> Člena bez účtu možno neskôr prepojiť s používateľom. Člena s nenulovým zostatkom nemožno odstrániť.',()=>`<div class="scr">${SB}
+ <div class="hdr">${ic('back')}<div class="big" style="font-size:18px">Členovia</div><div style="width:22px"></div></div>
+ <div class="card" style="overflow:hidden">${[['Ondrej',85.7,'ty · správca'],['Marta',24.1,'bez účtu'],['Peter',-48.2,'bez účtu'],['Jana',-37.5,''],['Dana',0,'bez účtu']].map(m=>`<div class="rowi">${av(m[0][0],m[2].includes('správca')?'ac':'')}<div class="grow"><b>${m[0]}</b>${m[2]?`<span class="tag">${m[2]}</span>`:''}<div class="small tn ${cl(m[1])}" style="margin-top:2px">${m[1]?sg(m[1])+' €':'0,00 €'}</div></div>${m[2].includes('správca')?'':(m[1]==0?`<div class="btn red" style="padding:6px 10px;font-size:12px">Odstrániť</div>`:`<span class="mu small" style="display:flex;gap:4px;align-items:center">${ic('lock',14)} zostatok</span>`)}</div>`).join('')}</div>
+ <div class="mu small" style="margin:8px 4px 0">Člena so zostatkom odstrániš až po vyrovnaní.</div>
+ <div class="sec"><b>Pridať člena</b></div><div class="card field"><span class="mu">Meno</span><span class="mu">napr. Tomáš</span></div>
+ <div style="display:flex;gap:10px;margin-top:10px"><div class="btn" style="flex:1">+ Pridať bez účtu</div><div class="btn ghost" style="flex:1">${ic('link',16)} Prepojiť s účtom</div></div>${nav(0)}</div>`],
+['<b>Nastavenia skupiny.</b> Fotka, názov, mena, zdieľaný odkaz s obnovením, export CSV a archivácia.',()=>`<div class="scr">${SB}
+ <div class="hdr">${ic('back')}<div class="big" style="font-size:18px">Nastavenia skupiny</div><div style="width:22px"></div></div>
+ <div style="display:flex;align-items:center;gap:14px;margin:4px 0 12px"><div style="position:relative">${PH('⛰️',68)}<div style="position:absolute;right:-6px;bottom:-6px;width:28px;height:28px;border-radius:50%;background:var(--ac);color:#fff;display:grid;place-items:center">${ic('camera',14)}</div></div><div><div class="big" style="font-size:20px">Chata Tatry</div><div class="mu small">Zmeniť fotku skupiny</div></div></div>
+ <div class="card" style="overflow:hidden"><div class="field" style="border-bottom:1px solid var(--ln)"><span class="mu">Názov</span><b>Chata Tatry</b></div><div class="field"><span class="mu">Mena</span><b>EUR</b></div></div>
+ <div class="sec"><b>Zdieľaný odkaz</b></div><div class="card" style="padding:14px"><div style="display:flex;justify-content:space-between;align-items:center;background:var(--su2);border-radius:12px;padding:10px 12px"><span class="tn">kwit.app/s/7hq2m9xk</span><span style="color:var(--ac)">${ic('link',18)}</span></div><div class="mu small" style="margin:8px 0 10px">Kto má odkaz, môže skupinu pozerať aj pridávať transakcie bez účtu.</div><div class="btn ghost" style="width:100%">Vygenerovať nový odkaz</div><div class="mu small" style="margin-top:6px;text-align:center">Starý odkaz prestane platiť.</div></div>
+ <div class="card" style="overflow:hidden;margin-top:12px"><div class="rowi">${ic('download',20)}<div class="grow"><b>Exportovať do CSV</b></div>${ic('chev',16)}</div><div class="rowi" style="color:var(--neg)">${ic('archive',20)}<div class="grow"><b>Archivovať skupinu</b></div>${ic('chev',16)}</div></div></div>`],
+['<b>Hosť cez odkaz.</b> Bez účtu: vidí všetko a môže pridávať transakcie. Pre históriu si vyberie, kto zo skupiny je.',()=>`<div class="scr">${SB}
+ <div class="banner mint" style="margin-top:4px">${ic('link',18)} Si tu cez zdieľaný odkaz · <span style="margin-left:auto">Ty si: <b>Jana ▾</b></span></div>
+ ${gh('Chata Tatry','⛰️','5 členov · EUR','')}${seg(0)}
+ <div class="card" style="margin-top:10px;padding:8px 8px 10px">${bubbles()}</div>
+ <div class="sec" style="margin:12px 2px 6px"><b>Navrhované vyrovnanie</b><span class="mu small">3 platby</span></div>
+ <div class="card" style="overflow:hidden">${PAY.map(p=>`<div class="rowi" style="padding:7px 14px"><div class="grow"><b>${p[0]}</b> <span class="mu">→</span> <b>${p[1]}</b> <span class="amt" style="margin-left:6px">${p[2]} €</span></div><div class="btn" style="padding:6px 10px;font-size:12px">Zaznamenať</div></div>`).join('')}</div>
+ <div class="mu small" style="text-align:center;margin-top:12px">Členov a odkaz spravuje správca skupiny.</div>
+ <div class="nav"><div class="on">${ic('users')}Skupina</div><div>${ic('act')}Aktivita</div><div class="fab">${ic('plus')}</div><div>${ic('user')}Prihlásiť</div></div></div>`]]);
+
+const main=document.getElementById('main'),chips=document.getElementById('chips');let n=0;
+SECT.forEach(s=>{
+ chips.insertAdjacentHTML('beforeend',`<a href="#s${s.id}">${s.title}</a>`);
+ main.insertAdjacentHTML('beforeend',`<section class="sect" id="s${s.id}"><h2>${s.title}</h2><p>${s.desc}</p><div class="prow">${s.list.map(([cap,f])=>`<figure><div class="phone">${f()}</div><figcaption>${String(++n).padStart(2,'0')} · ${cap}</figcaption></figure>`).join('')}</div></section>`);
+});
+</script>
+</body>
+</html>
