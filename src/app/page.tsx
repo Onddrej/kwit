@@ -49,8 +49,8 @@ export default function Home() {
     <main className="screen">
       <div className="hdr" style={{ margin: "10px 0 14px" }}>
         <span className="home-logo"><LogoMark tile size={38} /></span>
-        <div style={{ flex: 1 }}>
-          <div className="eyebrow">{me ? `Ahoj, ${me.name}` : "Ahoj"}</div>
+        <div style={{ flex: 1, minWidth: 0 }}>
+          <div className="eyebrow ellip">{me ? `Ahoj, ${me.name}` : "Ahoj"}</div>
           <h1 className="h1" style={{ marginTop: 2 }}>Tvoje skupiny</h1>
         </div>
         {me && <Link href="/profile" aria-label="Profil"><Avatar name={me.name} accent large /></Link>}
