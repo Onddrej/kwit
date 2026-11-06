@@ -130,6 +130,25 @@ a.rowi:active, button.rowi:active { background: #f7fbf9; }
 .nav .fab { background: var(--ac); color: #fff; width: 54px; height: 54px; border-radius: 18px; min-width: 0; margin-top: -22px; justify-content: center; box-shadow: var(--sh); }
 .nav .fab:active { background: var(--ac-dk); }
 
+/* počítač: navigácia vľavo, obsah širší, celok vycentrovaný */
+@media (min-width: 900px) {
+  .nav {
+    top: 0; bottom: 0; left: calc(50% - 465px); right: auto; width: 190px; max-width: none; margin: 0;
+    flex-direction: column; justify-content: flex-start; align-items: stretch; gap: 4px;
+    padding: 26px 8px; border-radius: 0; box-shadow: none; background: transparent;
+  }
+  .nav::before { content: "Kwit"; font-size: 24px; font-weight: 800; color: var(--ac); padding: 0 12px 18px; }
+  .nav a { flex-direction: row; font-size: 14px; gap: 12px; padding: 11px 12px; border-radius: 14px; min-width: 0; justify-content: flex-start; }
+  .nav a:hover { background: var(--su2); }
+  .nav a.on { background: var(--su); box-shadow: var(--sh); }
+  .nav .fab { order: 9; margin-top: 16px; width: auto; height: 46px; padding: 0 10px; gap: 8px; border-radius: 14px; justify-content: center; }
+  .nav .fab:hover { background: var(--ac-dk); }
+  .nav .fab::after { content: "Nový výdavok"; white-space: nowrap; }
+  .screen { max-width: 720px; }
+  body:has(.nav) .screen { margin: 0 0 0 calc(50% - 255px); padding-bottom: 40px; }
+  body:has(.nav) .screen.form { padding-bottom: 16px; }
+}
+
 /* kalkulačka */
 .kp { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
 .kp button { height: 44px; border-radius: 12px; background: var(--su); font-weight: 600; font-size: 17px; box-shadow: 0 1px 0 rgba(16, 35, 28, 0.04); }
