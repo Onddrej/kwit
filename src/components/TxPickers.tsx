@@ -15,7 +15,7 @@ export const MODES: [SplitMode, string][] = [["equal", "Rovnomerne"], ["exact", 
 export function AvatarStack({ group, ids }: { group: Group; ids: string[] }) {
   const show = ids.slice(0, 5);
   return (
-    <div className="stack" aria-hidden="true">
+    <div className="avstack" aria-hidden="true">
       {show.map((id) => <Avatar key={id} small name={group.members.find((m) => m.id === id)?.name ?? "?"} color={memberColor(group, id)} />)}
       {ids.length > 5 && <div className="av sm more">+{ids.length - 5}</div>}
     </div>

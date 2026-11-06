@@ -16,7 +16,7 @@ import { CATEGORIES, type Group, type Member, type Transaction } from "@/lib/typ
 
 export function Avatar({ name, accent, small, large, color }: { name: string; accent?: boolean; small?: boolean; large?: boolean; color?: string }) {
   return (
-    <div className={`av${small ? " sm" : ""}${large ? " lg" : ""}${accent && !color ? " ac" : ""}`} style={color ? { background: tint(color, 0.16), color } : undefined}>{name.trim().charAt(0).toUpperCase() || "?"}
+    <div className={`av${small ? " sm" : ""}${large ? " lg" : ""}${accent && !color ? " ac" : ""}`} style={color ? { background: `color-mix(in srgb, ${color} 16%, #fff)`, color } : undefined}>{name.trim().charAt(0).toUpperCase() || "?"}
     </div>
   );
 }

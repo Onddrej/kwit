@@ -63,13 +63,13 @@ const KEYMAP: Record<string, string> = { ".": ",", "*": "×", x: "×", X: "×", 
 const normalizeExpr = (text: string) => [...text].reduce((e, ch) => (/^[0-9,+−×÷]$/.test(KEYMAP[ch] ?? ch) ? applyKey(e, KEYMAP[ch] ?? ch) : e), "");
 
 /** Jedna obrazovka na pridanie aj úpravu výdavku alebo prevodu (podľa návrhu Mint Fresh). */
-export function TxForm({ group, tx, events = [] }: { group: Group; tx?: Transaction; events?: HistoryEvent[] }) {
+export function TxForm({ group, tx, events = [], initialType = "expense" }: { group: Group; tx?: Transaction; events?: HistoryEvent[]; initialType?: Transaction["type"] }) {
   const router = useRouter();
   const back = `/groups/${group.id}`;
   const members = group.members;
   const defaultPayer = group.meId ?? members[0]?.id ?? "";
 
-  const [type, setType] = useState<Transaction["type"]>(() => tx?.type ?? (typeof window !== "undefined" && new URLSearchParams(window.location.search).get("type") === "transfer" ? "transfer" : "expense"));
+  const [type, setType] = useState<Transaction["type"]>(() => tx?.type ?? initialType);
   const [title, setTitle] = useState(tx && tx.type === "expense" ? tx.title : "");
   const [note, setNote] = useState(tx?.note ?? "");
   const [date, setDate] = useState(tx?.date ?? today());
@@ -281,7 +281,7 @@ export function TxForm({ group, tx, events = [] }: { group: Group; tx?: Transact
               <input
                 ref={amountRef}
                 className={`amtin ${exprInvalid ? "bad" : ""}`}
-                style={{ width: `${Math.max(expr.length, 3) + 1}ch` }}
+                style={{ width: `${Math.max(expr.length, 1) + 0.4}ch` }}
                 value={expr}
                 inputMode={coarse ? "none" : "decimal"}
                 autoComplete="off"

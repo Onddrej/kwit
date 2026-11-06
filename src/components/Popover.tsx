@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, type CSSProperties, type ReactNode } from "react";
+import { createPortal } from "react-dom";
 
 /**
  * Plávajúce okno ukotvené pri prvku (rect sa zachytí pri kliknutí). Na mobile sa zobrazí ako spodný panel.
@@ -36,12 +37,13 @@ export function Popover({ rect, onClose, align = "left", estH = 260, label, chil
   if (up) style.bottom = window.innerHeight - rect.top + 6;
   else style.top = rect.bottom + 6;
 
-  return (
+  return createPortal(
     <>
       <div className="pop-back" onClick={onClose} aria-hidden="true" />
       <div ref={box} className="pop" style={style} role="dialog" aria-label={label}>
         {children}
       </div>
-    </>
+    </>,
+    document.body,
   );
 }

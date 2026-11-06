@@ -1,14 +1,24 @@
 "use client";
 
 import Link from "next/link";
-import { useParams, useRouter } from "next/navigation";
+import { useParams, useRouter, useSearchParams } from "next/navigation";
+import { Suspense } from "react";
 import { RequireAuthor } from "@/components/AuthorPicker";
 import { TxForm } from "@/components/TxForm";
 import { Header, Loading } from "@/components/ui";
 import { useData } from "@/lib/store";
 
 export default function NewTransaction() {
+  return (
+    <Suspense fallback={<Loading />}>
+      <NewTransactionInner />
+    </Suspense>
+  );
+}
+
+function NewTransactionInner() {
   const { id } = useParams<{ id: string }>();
+  const initialType = useSearchParams().get("type") === "transfer" ? "transfer" : "expense";
   const data = useData();
   // nový výdavok má pri každom otvorení začínať prázdny (Next inak stav stránky zachová)
   const router = useRouter();
@@ -25,7 +35,7 @@ export default function NewTransaction() {
     );
   return (
     <RequireAuthor group={group} onCancel={() => router.back()}>
-      <TxForm key={bfcacheId} group={group} />
+      <TxForm key={`${bfcacheId}-${initialType}`} group={group} initialType={initialType} />
     </RequireAuthor>
   );
 }
