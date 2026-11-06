@@ -218,7 +218,10 @@ a.rowi:active, button.rowi:active { background: #f7fbf9; }
 .legend i { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 5px; }
 
 .empty { text-align: center; padding: 32px 20px; }
-.empty p { margin: 6px 0 16px; }
+.empty p { margin: 6px 0 20px; }
+.empty-links { display: flex; flex-direction: column; align-items: center; gap: 4px; margin-top: 26px; padding-top: 16px; border-top: 1px solid var(--ln); }
+.empty-links a, .empty-links button { padding: 8px 12px; border-radius: 10px; font-size: 13.5px; font-weight: 600; color: var(--ac-dk); }
+.empty-links a:hover, .empty-links button:hover { background: var(--su2); }
 
 .stack > * + * { margin-top: 8px; }
 .row { display: flex; gap: 10px; }

@@ -34,10 +34,10 @@ export default function Home() {
         <div className="card empty">
           <div className="h1" style={{ fontSize: 22 }}>Zatiaľ žiadna skupina</div>
           <p className="mu">Pripoj sa odkazom od správcu skupiny, alebo sa prihlás a založ vlastnú pre výlet, byt či obedy.</p>
-          <div className="stack">
-            <Link href="/groups/new" className="btn block">+ Nová skupina</Link>
-            <Link href="/profile" className="btn soft block">Prihlásiť sa ako správca</Link>
-            <button className="btn ghost block" onClick={() => { seedDemo(); }}>Vyskúšať s ukážkovými dátami</button>
+          <Link href="/groups/new" className="btn block lg">+ Nová skupina</Link>
+          <div className="empty-links">
+            <Link href="/profile">Prihlásiť sa ako správca</Link>
+            <button onClick={() => { seedDemo(); }}>Vyskúšať s ukážkovými dátami</button>
           </div>
         </div>
       ) : (
