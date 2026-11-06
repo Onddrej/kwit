@@ -27,7 +27,7 @@ export default function Home() {
           <div className="eyebrow">{me ? `Ahoj, ${me.name}` : "Ahoj"}</div>
           <h1 className="h1" style={{ marginTop: 2 }}>Tvoje skupiny</h1>
         </div>
-        {me && <Link href="/profile" aria-label="Profil"><Avatar name={me.name} accent /></Link>}
+        {me && <Link href="/profile" aria-label="Profil"><Avatar name={me.name} accent large /></Link>}
       </div>
 
       {rows.length === 0 ? (

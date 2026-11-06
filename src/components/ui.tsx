@@ -8,8 +8,8 @@ import { useUser } from "@/lib/auth";
 import { fmt, fmtDate } from "@/lib/format";
 import { CATEGORIES, type Group, type Member, type Transaction } from "@/lib/types";
 
-export function Avatar({ name, accent, small }: { name: string; accent?: boolean; small?: boolean }) {
-  return <div className={`av${small ? " sm" : ""}${accent ? " ac" : ""}`}>{name.trim().charAt(0).toUpperCase() || "?"}</div>;
+export function Avatar({ name, accent, small, large }: { name: string; accent?: boolean; small?: boolean; large?: boolean }) {
+  return <div className={`av${small ? " sm" : ""}${large ? " lg" : ""}${accent ? " ac" : ""}`}>{name.trim().charAt(0).toUpperCase() || "?"}</div>;
 }
 
 export function GroupPhoto({ group, size = 40 }: { group: Pick<Group, "name" | "photo">; size?: number }) {
