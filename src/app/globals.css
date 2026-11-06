@@ -331,3 +331,12 @@ a.rowi:active, button.rowi:active { background: #f7fbf9; }
 @keyframes lgwm { 0%, 30% { opacity: 0; transform: translateY(8px); } 60%, 100% { opacity: 1; transform: none; } }
 .home-logo { display: none; }
 @media (max-width: 899px) { .home-logo { display: block; margin-right: 10px; } }
+
+/* orezanie fotky */
+.crop-frame { position: relative; overflow: hidden; border-radius: 18px; background: #16231d; touch-action: none; cursor: grab; }
+.crop-frame:active { cursor: grabbing; }
+.crop-square { position: absolute; left: 50%; top: 0; transform: translateX(-50%); border: 2px dashed rgba(255, 255, 255, 0.9); border-radius: 30%; pointer-events: none; display: flex; align-items: flex-end; justify-content: center; box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.25); }
+.crop-square span { font-size: 10.5px; font-weight: 700; color: #fff; text-shadow: 0 1px 3px rgba(0, 0, 0, 0.6); padding-bottom: 6px; }
+.crop-ctrl { display: flex; align-items: center; gap: 12px; margin-top: 14px; }
+.crop-ctrl input[type="range"] { flex: 1; accent-color: var(--ac); }
+.crop-thumb { position: relative; overflow: hidden; border-radius: 30%; background: var(--su2); flex: none; }

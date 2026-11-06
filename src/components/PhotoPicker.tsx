@@ -1,11 +1,12 @@
 "use client";
 
-import { useRef } from "react";
+import { useRef, useState } from "react";
 import { Icon } from "./icons";
-import { fileToPhoto } from "@/lib/photo";
+import { PhotoCropper } from "./PhotoCropper";
 
 export function PhotoPicker({ value, name, onChange }: { value?: string; name: string; onChange: (v: string | undefined) => void }) {
   const input = useRef<HTMLInputElement>(null);
+  const [pending, setPending] = useState<File | null>(null);
   return (
     <div className="center" style={{ margin: "6px 0 14px" }}>
       <button
@@ -34,12 +35,22 @@ export function PhotoPicker({ value, name, onChange }: { value?: string; name: s
         type="file"
         accept="image/*"
         hidden
-        onChange={async (e) => {
+        onChange={(e) => {
           const f = e.target.files?.[0];
-          if (f) onChange(await fileToPhoto(f));
+          if (f) setPending(f);
           e.target.value = "";
         }}
       />
+      {pending && (
+        <PhotoCropper
+          file={pending}
+          onDone={(url) => {
+            onChange(url);
+            setPending(null);
+          }}
+          onCancel={() => setPending(null)}
+        />
+      )}
     </div>
   );
 }
