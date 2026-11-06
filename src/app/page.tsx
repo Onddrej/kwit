@@ -43,16 +43,13 @@ export default function Home() {
   const owed = rows.reduce((a, r) => a + Math.max(0, r.mine ?? 0), 0);
   const owe = rows.reduce((a, r) => a + Math.max(0, -(r.mine ?? 0)), 0);
   const total = owed - owe;
-  const me = data.groups.find((g) => g.meId)?.members.find((m) => m.id === data.groups.find((x) => x.meId)?.meId);
 
   return (
     <main className="screen">
-      <div className="hdr" style={{ margin: "10px 0 14px" }}>
-        <span className="home-logo"><LogoMark tile size={38} /></span>
-        <div style={{ flex: 1, minWidth: 0 }}>
-          <div className="eyebrow ellip">{me ? `Ahoj, ${me.name}` : "Ahoj"}</div>
-          <h1 className="h1" style={{ marginTop: 2 }}>Tvoje skupiny</h1>
-        </div>
+      <div className="home-hdr">
+        <LogoMark tile size={38} />
+        <span className="home-word" translate="no">kwit</span>
+        <h1 className="sr-only">Tvoje skupiny</h1>
       </div>
 
       {rows.length === 0 ? (
