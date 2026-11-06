@@ -149,6 +149,10 @@ a.rowi:active, button.rowi:active { background: #f7fbf9; }
 .hero > * { position: relative; }
 .hero .mu { color: rgba(255, 255, 255, 0.78); }
 .hero .pos, .hero .neg { color: #fff; }
+.pill { padding: 3px 10px; border-radius: 99px; font-size: 13px; }
+.pill.pos { background: #dff2e8; color: var(--ac-dk); }
+.pill.neg { background: #fde8e4; color: #b23a32; }
+.pill.mu { background: var(--su2); color: var(--mu); }
 .amtcol { text-align: right; display: flex; flex-direction: column; align-items: flex-end; gap: 1px; }
 .amtcol small { font-size: 11px; color: var(--mu); }
 .tbanner { height: 104px; position: relative; display: flex; align-items: flex-end; padding: 0 16px 12px; color: #fff; }
@@ -208,8 +212,7 @@ a.rowi:active, button.rowi:active { background: #f7fbf9; }
 /* bubliny */
 .bubbles { position: relative; margin: 0 auto; }
 .bub { position: absolute; border-radius: 50%; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; transform: translate(-50%, -50%); line-height: 1.15; color: #fff; padding: 2px; }
-.bub.pos { background: var(--pos); }
-.bub.neg { background: var(--neg); }
+.bub { box-sizing: border-box; }
 .bub.zero { background: #c9d8d1; color: var(--tx); }
 .bub b { font-size: 12px; font-weight: 700; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .bub span { font-size: 11.5px; font-weight: 600; }

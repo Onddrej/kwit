@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, type ReactNode } from "react";
+import { memberColor } from "@/lib/colors";
 import { Avatar } from "./ui";
 import { addMember, updateGroup } from "@/lib/store";
 import type { Group } from "@/lib/types";
@@ -25,7 +26,7 @@ export function AuthorPicker({ group, onPick, onCancel }: { group: Group; onPick
         <div className="card list" style={{ boxShadow: "none", background: "var(--bg)" }}>
           {group.members.map((m) => (
             <button key={m.id} className="rowi" onClick={() => pick(m.id)}>
-              <Avatar name={m.name} />
+              <Avatar name={m.name} color={memberColor(group.members, m.id)} />
               <b className="grow">{m.name}</b>
             </button>
           ))}

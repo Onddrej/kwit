@@ -3,10 +3,11 @@
 import { LogoMark } from "./Logo";
 import { useEffect, useRef, useState } from "react";
 import { layoutBubbles } from "@/lib/bubbles";
+import { memberColor, tint } from "@/lib/colors";
 import { fmtSigned } from "@/lib/format";
 import type { Cents, Member } from "@/lib/types";
 
-/** Veľkosť bubliny = výška zostatku, farba = v pluse (zelená) alebo v mínuse (červená). */
+/** Veľkosť bubliny = výška zostatku, farba = člen. Plná bublina je v pluse, obrysová v mínuse. */
 export function BubbleChart({ members, balances, height = 220 }: { members: Member[]; balances: Map<string, Cents>; height?: number }) {
   const ref = useRef<HTMLDivElement>(null);
   const [width, setWidth] = useState(0);
@@ -37,17 +38,24 @@ export function BubbleChart({ members, balances, height = 220 }: { members: Memb
             const m = members.find((x) => x.id === b.id)!;
             const v = balances.get(b.id) ?? 0;
             return (
-              <div key={b.id} className={`bub ${v > 0 ? "pos" : v < 0 ? "neg" : "zero"}`} style={{ left: b.x, top: b.y, width: b.r * 2, height: b.r * 2 }}>
+              <div
+                key={b.id}
+                className={`bub ${v > 0 ? "pos" : v < 0 ? "neg" : "zero"}`}
+                style={{
+                  left: b.x, top: b.y, width: b.r * 2, height: b.r * 2,
+                  ...(v > 0 ? { background: memberColor(members, b.id) } : v < 0 ? { background: tint(memberColor(members, b.id), 0.14), border: `3px solid ${memberColor(members, b.id)}`, color: "var(--tx)" } : {}),
+                }}
+              >
                 <b>{m.name}</b>
-                <span className="tn">{fmtSigned(v)}</span>
+                <span className="tn" style={v < 0 ? { color: "var(--neg)" } : undefined}>{fmtSigned(v)}</span>
               </div>
             );
           })
         )}
       </div>
       <div className="legend">
-        <span><i style={{ background: "var(--pos)" }} />v pluse</span>
-        <span><i style={{ background: "var(--neg)" }} />v mínuse</span>
+        <span><i style={{ background: "var(--mu)" }} />plná = v pluse</span>
+        <span><i style={{ background: "transparent", border: "2px solid var(--mu)" }} />obrys = v mínuse</span>
         <span>veľkosť = suma</span>
       </div>
     </div>

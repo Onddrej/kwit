@@ -4,14 +4,9 @@ import Link from "next/link";
 import { StackBar } from "@/components/CategoryViz";
 import { BottomNav, Header, Loading } from "@/components/ui";
 import { totalsByCategory, tripDays } from "@/lib/categories";
+import { groupBanner } from "@/lib/colors";
 import { fmt, fmtDate, plural } from "@/lib/format";
 import { useData } from "@/lib/store";
-
-const BANNERS = [
-  "linear-gradient(135deg, #b7d9c8, #6fa88b)",
-  "linear-gradient(135deg, #e3c9a3, #b78a64)",
-  "linear-gradient(135deg, #a9d1e3, #5b93b5)",
-];
 
 /** Prehľad výletov: súčet výdavkov a rozpad podľa kategórií pre každú skupinu. */
 export default function Trips() {
@@ -37,9 +32,9 @@ export default function Trips() {
       ) : (
         <>
           <div className="stack" style={{ marginTop: 4 }}>
-            {trips.map(({ g, totals, total, days, from, to }, i) => (
+            {trips.map(({ g, totals, total, days, from, to }) => (
               <Link key={g.id} href={`/trips/${g.id}`} className="card" style={{ padding: 0, display: "block", overflow: "hidden" }}>
-                <div className="tbanner" style={g.photo ? undefined : { background: BANNERS[i % BANNERS.length] }}>
+                <div className="tbanner" style={g.photo ? undefined : { background: groupBanner(g.name) }}>
                   {g.photo && (
                     // eslint-disable-next-line @next/next/no-img-element -- data URL
                     <img src={g.photo} alt="" />

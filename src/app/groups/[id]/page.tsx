@@ -9,6 +9,7 @@ import { CategorySummary } from "@/components/CategorySummary";
 import { Icon } from "@/components/icons";
 import { LogoMark } from "@/components/Logo";
 import { Avatar, BottomNav, GroupCover, GroupPhoto, Header, Loading, TxRow } from "@/components/ui";
+import { memberColor } from "@/lib/colors";
 import { fmt, fmtSigned, plural, today } from "@/lib/format";
 import { addMember, deleteTransaction, removeMember, saveTransaction, updateGroup } from "@/lib/store";
 import type { Payment } from "@/lib/types";
@@ -114,7 +115,8 @@ export default function GroupPage() {
             <div className="card list">
               {payments.map((p) => (
                 <div key={p.from + p.to} className="rowi" style={{ padding: "8px 14px" }}>
-                  <div className="grow"><b>{name(p.from)}</b> <span className="mu">→</span> <b>{name(p.to)}</b> <span className="amt" style={{ marginLeft: 6 }}>{fmt(p.amount)} €</span></div>
+                  <Avatar name={name(p.from)} small color={memberColor(group.members, p.from)} />
+                  <div className="grow"><b>{name(p.from)}</b> <span className="mu">→</span> <b>{name(p.to)}</b> <span className="amt pill pos" style={{ marginLeft: 6 }}>{fmt(p.amount)} €</span></div>
                   {!group.archived && <button className="btn sm" onClick={() => record(p)}>Zaznamenať</button>}
                 </div>
               ))}
@@ -144,9 +146,9 @@ export default function GroupPage() {
                 const b = balances.get(m.id) ?? 0;
                 return (
                   <button key={m.id} className="rowi" onClick={() => setTab("members")}>
-                    <Avatar name={m.name} accent={group.meId === m.id} />
+                    <Avatar name={m.name} color={memberColor(group.members, m.id)} />
                     <div className="grow"><b>{m.name}</b>{group.meId === m.id && <span className="tag">ty</span>}</div>
-                    <span className={`amt ${b > 0 ? "pos" : b < 0 ? "neg" : "mu"}`}>{fmtSigned(b)} €</span>
+                    <span className={`amt pill ${b > 0 ? "pos" : b < 0 ? "neg" : "mu"}`}>{fmtSigned(b)} €</span>
                   </button>
                 );
               })}
@@ -186,7 +188,7 @@ export default function GroupPage() {
               const removable = b === 0 && !usedIds.has(m.id);
               return (
                 <div key={m.id} className="rowi">
-                  <Avatar name={m.name} accent={isMe} />
+                  <Avatar name={m.name} color={memberColor(group.members, m.id)} />
                   <div className="grow">
                     <b>{m.name}</b>{isMe && <span className="tag">ty</span>}
                     <div className={`small tn ${b > 0 ? "pos" : b < 0 ? "neg" : "mu"}`} style={{ marginTop: 2 }}>{fmtSigned(b)} €</div>

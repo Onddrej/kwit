@@ -1,7 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import { summaryTable, totalsByCategory, tripDays } from "@/lib/categories";
+import { CATEGORY_COLORS, summaryTable, totalsByCategory, tripDays } from "@/lib/categories";
+import { tint } from "@/lib/colors";
 import { Icon } from "./icons";
 import { fmt } from "@/lib/format";
 import type { Transaction } from "@/lib/types";
@@ -48,13 +49,13 @@ export function CategorySummary({ txs, currency, name, tools = true }: { txs: Tr
       <div className="card" style={{ padding: "6px 14px 14px" }}>
         {rows.map((r) => (
           <div key={r.id} className="cat-row" style={{ opacity: r.total ? 1 : 0.45 }}>
-            <span aria-hidden="true" className="cat-ico"><Icon name={r.icon} size={16} /></span>
+            <span aria-hidden="true" className="cat-ico" style={{ background: tint(CATEGORY_COLORS[r.id], 0.16), color: CATEGORY_COLORS[r.id] }}><Icon name={r.icon} size={16} /></span>
             <div className="grow">
               <div className="cat-line">
                 <span>{r.label}</span>
                 <b className="tn">{fmt(r.total)} {unit}</b>
               </div>
-              <div className="cat-bar"><i style={{ width: `${(r.total / max) * 100}%` }} /></div>
+              <div className="cat-bar"><i style={{ width: `${(r.total / max) * 100}%`, background: CATEGORY_COLORS[r.id] }} /></div>
             </div>
           </div>
         ))}

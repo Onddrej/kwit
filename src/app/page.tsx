@@ -68,7 +68,7 @@ export default function Home() {
                 {mine !== null && (
                   <div className="amtcol">
                     <small>{mine > 0 ? "v pluse" : mine < 0 ? "dlžíš" : "stav"}</small>
-                    <div className={`amt ${mine > 0 ? "pos" : mine < 0 ? "neg" : "mu"}`}>{mine === 0 ? "Vyrovnané" : `${fmtSigned(mine)} €`}</div>
+                    <div className={`amt pill ${mine > 0 ? "pos" : mine < 0 ? "neg" : "mu"}`}>{mine === 0 ? "Vyrovnané" : `${fmtSigned(mine)} €`}</div>
                   </div>
                 )}
               </Link>

@@ -6,16 +6,21 @@ import type { ReactNode } from "react";
 import { Icon, type IconName } from "./icons";
 import { LogoMark } from "./Logo";
 import { useUser } from "@/lib/auth";
+import { CATEGORY_COLORS } from "@/lib/categories";
+import { groupBanner, groupTile, tint } from "@/lib/colors";
 import { fmt, fmtDate } from "@/lib/format";
 import { CATEGORIES, type Group, type Member, type Transaction } from "@/lib/types";
 
-export function Avatar({ name, accent, small, large }: { name: string; accent?: boolean; small?: boolean; large?: boolean }) {
-  return <div className={`av${small ? " sm" : ""}${large ? " lg" : ""}${accent ? " ac" : ""}`}>{name.trim().charAt(0).toUpperCase() || "?"}</div>;
+export function Avatar({ name, accent, small, large, color }: { name: string; accent?: boolean; small?: boolean; large?: boolean; color?: string }) {
+  return (
+    <div className={`av${small ? " sm" : ""}${large ? " lg" : ""}${accent && !color ? " ac" : ""}`} style={color ? { background: tint(color, 0.16), color } : undefined}>{name.trim().charAt(0).toUpperCase() || "?"}
+    </div>
+  );
 }
 
 export function GroupPhoto({ group, size = 40 }: { group: Pick<Group, "name" | "photo">; size?: number }) {
   return (
-    <div className="gphoto" style={{ width: size, height: size, fontSize: Math.round(size * 0.42) }}>
+    <div className="gphoto" style={{ width: size, height: size, fontSize: Math.round(size * 0.42), ...(group.photo ? {} : { background: groupTile(group.name), color: "#fff" }) }}>
       {group.photo ? (
         // eslint-disable-next-line @next/next/no-img-element -- lokálna data URL, next/image tu nič neprinesie
         <img src={group.photo} alt="" />
@@ -29,7 +34,7 @@ export function GroupPhoto({ group, size = 40 }: { group: Pick<Group, "name" | "
 /** Veľká obálka skupiny s fotkou, názvom a tlačidlami cez fotku. */
 export function GroupCover({ group, subtitle, back, right }: { group: Pick<Group, "name" | "photo">; subtitle: string; back: string; right?: ReactNode }) {
   return (
-    <div className="cover">
+    <div className="cover" style={group.photo ? undefined : { background: groupBanner(group.name) }}>
       {group.photo && (
         // eslint-disable-next-line @next/next/no-img-element -- data URL
         <img src={group.photo} alt="" />
@@ -109,7 +114,10 @@ export function TxRow({ tx, members, href, extra }: { tx: Transaction; members: 
   const cat = CATEGORIES.find((c) => c.id === (tx.category ?? "other"));
   return (
     <Link href={href} className="rowi">
-      <div className={`ti ${isSettlement ? "s" : isTransfer ? "t" : "e"}`} title={isSettlement ? "Vyrovnanie" : isTransfer ? "Prevod" : cat?.label}>
+      <div
+        className={`ti ${isSettlement ? "s" : isTransfer ? "t" : "e"}`}
+        style={!isTransfer ? { background: tint(CATEGORY_COLORS[cat?.id ?? "other"], 0.16), color: CATEGORY_COLORS[cat?.id ?? "other"] } : undefined}
+        title={isSettlement ? "Vyrovnanie" : isTransfer ? "Prevod" : cat?.label}>
         {isSettlement ? <Icon name="check2" size={19} /> : isTransfer ? <Icon name="swap" size={18} /> : <Icon name={cat?.icon ?? "box"} size={18} />}
       </div>
       <div className="grow">
