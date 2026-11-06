@@ -195,7 +195,7 @@ a.rowi:active, button.rowi:active { background: #f7fbf9; }
   .nav a.on { background: #dff2e8; color: var(--ac-dk); }
   .nav .fab { order: 8; margin-top: 22px; width: auto; height: 46px; padding: 0 10px; gap: 8px; border-radius: 14px; justify-content: center; }
   .nav .fab:hover { background: var(--ac-dk); }
-  .nav .fab::after { content: "Nový výdavok"; white-space: nowrap; }
+  .nav .fab::after { content: "Pridať"; white-space: nowrap; }
   .nav-user { order: 9; display: flex; align-items: center; gap: 10px; margin-top: auto; padding: 10px 8px; min-width: 0; }
   .nav-user div { min-width: 0; font-size: 12.5px; line-height: 1.25; }
   .nav-user b { display: block; font-size: 13px; }
@@ -256,6 +256,22 @@ a.rowi:active, button.rowi:active { background: #f7fbf9; }
 .hist:last-child { border-bottom: 0; }
 .hist .diff { color: var(--mu); font-size: 12px; margin-top: 2px; }
 .banner.info { background: var(--su2); color: var(--tx); }
+
+/* aktivita: filter, dni a riadky */
+.act-filters { display: flex; gap: 6px; align-items: center; overflow-x: auto; scrollbar-width: none; margin: -2px -16px 2px; padding: 4px 16px; }
+.act-filters::-webkit-scrollbar { display: none; }
+.act-filters .chip { flex: none; }
+.act-sep { width: 1px; height: 18px; background: var(--ln); flex: none; margin: 0 2px; }
+.act-day { font-size: 12.5px; font-weight: 700; color: var(--mu); margin: 18px 4px 8px; }
+.act .ti { position: relative; }
+.act-bd { position: absolute; right: -4px; bottom: -4px; width: 16px; height: 16px; border-radius: 50%; border: 2px solid var(--su); display: grid; place-items: center; color: #fff; }
+.act-bd.created { background: var(--ac); }
+.act-bd.updated { background: #e0a030; }
+.act-bd.deleted { background: var(--neg); }
+.act-dot { display: inline-block; width: 7px; height: 7px; border-radius: 50%; margin-right: 4px; vertical-align: 0; }
+.act-df { font-size: 12px; color: var(--warn-tx); margin-top: 2px; }
+.act.gone b, .act.gone .amt { text-decoration: line-through; color: var(--mu); }
+.act.gone .ti { opacity: 0.6; }
 .linkbox { background: var(--su2); border-radius: 12px; padding: 10px 12px; font-size: 12px; overflow-wrap: anywhere; user-select: all; }
 
 /* logo: minca rozdelená na dve polovice */

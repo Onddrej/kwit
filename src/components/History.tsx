@@ -1,5 +1,9 @@
-import { CATEGORIES, type Group, type HistoryEvent } from "@/lib/types";
-import { fmt, fmtDate, fmtDateTime } from "@/lib/format";
+import Link from "next/link";
+import { Icon, type IconName } from "./icons";
+import { CATEGORY_COLORS } from "@/lib/categories";
+import { GROUP_TONES, tint, toneIndex } from "@/lib/colors";
+import { CATEGORIES, type CategoryId, type Group, type HistoryEvent } from "@/lib/types";
+import { fmt, fmtDate, fmtDateTime, fmtWhen } from "@/lib/format";
 
 const catLabel = (id?: string | null) => CATEGORIES.find((c) => c.id === id)?.label ?? "Iné";
 
@@ -32,6 +36,58 @@ export function eventText(e: HistoryEvent, group: Group): string {
     case "member_added": return `Pribudol člen ${e.after?.name ?? ""}`;
     case "member_removed": return `Odstránený člen ${e.before?.name ?? ""}`;
   }
+}
+
+const ACTION: Record<"created" | "updated" | "deleted", { icon: IconName; label: string }> = {
+  created: { icon: "plus", label: "Pridané" },
+  updated: { icon: "edit", label: "Upravené" },
+  deleted: { icon: "trash", label: "Zmazané" },
+};
+
+/**
+ * Riadok záložky Aktivita: dlaždica kategórie ako v zozname výdavkov, odznak akcie (pridané, upravené, zmazané),
+ * názov, kto a kde, zmena sumy a suma vpravo. Bez `href` sa riadok nedá otvoriť (napr. zmazaný výdavok).
+ */
+export function ActivityRow({ event: e, group, href, now }: { event: HistoryEvent; group: Group; href?: string; now?: Date }) {
+  const snap = e.after ?? e.before;
+  const isMember = e.action === "member_added" || e.action === "member_removed";
+  const isSettlement = snap?.category === "settlement";
+  const isTransfer = snap?.type === "transfer";
+  const catId: CategoryId = snap?.category && snap.category !== "settlement" ? snap.category : "other";
+  const cat = CATEGORIES.find((c) => c.id === catId);
+  const who = group.members.find((m) => m.id === e.author)?.name;
+  const lead = isMember ? (e.action === "member_added" ? "pridaný do skupiny" : "odstránený zo skupiny") : who;
+  const title = isMember
+    ? `Člen ${snap?.name ?? ""}`.trim()
+    : snap?.title || (isSettlement ? "Vyrovnanie" : isTransfer ? "Prevod" : "Výdavok");
+  const action = isMember ? null : ACTION[e.action as keyof typeof ACTION];
+  const lines = diffs(e);
+
+  let tile: { cls: string; style?: { background: string; color: string }; icon: IconName; size: number };
+  if (isMember) tile = { cls: "e", icon: e.action === "member_added" ? "userplus" : "userminus", size: 18 };
+  else if (isSettlement) tile = { cls: "s", icon: "check2", size: 19 };
+  else if (isTransfer) tile = { cls: "t", icon: "swap", size: 18 };
+  else tile = { cls: "e", style: { background: tint(CATEGORY_COLORS[catId], 0.16), color: CATEGORY_COLORS[catId] }, icon: cat?.icon ?? "box", size: 18 };
+
+  const cls = `rowi act${isSettlement && e.action !== "deleted" ? " settle" : ""}${e.action === "deleted" ? " gone" : ""}`;
+  const body = (
+    <>
+      <div className={`ti ${tile.cls}`} style={tile.style} role={action ? "img" : undefined} aria-label={action?.label} title={action?.label}>
+        <Icon name={tile.icon} size={tile.size} />
+        {action && <span className={`act-bd ${e.action}`}><Icon name={action.icon} size={10} stroke={3} /></span>}
+      </div>
+      <div className="grow">
+        <div className="ellip"><b>{title}</b></div>
+        <div className="mu small">
+          {lead && <>{lead} · </>}
+          <i className="act-dot" style={{ background: GROUP_TONES[toneIndex(group)][1] }} />{group.name} · {fmtWhen(e.at, now)}
+        </div>
+        {lines.map((l) => <div key={l} className="act-df">{l}</div>)}
+      </div>
+      {snap?.amount ? <div className="amt">{fmt(snap.amount)} €</div> : null}
+    </>
+  );
+  return href ? <Link href={href} className={cls}>{body}</Link> : <div className={cls}>{body}</div>;
 }
 
 export function HistoryRow({ event, group, extra }: { event: HistoryEvent; group: Group; extra?: string }) {

@@ -41,3 +41,30 @@ export function fmtDateTime(iso: string): string {
   const d = new Date(iso);
   return `${d.getDate()}. ${d.getMonth() + 1}. ${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
 }
+
+const pad2 = (n: number) => String(n).padStart(2, "0");
+
+/** Deň v miestnom čase vo formáte YYYY-MM-DD (z Date alebo ISO času). */
+export function localDay(when: Date | string): string {
+  const d = typeof when === "string" ? new Date(when) : when;
+  return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`;
+}
+
+/** "2026-11-06" → "Dnes", "Včera", inak "3. 11." (s rokom, ak je iný ako aktuálny). */
+export function dayLabel(day: string, now: Date = new Date()): string {
+  if (day === localDay(now)) return "Dnes";
+  if (day === localDay(new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1))) return "Včera";
+  return fmtDate(day, day.slice(0, 4) !== String(now.getFullYear()));
+}
+
+/** Dnešné udalosti relatívne ("pred 12 min", "pred 2 h"), staršie ako čas dňa ("21:34"). */
+export function fmtWhen(iso: string, now: Date = new Date()): string {
+  const d = new Date(iso);
+  const mins = Math.floor((now.getTime() - d.getTime()) / 60000);
+  if (mins >= 0 && localDay(d) === localDay(now)) {
+    if (mins < 1) return "teraz";
+    if (mins < 60) return `pred ${mins} min`;
+    return `pred ${Math.floor(mins / 60)} h`;
+  }
+  return `${pad2(d.getHours())}:${pad2(d.getMinutes())}`;
+}

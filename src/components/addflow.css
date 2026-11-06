@@ -93,3 +93,17 @@
   .am-list { max-height: 44dvh; }
   .am-item { padding: 10px 8px; }
 }
+
+/* mobil: najprv kto platil a komu, potom kategória, suma a číselník (poradie pomocou order) */
+@media (max-width: 899px) {
+  .txcol { display: contents; }
+  .tf-title { order: 1; }
+  .tf-payer, .tf-transfer { order: 2; }
+  .tf-split { order: 3; }
+  .tf-cat { order: 4; }
+  .tf-datenote { order: 5; }
+  .tf-amt { order: 6; }
+  .tf-fx { order: 7; }
+  .tf-kp { order: 8; }
+  .tf-status { order: 9; }
+}

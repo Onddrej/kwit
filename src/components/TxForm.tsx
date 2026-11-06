@@ -237,7 +237,7 @@ export function TxForm({ group, tx, events = [], initialType = "expense" }: { gr
       <div className="txgrid">
         <div className="txcol">
           {type === "expense" && (
-            <div>
+            <div className="tf-title">
               <label className="f-lab" htmlFor="tx-title">Názov</label>
               <div className="f-box">
                 <input id="tx-title" value={title} onChange={(e) => setTitle(e.target.value)} placeholder="napr. Večera v koliba" autoComplete="off" />
@@ -245,7 +245,7 @@ export function TxForm({ group, tx, events = [], initialType = "expense" }: { gr
             </div>
           )}
 
-          <div className="fld-row">
+          <div className="fld-row tf-datenote">
             <div>
               <label className="f-lab" htmlFor="tx-date">Dátum</label>
               <div className="f-box"><DatePicker id="tx-date" value={date} onChange={setDate} align="left" /></div>
@@ -259,7 +259,7 @@ export function TxForm({ group, tx, events = [], initialType = "expense" }: { gr
           </div>
 
           {type === "expense" && (
-            <div>
+            <div className="tf-cat">
               <span className="f-lab" id="tx-cat-lab">Kategória</span>
               <div className="catrow" role="group" aria-labelledby="tx-cat-lab">
                 {CATEGORIES.map((c) => {
@@ -276,7 +276,7 @@ export function TxForm({ group, tx, events = [], initialType = "expense" }: { gr
             </div>
           )}
 
-          <div className="amtcard">
+          <div className="amtcard tf-amt">
             <div className="amtrow">
               <input
                 ref={amountRef}
@@ -323,7 +323,7 @@ export function TxForm({ group, tx, events = [], initialType = "expense" }: { gr
           </div>
 
           {foreign && (
-            <div className="card">
+            <div className="card tf-fx">
               <div className="field">
                 <label htmlFor="tx-rate">Kurz 1 {cur} =</label>
                 <input id="tx-rate" inputMode="decimal" value={rate} onChange={(e) => setRate(e.target.value)} placeholder="0,0000" />
@@ -333,13 +333,13 @@ export function TxForm({ group, tx, events = [], initialType = "expense" }: { gr
             </div>
           )}
 
-          <div className="kp-touch"><Keypad onKey={(k) => setExpr((e) => applyKey(e, k))} /></div>
+          <div className="kp-touch tf-kp"><Keypad onKey={(k) => setExpr((e) => applyKey(e, k))} /></div>
         </div>
 
         <div className="txcol">
           {type === "expense" ? (
             <>
-              <div>
+              <div className="tf-payer">
                 <span className="f-lab">Kto platil</span>
                 <PayerPicker
                   group={group}
@@ -359,7 +359,7 @@ export function TxForm({ group, tx, events = [], initialType = "expense" }: { gr
                   </div>
                 )}
               </div>
-              <div>
+              <div className="tf-split">
                 <span className="f-lab">Delí sa</span>
                 <SplitPicker
                   group={group}
@@ -377,7 +377,7 @@ export function TxForm({ group, tx, events = [], initialType = "expense" }: { gr
               </div>
             </>
           ) : (
-            <div>
+            <div className="tf-transfer">
               <span className="f-lab">Prevod</span>
               <div className="card" style={{ padding: 14, display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8 }}>
                 <div className="center" style={{ flex: 1 }}>
@@ -393,7 +393,7 @@ export function TxForm({ group, tx, events = [], initialType = "expense" }: { gr
             </div>
           )}
 
-          <div aria-live="polite">
+          <div className="tf-status" aria-live="polite">
             {problem ? (
               amount > 0 && <div className="banner warn"><Icon name="alert" size={16} /> {problem}</div>
             ) : (
