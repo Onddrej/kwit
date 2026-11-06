@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1040 320" role="img" aria-labelledby="title desc">
+  <title id="title">kwit — split coin logo</title>
+  <desc id="desc">Forest-green rounded-square icon with a white diagonally split coin, beside the lowercase kwit wordmark.</desc>
+  <rect x="24" y="24" width="272" height="272" rx="80" fill="#1B8F67"/>
+  <defs><clipPath id="coin"><circle cx="160" cy="160" r="77"/></clipPath></defs>
+  <g clip-path="url(#coin)">
+    <rect x="83" y="83" width="154" height="154" fill="#FFFFFF"/>
+    <path d="M199 68 121 252" stroke="#1B8F67" stroke-width="14" stroke-linecap="round"/>
+  </g>
+  <text x="354" y="215" fill="#16231D" font-family="Plus Jakarta Sans, Nunito Sans, Arial, sans-serif"
+        font-size="174" font-weight="800" letter-spacing="-10">kwit</text>
+</svg>

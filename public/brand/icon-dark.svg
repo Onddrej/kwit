@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-labelledby="title desc">
+  <title id="title">kwit — split coin dark version</title>
+  <desc id="desc">A mint split coin symbol on a dark green rounded square.</desc>
+  <rect width="512" height="512" rx="148" fill="#126B4D"/>
+  <defs><clipPath id="coin"><circle cx="256" cy="256" r="145"/></clipPath></defs>
+  <g clip-path="url(#coin)">
+    <rect x="111" y="111" width="290" height="290" fill="#DFF2E8"/>
+    <path d="M330 82 182 430" stroke="#126B4D" stroke-width="24" stroke-linecap="round"/>
+  </g>
+</svg>
