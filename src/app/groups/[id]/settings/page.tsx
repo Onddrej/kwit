@@ -6,6 +6,7 @@ import { useState } from "react";
 import { GroupColorPicker } from "@/components/GroupColorPicker";
 import { PhotoPicker } from "@/components/PhotoPicker";
 import { Header, Loading } from "@/components/ui";
+import { computeBalances } from "@/lib/balances";
 import { downloadText, transactionsCsv } from "@/lib/export";
 import { deleteGroup, forgetGroup, regenerateLink, setArchived, updateGroup, useData } from "@/lib/store";
 
@@ -100,7 +101,23 @@ export default function GroupSettings() {
       {group.isOwner ? (
         <>
           <div className="sec"><b>Správca</b></div>
-          <button className="btn ghost block" onClick={() => void run(() => setArchived(id, !group.archived))}>
+          <button
+            className="btn ghost block"
+            onClick={() => {
+              if (!group.archived) {
+                const bal = computeBalances(group.members, data.transactions.filter((t) => t.groupId === id));
+                const open = [...bal.values()].some((v) => v !== 0);
+                const text = open
+                  ? "V skupine sú nevyrovnané dlhy. Archivovať aj tak? Bude len na čítanie a nepočíta sa do tvojho celkového zostatku."
+                  : "Archivovať skupinu? Bude len na čítanie a presunie sa do archívu.";
+                if (!confirm(text)) return;
+              }
+              void run(async () => {
+                await setArchived(id, !group.archived);
+                if (!group.archived) router.replace("/");
+              });
+            }}
+          >
             {group.archived ? "Obnoviť z archívu" : "Archivovať skupinu"}
           </button>
           <p className="mu small" style={{ margin: "6px 4px 0" }}>Archivovaná skupina je len na čítanie, nikto do nej nemôže pridávať ani upravovať.</p>

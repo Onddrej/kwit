@@ -1,21 +1,45 @@
 "use client";
 
 import Link from "next/link";
+import { useState } from "react";
+import { Icon } from "@/components/icons";
 import { LogoMark } from "@/components/Logo";
 import { Avatar, BottomNav, GroupPhoto, Loading } from "@/components/ui";
 import { computeBalances } from "@/lib/balances";
 import { fmt, fmtSigned, plural } from "@/lib/format";
 import { seedDemo, useData } from "@/lib/store";
+import type { Group } from "@/lib/types";
+
+function GroupRow({ g, mine, count }: { g: Group; mine: number | null; count: number }) {
+  return (
+    <Link href={`/groups/${g.id}`} className="rowi">
+      <GroupPhoto group={g} />
+      <div className="grow">
+        <b className="ellip" style={{ display: "block" }}>{g.name}{g.archived && <span className="tag">archív</span>}</b>
+        <div className="mu small">{plural(g.members.length, "člen", "členovia", "členov")} · {plural(count, "transakcia", "transakcie", "transakcií")}</div>
+      </div>
+      {mine !== null && (
+        <div className="amtcol">
+          <small>{mine > 0 ? "v pluse" : mine < 0 ? "dlžíš" : "stav"}</small>
+          <div className={`amt pill ${mine > 0 ? "pos" : mine < 0 ? "neg" : "mu"}`}>{mine === 0 ? "Vyrovnané" : `${fmtSigned(mine)} €`}</div>
+        </div>
+      )}
+    </Link>
+  );
+}
 
 export default function Home() {
   const data = useData();
+  const [showArchive, setShowArchive] = useState(false);
   if (!data) return <Loading />;
 
-  const rows = [...data.groups].sort((a, b) => Number(!!a.archived) - Number(!!b.archived)).map((g) => {
+  const allRows = data.groups.map((g) => {
     const txs = data.transactions.filter((t) => t.groupId === g.id);
     const bal = computeBalances(g.members, txs);
     return { g, mine: g.meId ? bal.get(g.meId) ?? 0 : null, count: txs.length };
   });
+  const rows = allRows.filter((r) => !r.g.archived);
+  const archivedRows = allRows.filter((r) => r.g.archived);
   const owed = rows.reduce((a, r) => a + Math.max(0, r.mine ?? 0), 0);
   const owe = rows.reduce((a, r) => a + Math.max(0, -(r.mine ?? 0)), 0);
   const total = owed - owe;
@@ -57,24 +81,22 @@ export default function Home() {
           </div>
 
           <div className="sec"><b>Skupiny</b><span className="mu small">{rows.length}</span></div>
-          <div className="card list">
-            {rows.map(({ g, mine, count }) => (
-              <Link key={g.id} href={`/groups/${g.id}`} className="rowi">
-                <GroupPhoto group={g} />
-                <div className="grow">
-                  <b className="ellip" style={{ display: "block" }}>{g.name}{g.archived && <span className="tag">archív</span>}</b>
-                  <div className="mu small">{plural(g.members.length, "člen", "členovia", "členov")} · {plural(count, "transakcia", "transakcie", "transakcií")}</div>
-                </div>
-                {mine !== null && (
-                  <div className="amtcol">
-                    <small>{mine > 0 ? "v pluse" : mine < 0 ? "dlžíš" : "stav"}</small>
-                    <div className={`amt pill ${mine > 0 ? "pos" : mine < 0 ? "neg" : "mu"}`}>{mine === 0 ? "Vyrovnané" : `${fmtSigned(mine)} €`}</div>
-                  </div>
-                )}
-              </Link>
-            ))}
-          </div>
+          {rows.length > 0 ? (
+            <div className="card list">{rows.map((r) => <GroupRow key={r.g.id} {...r} />)}</div>
+          ) : (
+            <div className="card empty"><p className="mu">Všetky skupiny sú v archíve.</p></div>
+          )}
           <Link href="/groups/new" className="btn ghost block" style={{ marginTop: 14 }}>+ Nová skupina</Link>
+
+          {archivedRows.length > 0 && (
+            <>
+              <button className="sec" style={{ width: "100%", alignItems: "center" }} aria-expanded={showArchive} onClick={() => setShowArchive((v) => !v)}>
+                <b>Archív <span className="mu small">· {archivedRows.length}</span></b>
+                <span className="mu" style={{ display: "inline-flex", transform: showArchive ? "rotate(180deg)" : undefined }}><Icon name="chevd" size={18} /></span>
+              </button>
+              {showArchive && <div className="card list" style={{ opacity: 0.8 }}>{archivedRows.map((r) => <GroupRow key={r.g.id} {...r} />)}</div>}
+            </>
+          )}
         </>
       )}
       <BottomNav active="groups" />
