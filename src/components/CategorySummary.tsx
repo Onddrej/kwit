@@ -6,7 +6,7 @@ import { fmt } from "@/lib/format";
 import type { Transaction } from "@/lib/types";
 
 /** Súčty po kategóriách a kopírovanie tabuľky do Excelu / Google Sheets. */
-export function CategorySummary({ txs, currency }: { txs: Transaction[]; currency: string }) {
+export function CategorySummary({ txs, currency, name }: { txs: Transaction[]; currency: string; name: string }) {
   const auto = tripDays(txs);
   const [days, setDays] = useState<number | null>(null);
   const [copied, setCopied] = useState<"ok" | "fail" | null>(null);
@@ -17,7 +17,7 @@ export function CategorySummary({ txs, currency }: { txs: Transaction[]; currenc
   const unit = currency === "EUR" ? "€" : currency;
 
   const copy = async () => {
-    const text = summaryTable(txs, d);
+    const text = summaryTable(txs, d, name);
     try {
       await navigator.clipboard.writeText(text);
       setCopied("ok");
@@ -28,12 +28,14 @@ export function CategorySummary({ txs, currency }: { txs: Transaction[]; currenc
       ta.style.position = "fixed";
       ta.style.opacity = "0";
       document.body.appendChild(ta);
+      ta.focus();
       ta.select();
+      ta.setSelectionRange(0, text.length);
       const ok = document.execCommand("copy");
       ta.remove();
       setCopied(ok ? "ok" : "fail");
     }
-    setTimeout(() => setCopied(null), 3000);
+    setTimeout(() => setCopied(null), 20000);
   };
 
   return (

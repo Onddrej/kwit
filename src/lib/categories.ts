@@ -1,3 +1,4 @@
+import { plural } from "./format";
 import { CATEGORIES, type CategoryId, type Cents, type Transaction } from "./types";
 
 export const categoryOf = (tx: Transaction): CategoryId => tx.category ?? "other";
@@ -30,22 +31,24 @@ export function tripDays(txs: Transaction[]): number {
   return Math.round((ms(dates[dates.length - 1]) - ms(dates[0])) / 86400000) + 1;
 }
 
-const num = (c: Cents) => `${Math.floor(c / 100)},${String(c % 100).padStart(2, "0")}`;
+const num = (c: Cents) => `${Math.floor(c / 100)}.${String(c % 100).padStart(2, "0")}`;
 
 /**
  * Tabuľka pre Excel / Google Sheets (oddelená tabulátormi). Každá suma kategórie je vzorec
  * so všetkými jednotlivými výdavkami (=48,50+96,00), cena na deň je vzorec a súčet je SUM.
- * Desatinná čiarka platí pre slovenské nastavenie Excelu.
+ * Desatinná bodka (anglické nastavenie Excelu).
  */
-export function summaryTable(txs: Transaction[], days: number): string {
+export function summaryTable(txs: Transaction[], days: number, name = ""): string {
   const rows = totalsByCategory(txs);
-  const lines = ["Kategória\tSuma\tCena na deň\tPoznámka"];
+  const title = `${name} - ${plural(days, "deň", "dni", "dní")}`.trim();
+  const lines = [`${title}		P.D.	pozn.`];
   rows.forEach((r, i) => {
     const n = i + 2;
     const parts = txs.filter((t) => t.type === "expense" && categoryOf(t) === r.id).map((t) => num(t.amount));
     lines.push(`${r.label}\t=${parts.length ? parts.join("+") : "0"}\t=B${n}/${days}\t`);
   });
   const last = rows.length + 1;
-  lines.push(`Spolu\t=SUM(B2:B${last})\t=B${last + 1}/${days}\t`);
+  lines.push(`	=SUM(B2:B${last})	=B${last + 1}/${days}	`);
   return lines.join("\n");
 }
+

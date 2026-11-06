@@ -121,11 +121,11 @@ describe("kategórie a export", () => {
     expect(tripDays([])).toBe(1);
   });
   it("tabuľka obsahuje vzorce so sumami", () => {
-    const lines = summaryTable(txs, 3).split("\n");
-    expect(lines[0]).toBe("Kategória\tSuma\tCena na deň\tPoznámka");
-    expect(lines[4]).toBe("Jedlo\t=48,50+63,20\t=B5/3\t");
-    expect(lines[2]).toBe("Ubytovanie\t=210,00\t=B3/3\t");
+    const lines = summaryTable(txs, 3, "Rím").split("\n");
+    expect(lines[0]).toBe("Rím - 3 dni		P.D.	pozn.");
+    expect(lines[4]).toBe("Jedlo\t=48.50+63.20\t=B5/3\t");
+    expect(lines[2]).toBe("Ubytovanie\t=210.00\t=B3/3\t");
     expect(lines[1]).toBe("Letenky\t=0\t=B2/3\t");
-    expect(lines[8]).toBe("Spolu\t=SUM(B2:B8)\t=B9/3\t");
+    expect(lines[8]).toBe("	=SUM(B2:B8)	=B9/3	");
   });
 });

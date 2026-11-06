@@ -103,7 +103,7 @@ export default function GroupPage() {
             <div className="card" style={{ padding: 14 }}><span className="mu">Nikto nikomu nič nedlží.</span></div>
           )}
 
-          <CategorySummary txs={txs} currency={group.currency} />
+          <CategorySummary txs={txs} currency={group.currency} name={group.name} />
 
           <div className="sec"><b>Posledné transakcie</b>{txs.length > 3 && <button className="mu small" onClick={() => setTab("transactions")}>Všetky</button>}</div>
           {txs.length ? (
