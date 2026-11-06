@@ -2,6 +2,7 @@
 
 import { GroupColorPicker } from "@/components/GroupColorPicker";
 import { Select } from "@/components/Select";
+import { cleanText, LIMITS, memberNameProblem, sameName } from "@/lib/limits";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { Icon } from "@/components/icons";
@@ -37,18 +38,24 @@ function NewGroup() {
   const [currency, setCurrency] = useState("EUR");
   const [photo, setPhoto] = useState<string>();
   const [color, setColor] = useState<number>();
+  const [memberError, setMemberError] = useState("");
   const [me, setMe] = useState("");
   const [others, setOthers] = useState<string[]>([]);
   const [draft, setDraft] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
 
+  const used = [me, ...others];
   const addOther = () => {
-    const n = draft.trim();
-    if (n) setOthers([...others, n]);
+    if (!draft.trim()) return setDraft("");
+    const p = used.length >= LIMITS.members ? `Skupina môže mať najviac ${LIMITS.members} členov.` : memberNameProblem(draft, used.filter((x) => x.trim()));
+    setMemberError(p);
+    if (p) return;
+    setOthers([...others, cleanText(draft)]);
     setDraft("");
   };
-  const valid = name.trim() && me.trim();
+  const meProblem = me.trim() && others.some((o) => sameName(o, me)) ? "Toto meno už v skupine je." : "";
+  const valid = cleanText(name) && cleanText(me) && !meProblem;
 
   return (
     <main className="screen form">
@@ -58,7 +65,7 @@ function NewGroup() {
       <div className="card">
         <div className="field">
           <label htmlFor="g-name">Názov</label>
-          <input id="g-name" value={name} onChange={(e) => setName(e.target.value)} placeholder="napr. Chata Tatry" autoFocus />
+          <input id="g-name" value={name} maxLength={LIMITS.group} onChange={(e) => setName(e.target.value)} placeholder="napr. Chata Tatry" autoFocus />
         </div>
         <div className="field">
           <label htmlFor="g-cur">Mena</label>
@@ -73,7 +80,7 @@ function NewGroup() {
       <div className="card list">
         <div className="field">
           <label htmlFor="g-me">Ty</label>
-          <input id="g-me" value={me} onChange={(e) => setMe(e.target.value)} placeholder="tvoje meno" />
+          <input id="g-me" value={me} maxLength={LIMITS.member} onChange={(e) => setMe(e.target.value)} placeholder="tvoje meno" />
         </div>
         {others.map((o, i) => (
           <div className="rowi" key={i}>
@@ -84,11 +91,12 @@ function NewGroup() {
         ))}
         <form className="field" onSubmit={(e) => { e.preventDefault(); addOther(); }}>
           <label htmlFor="g-add" style={{ color: "var(--ac)", fontWeight: 700 }}>+ Člen</label>
-          <input id="g-add" value={draft} onChange={(e) => setDraft(e.target.value)} onBlur={addOther} placeholder="meno, potom Enter" enterKeyHint="done" />
+          <input id="g-add" value={draft} maxLength={LIMITS.member} onChange={(e) => { setDraft(e.target.value); setMemberError(""); }} onBlur={addOther} placeholder="meno, potom Enter" enterKeyHint="done" />
         </form>
       </div>
       <p className="mu small" style={{ margin: "8px 4px 0" }}>Členovia nepotrebujú účet. Ďalších môžeš pridať aj neskôr.</p>
 
+      {(memberError || meProblem) && <div className="banner warn" style={{ marginTop: 10 }} role="alert"><Icon name="alert" size={16} /> {memberError || meProblem}</div>}
       {error && <div className="banner warn" style={{ marginTop: 10 }}><Icon name="alert" size={16} /> {error}</div>}
       <button
         className="btn block lg"
@@ -98,7 +106,7 @@ function NewGroup() {
           setBusy(true);
           setError("");
           try {
-            const id = await createGroup({ name: name.trim(), currency, photo, color, members: [me.trim(), ...others], meIndex: 0 });
+            const id = await createGroup({ name: cleanText(name), currency, photo, color, members: [cleanText(me), ...others], meIndex: 0 });
             router.replace(`/groups/${id}`);
           } catch (e) {
             setError(e instanceof Error ? e.message : "Nepodarilo sa vytvoriť skupinu.");

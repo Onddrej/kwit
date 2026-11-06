@@ -11,6 +11,7 @@ import { Icon } from "@/components/icons";
 import { LogoMark } from "@/components/Logo";
 import { Avatar, BottomNav, GroupCover, GroupPhoto, Header, Loading, TxRow } from "@/components/ui";
 import { memberColor } from "@/lib/colors";
+import { LIMITS, memberNameProblem } from "@/lib/limits";
 import { fmt, fmtSigned, plural, today } from "@/lib/format";
 import { addMember, deleteTransaction, removeMember, saveTransaction, updateGroup } from "@/lib/store";
 import type { Payment } from "@/lib/types";
@@ -26,6 +27,7 @@ export default function GroupPage() {
   const [memberFilter, setMemberFilter] = useState("");
   const [typeFilter, setTypeFilter] = useState<"" | "expense" | "transfer">("");
   const [newMember, setNewMember] = useState("");
+  const [memberError, setMemberError] = useState("");
   const [askAuthor, setAskAuthor] = useState<Payment | null>(null);
 
   useEffect(() => {
@@ -115,9 +117,12 @@ export default function GroupPage() {
           {payments.length ? (
             <div className="card list">
               {payments.map((p) => (
-                <div key={p.from + p.to} className="rowi" style={{ padding: "8px 14px" }}>
+                <div key={p.from + p.to} className="rowi pay-row">
                   <Avatar name={name(p.from)} small color={memberColor(group, p.from)} />
-                  <div className="grow"><b>{name(p.from)}</b> <span className="mu">→</span> <b>{name(p.to)}</b> <span className="amt pill pos" style={{ marginLeft: 6 }}>{fmt(p.amount)} €</span></div>
+                  <div className="pay-main">
+                    <div className="pay-names"><b>{name(p.from)}</b><span className="mu">→</span><b>{name(p.to)}</b></div>
+                    <span className="amt pill pos">{fmt(p.amount)} €</span>
+                  </div>
                   {!group.archived && <button className="btn sm" onClick={() => record(p)}>Zaznamenať</button>}
                 </div>
               ))}
@@ -148,7 +153,7 @@ export default function GroupPage() {
                 return (
                   <button key={m.id} className="rowi" onClick={() => setTab("members")}>
                     <Avatar name={m.name} color={memberColor(group, m.id)} />
-                    <div className="grow"><b>{m.name}</b>{group.meId === m.id && <span className="tag">ty</span>}</div>
+                    <div className="grow"><div className="tx-head"><b className="clamp2">{m.name}</b>{group.meId === m.id && <span className="tag">ty</span>}</div></div>
                     <span className={`amt pill ${b > 0 ? "pos" : b < 0 ? "neg" : "mu"}`}>{fmtSigned(b)} €</span>
                   </button>
                 );
@@ -194,7 +199,7 @@ export default function GroupPage() {
                 <div key={m.id} className="rowi">
                   <Avatar name={m.name} color={memberColor(group, m.id)} />
                   <div className="grow">
-                    <b>{m.name}</b>{isMe && <span className="tag">ty</span>}
+                    <div className="tx-head"><b className="clamp2">{m.name}</b>{isMe && <span className="tag">ty</span>}</div>
                     <div className={`small tn ${b > 0 ? "pos" : b < 0 ? "neg" : "mu"}`} style={{ marginTop: 2 }}>{fmtSigned(b)} €</div>
                   </div>
                   {!isMe && <button className="btn sm soft" onClick={() => updateGroup(group.id, { meId: m.id })}>To som ja</button>}
@@ -215,14 +220,18 @@ export default function GroupPage() {
             style={{ marginTop: 12 }}
             onSubmit={(e) => {
               e.preventDefault();
-              if (newMember.trim()) addMember(group.id, newMember.trim());
+              const p = group.members.length >= LIMITS.members ? `Skupina môže mať najviac ${LIMITS.members} členov.` : memberNameProblem(newMember, group.members.map((m) => m.name));
+              setMemberError(p);
+              if (p) return;
+              addMember(group.id, newMember);
               setNewMember("");
             }}
           >
             <label htmlFor="new-m">Nový člen</label>
-            <input id="new-m" value={newMember} onChange={(e) => setNewMember(e.target.value)} placeholder="meno" enterKeyHint="done" />
+            <input id="new-m" value={newMember} maxLength={LIMITS.member} onChange={(e) => { setNewMember(e.target.value); setMemberError(""); }} placeholder="meno" enterKeyHint="done" aria-invalid={!!memberError} />
             <button className="btn sm" type="submit" disabled={!newMember.trim()}>Pridať</button>
           </form>
+          {memberError && <div className="banner warn" style={{ marginTop: 8 }} role="alert"><Icon name="alert" size={16} /> {memberError}</div>}
         </>
       )}
 

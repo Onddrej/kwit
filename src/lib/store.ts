@@ -1,5 +1,6 @@
 "use client";
 
+import { cleanText, LIMITS } from "./limits";
 import { useSyncExternalStore } from "react";
 import { supabase } from "./supabase";
 import type { CategoryId, Cents, Group, HistoryEvent, Member, Transaction } from "./types";
@@ -310,9 +311,9 @@ const byId = (groupId: string) => load().data.groups.find((g) => g.id === groupI
 
 /** Založí skupinu na serveri (len prihlásený správca). Vráti id skupiny. */
 export async function createGroup(input: { name: string; currency: string; photo?: string; color?: number; members: string[]; meIndex: number }): Promise<string> {
-  const members: Member[] = input.members.map((name) => ({ id: id(), name }));
+  const members: Member[] = input.members.slice(0, LIMITS.members).map((name) => ({ id: id(), name: cleanText(name).slice(0, LIMITS.member) }));
   const { data, error } = await call("create_group", {
-    p_name: input.name,
+    p_name: cleanText(input.name).slice(0, LIMITS.group),
     p_currency: input.currency,
     p_photo: input.photo ?? null,
     p_members: members,
@@ -325,6 +326,11 @@ export async function createGroup(input: { name: string; currency: string; photo
 }
 
 export function updateGroup(groupId: string, patch: Partial<Pick<Group, "name" | "currency" | "photo" | "color" | "meId">>) {
+  if (typeof patch.name === "string") {
+    const n = cleanText(patch.name).slice(0, LIMITS.group);
+    if (!n) return;
+    patch = { ...patch, name: n };
+  }
   setData((d) => ({ ...d, groups: d.groups.map((g) => (g.id === groupId ? { ...g, ...patch } : g)) }));
   const g = byId(groupId);
   if (g && ("name" in patch || "currency" in patch || "photo" in patch)) {
@@ -334,7 +340,7 @@ export function updateGroup(groupId: string, patch: Partial<Pick<Group, "name" |
 }
 
 export function addMember(groupId: string, name: string): string {
-  const m: Member = { id: id(), name: name.trim() };
+  const m: Member = { id: id(), name: cleanText(name).slice(0, LIMITS.member) };
   setData((d) => ({ ...d, groups: d.groups.map((g) => (g.id === groupId ? { ...g, members: [...g.members, m] } : g)) }));
   enqueue(groupId, "add_member", { p_id: m.id, p_name: m.name });
   return m.id;
@@ -408,7 +414,8 @@ const txPayload = (t: Transaction) => ({
   shares: t.shares,
 });
 
-export function saveTransaction(t: NewTx): string {
+export function saveTransaction(input: NewTx): string {
+  const t: NewTx = { ...input, title: cleanText(input.title).slice(0, LIMITS.title), note: cleanText(input.note ?? "").slice(0, LIMITS.note) || undefined };
   const g = byId(t.groupId);
   const author = g?.meId;
   const existing = t.id ? load().data.transactions.find((x) => x.id === t.id) : undefined;

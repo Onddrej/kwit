@@ -8,6 +8,7 @@ import { PhotoPicker } from "@/components/PhotoPicker";
 import { Header, Loading } from "@/components/ui";
 import { computeBalances } from "@/lib/balances";
 import { downloadText, transactionsCsv } from "@/lib/export";
+import { cleanText, LIMITS } from "@/lib/limits";
 import { deleteGroup, forgetGroup, regenerateLink, setArchived, updateGroup, useData } from "@/lib/store";
 
 export default function GroupSettings() {
@@ -55,7 +56,16 @@ export default function GroupSettings() {
       <div className="card">
         <div className="field">
           <label htmlFor="s-name">Názov</label>
-          <input id="s-name" defaultValue={group.name} onBlur={(e) => e.target.value.trim() && updateGroup(id, { name: e.target.value.trim() })} />
+          <input
+            id="s-name"
+            defaultValue={group.name}
+            maxLength={LIMITS.group}
+            onBlur={(e) => {
+              const n = cleanText(e.target.value);
+              if (n) updateGroup(id, { name: n });
+              else e.target.value = group.name;
+            }}
+          />
         </div>
         <div className="field">
           <label>Mena</label>

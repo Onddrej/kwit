@@ -14,6 +14,7 @@ import "./addflow.css";
 import { evaluate, hasOperator } from "@/lib/calc";
 import { CATEGORY_COLORS } from "@/lib/categories";
 import { memberColor } from "@/lib/colors";
+import { LIMITS } from "@/lib/limits";
 import { rememberGroup } from "@/lib/recentGroups";
 import { fmt, parseCents, today } from "@/lib/format";
 import { allocate, computeSplit } from "@/lib/split";
@@ -157,6 +158,7 @@ export function TxForm({ group, tx, events = [], initialType = "expense" }: { gr
   if (exprInvalid) problem = "Suma nie je platný výpočet.";
   else if (foreign && typed > 0 && rateNum <= 0) problem = "Zadaj kurz.";
   else if (amount <= 0) problem = "Zadaj sumu.";
+  else if (amount > LIMITS.maxAmount || typed > LIMITS.maxTyped) problem = "Suma je príliš veľká.";
   else if (type === "expense") {
     if (!title.trim()) problem = "Zadaj názov výdavku.";
     else if (!payerIds.length) problem = "Vyber, kto platil.";
@@ -240,7 +242,7 @@ export function TxForm({ group, tx, events = [], initialType = "expense" }: { gr
             <div className="tf-title">
               <label className="f-lab" htmlFor="tx-title">Názov</label>
               <div className="f-box">
-                <input id="tx-title" value={title} onChange={(e) => setTitle(e.target.value)} placeholder="napr. Večera v koliba" autoComplete="off" />
+                <input id="tx-title" value={title} maxLength={LIMITS.title} onChange={(e) => setTitle(e.target.value)} placeholder="napr. Večera v koliba" autoComplete="off" />
               </div>
             </div>
           )}
@@ -253,7 +255,7 @@ export function TxForm({ group, tx, events = [], initialType = "expense" }: { gr
             <div>
               <label className="f-lab" htmlFor="tx-note">Poznámka</label>
               <div className="f-box">
-                <input id="tx-note" value={note} onChange={(e) => setNote(e.target.value)} placeholder="napr. bez alkoholu" autoComplete="off" />
+                <input id="tx-note" value={note} maxLength={LIMITS.note} onChange={(e) => setNote(e.target.value)} placeholder="napr. bez alkoholu" autoComplete="off" />
               </div>
             </div>
           </div>

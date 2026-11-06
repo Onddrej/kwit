@@ -78,7 +78,7 @@ export function ActivityRow({ event: e, group, href, now }: { event: HistoryEven
       </div>
       <div className="grow">
         <div className="ellip"><b>{title}</b></div>
-        <div className="mu small">
+        <div className="mu small clamp2">
           {lead && <>{lead} · </>}
           <i className="act-dot" style={{ background: GROUP_TONES[toneIndex(group)][1] }} />{group.name} · {fmtWhen(e.at, now)}
         </div>

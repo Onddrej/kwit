@@ -1,7 +1,9 @@
 "use client";
 
 import { useState, type ReactNode } from "react";
+import { Icon } from "./icons";
 import { memberColor } from "@/lib/colors";
+import { LIMITS, memberNameProblem, sameName } from "@/lib/limits";
 import { Avatar } from "./ui";
 import { addMember, updateGroup } from "@/lib/store";
 import type { Group } from "@/lib/types";
@@ -10,6 +12,7 @@ import type { Group } from "@/lib/types";
 export function AuthorPicker({ group, onPick, onCancel }: { group: Group; onPick: (memberId: string) => void; onCancel?: () => void }) {
   const [adding, setAdding] = useState(false);
   const [name, setName] = useState("");
+  const [problem, setProblem] = useState("");
 
   const pick = (id: string) => {
     updateGroup(group.id, { meId: id });
@@ -32,18 +35,25 @@ export function AuthorPicker({ group, onPick, onCancel }: { group: Group; onPick
           ))}
         </div>
         {adding ? (
-          <form
-            className="field"
-            style={{ marginTop: 8 }}
-            onSubmit={(e) => {
-              e.preventDefault();
-              if (name.trim()) pick(addMember(group.id, name.trim()));
-            }}
-          >
-            <label htmlFor="ap-name">Meno</label>
-            <input id="ap-name" value={name} onChange={(e) => setName(e.target.value)} autoFocus placeholder="tvoje meno" />
-            <button className="btn sm" type="submit" disabled={!name.trim()}>Pridať</button>
-          </form>
+          <>
+            <form
+              className="field"
+              style={{ marginTop: 8 }}
+              onSubmit={(e) => {
+                e.preventDefault();
+                const existing = group.members.find((m) => sameName(m.name, name));
+                if (existing) return pick(existing.id);
+                const p = group.members.length >= LIMITS.members ? `Skupina môže mať najviac ${LIMITS.members} členov.` : memberNameProblem(name, group.members.map((m) => m.name));
+                setProblem(p);
+                if (!p) pick(addMember(group.id, name));
+              }}
+            >
+              <label htmlFor="ap-name">Meno</label>
+              <input id="ap-name" value={name} maxLength={LIMITS.member} onChange={(e) => { setName(e.target.value); setProblem(""); }} autoFocus placeholder="tvoje meno" />
+              <button className="btn sm" type="submit" disabled={!name.trim()}>Pridať</button>
+            </form>
+            {problem && <div className="banner warn" style={{ marginTop: 8 }} role="alert"><Icon name="alert" size={16} /> {problem}</div>}
+          </>
         ) : (
           <button className="btn ghost block" style={{ marginTop: 10 }} onClick={() => setAdding(true)}>
             Nie som v zozname

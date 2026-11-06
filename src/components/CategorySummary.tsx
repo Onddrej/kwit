@@ -65,7 +65,7 @@ export function CategorySummary({ txs, currency, name, tools = true, autoDays }:
           <label className="mu small" htmlFor="trip-days">Dní výletu</label>
           <div className="stepper">
             <button aria-label="Menej dní" onClick={() => setDays(Math.max(1, d - 1))}>−</button>
-            <input id="trip-days" inputMode="numeric" value={d} onChange={(e) => setDays(Math.max(1, parseInt(e.target.value, 10) || 1))} />
+            <input id="trip-days" inputMode="numeric" value={d} onChange={(e) => setDays(Math.min(999, Math.max(1, parseInt(e.target.value, 10) || 1)))} />
             <button aria-label="Viac dní" onClick={() => setDays(d + 1)}>+</button>
           </div>
           <span className="mu small tn">{fmt(Math.round(total / d))} {unit} / deň</span>

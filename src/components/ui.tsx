@@ -142,8 +142,8 @@ export function TxRow({ tx, members, href, extra }: { tx: Transaction; members: 
         {isSettlement ? <Icon name="check2" size={19} /> : isTransfer ? <Icon name="swap" size={18} /> : <Icon name={cat?.icon ?? "box"} size={18} />}
       </div>
       <div className="grow">
-        <b>{tx.title}</b>{isSettlement && <span className="tag">vyrovnanie</span>}
-        <div className="mu small">
+        <div className="tx-head"><b className="clamp2">{tx.title}</b>{isSettlement && <span className="tag">vyrovnanie</span>}</div>
+        <div className="mu small clamp2">
           {isSettlement ? "Vyrovnanie" : isTransfer ? "Prevod" : `${cat?.label} · platil ${payers}`} · {fmtDate(tx.date)}
           {extra}
         </div>
