@@ -21,9 +21,11 @@ Webová aplikácia na zdieľanie skupinových výdavkov, inšpirovaná Settle Up
 
 ## Účty a prístup
 
-* Prihlásiť sa musí len správca, teda ten, kto zakladá a spravuje skupiny (Google alebo e-mail a heslo)
+* Prihlásiť sa musí len správca, teda ten, kto zakladá a spravuje skupiny (odkazom zaslaným na e-mail, bez hesla)
 * Ostatní sa do skupiny dostanú cez zdieľaný odkaz, bez účtu a bez registrácie
-* Kto má odkaz, môže skupinu pozerať aj pridávať a upravovať transakcie
+* Kto má odkaz, môže skupinu pozerať aj pridávať a upravovať transakcie; existuje len jeden odkaz (bez samostatného odkazu len na čítanie)
+* Skupinu možno pozerať bez zadania mena; meno sa pýta až pri prvej úprave: používateľ vyberie zo zoznamu členov skupiny, ktorý je on (alebo sa pridá ako nový člen), voľba sa zapamätá v prehliadači a dá sa zmeniť
+* Každá transakcia si pamätá autora (kto ju pridal a kto ju naposledy upravil), aby ho mala história aktivity; ide o dôveru medzi členmi, bez hesiel
 * Správca navyše spravuje členov, odkaz (môže ho vygenerovať nanovo, čím starý prestane platiť) a archiváciu
 
 ## Skupiny a členovia
@@ -59,10 +61,12 @@ Webová aplikácia na zdieľanie skupinových výdavkov, inšpirovaná Settle Up
 * Skupina ukazuje súčet výdavkov po kategóriách (záznam z výletu, ktorý si používateľ doteraz robil v Exceli)
 * Súhrn po kategóriách možno skopírovať do schránky ako tabuľku, ktorá sa po vložení do Excelu alebo Google Sheets rozloží do stĺpcov; súčty sú vzorce, nie hotové čísla
 
+* Záložka Výlety: zoznam skupín s výdavkami (suma, cena na deň, skladaný pruh kategórií) a detail výletu s koláčom kategórií a kopírovaním tabuľky; prehľad minutých peňazí spolu sa nezobrazuje
+
 ## Dizajn a navigácia
 
 * Vizuálny štýl Mint Fresh, referenčné obrazovky sú v `design-final.html`
-* Navigácia: biela spodná lišta (Skupiny, Aktivita, Profil) so stredovým tlačidlom plus
+* Navigácia: biela spodná lišta (Skupiny, Aktivita, Výlety, Profil) so stredovým tlačidlom plus
 * Pridanie výdavku alebo prevodu je jedna obrazovka: typ, názov, poznámka, suma s kalkulačkou, platiteľ, dátum, spôsob delenia, podiel každého člena a kontrola súčtu
 
 ## PWA
@@ -77,6 +81,4 @@ Webová aplikácia na zdieľanie skupinových výdavkov, inšpirovaná Settle Up
 
 ## Nerozhodnuté
 
-* Ako sa pri úprave cez odkaz (bez účtu) určí, kto zmenu urobil, aby mala história aktivity autora
-* Či popri odkaze na úpravy existuje aj odkaz len na čítanie
 * Viac mien v skupine, fotky bločkov, opakované výdavky (zadanie "mimo rozsahu" ti nesedelo)
