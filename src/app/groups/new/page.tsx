@@ -1,5 +1,6 @@
 "use client";
 
+import { GroupColorPicker } from "@/components/GroupColorPicker";
 import { Select } from "@/components/Select";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
@@ -35,6 +36,7 @@ function NewGroup() {
   const [name, setName] = useState("");
   const [currency, setCurrency] = useState("EUR");
   const [photo, setPhoto] = useState<string>();
+  const [color, setColor] = useState<number>();
   const [me, setMe] = useState("");
   const [others, setOthers] = useState<string[]>([]);
   const [draft, setDraft] = useState("");
@@ -63,6 +65,9 @@ function NewGroup() {
           <Select id="g-cur" variant="field" value={currency} onChange={setCurrency} options={CURRENCIES.map((c) => ({ value: c, label: c }))} />
         </div>
       </div>
+
+      <div className="sec"><b>Farba skupiny</b></div>
+      <GroupColorPicker name={name} value={color} onChange={setColor} />
 
       <div className="sec"><b>Členovia</b><span className="mu small">{(me.trim() ? 1 : 0) + others.length}</span></div>
       <div className="card list">
@@ -93,7 +98,7 @@ function NewGroup() {
           setBusy(true);
           setError("");
           try {
-            const id = await createGroup({ name: name.trim(), currency, photo, members: [me.trim(), ...others], meIndex: 0 });
+            const id = await createGroup({ name: name.trim(), currency, photo, color, members: [me.trim(), ...others], meIndex: 0 });
             router.replace(`/groups/${id}`);
           } catch (e) {
             setError(e instanceof Error ? e.message : "Nepodarilo sa vytvoriť skupinu.");

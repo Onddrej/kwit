@@ -6,7 +6,7 @@ export function tint(color: string, alpha: number): string {
 }
 
 /** Farby skupiny bez fotky: svetlá, stredná a tmavá. Vyberie sa podľa názvu. */
-const GROUP_TONES: [string, string, string][] = [
+export const GROUP_TONES: [string, string, string][] = [
   ["#a7d8c4", "#3f9f7e", "#0f6d4f"],
   ["#a9cdee", "#5b93d0", "#2b5fa8"],
   ["#f0cf9b", "#d6954a", "#9a5c14"],
@@ -15,16 +15,24 @@ const GROUP_TONES: [string, string, string][] = [
   ["#a8dde6", "#43a9bf", "#1f6f86"],
 ];
 
-function tone(name: string) {
+export const GROUP_COLOR_NAMES = ["Zelená", "Modrá", "Oranžová", "Fialová", "Ružová", "Tyrkysová"];
+
+type Tinted = { name: string; color?: number };
+
+/** Index farby skupiny: zvolený, inak odvodený z názvu. */
+export function toneIndex(g: Tinted): number {
+  if (typeof g.color === "number" && g.color >= 0 && g.color < GROUP_TONES.length) return g.color;
   let h = 0;
-  for (const ch of name.trim().toLowerCase()) h = (h * 131 + ch.charCodeAt(0)) >>> 0;
-  return GROUP_TONES[h % GROUP_TONES.length];
+  for (const ch of g.name.trim().toLowerCase()) h = (h * 131 + ch.charCodeAt(0)) >>> 0;
+  return h % GROUP_TONES.length;
 }
 
+const tone = (g: Tinted) => GROUP_TONES[toneIndex(g)];
+
 /** Prechod pre dlaždicu skupiny (svetlejší). */
-export const groupTile = (name: string) => `linear-gradient(135deg, ${tone(name)[0]}, ${tone(name)[1]})`;
+export const groupTile = (g: Tinted) => `linear-gradient(135deg, ${tone(g)[0]}, ${tone(g)[1]})`;
 /** Prechod pre banner a obálku skupiny (tmavší, aby bol biely text čitateľný). */
-export const groupBanner = (name: string) => `linear-gradient(135deg, ${tone(name)[1]}, ${tone(name)[2]})`;
+export const groupBanner = (g: Tinted) => `linear-gradient(135deg, ${tone(g)[1]}, ${tone(g)[2]})`;
 
 /** Posun odtieňa a svetlosť pre členov: odtiene farby skupiny, aby sa dali rozlíšiť. */
 const SHIFTS = [-30, -14, 0, 14, 30, -22, 22, 7];
@@ -41,8 +49,8 @@ function hue(hex: string): number {
 }
 
 /** Farba člena: odtieň farby skupiny podľa poradia člena. Preto sú členovia v jednej skupine všade rovnakí. */
-export function memberColor(group: { name: string; members: Member[] }, id: string): string {
+export function memberColor(group: Tinted & { members: Member[] }, id: string): string {
   const i = Math.max(0, group.members.findIndex((m) => m.id === id)) % SHIFTS.length;
-  const h = Math.round((hue(tone(group.name)[1]) + SHIFTS[i] + 360) % 360);
+  const h = Math.round((hue(tone(group)[1]) + SHIFTS[i] + 360) % 360);
   return `hsl(${h}, 56%, ${LIGHT[i]}%)`;
 }

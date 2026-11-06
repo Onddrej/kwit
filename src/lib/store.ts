@@ -172,6 +172,7 @@ function fromServer(token: string, srv: Srv, prev?: Group): { group: Group; txs:
     name: g.name,
     currency: g.currency,
     photo: nz(g.photo),
+    color: nz(g.color),
     members: srv.members as Member[],
     meId: prev?.meId && (srv.members as Member[]).some((m) => m.id === prev.meId) ? prev.meId : undefined,
     archived: g.archived,
@@ -308,7 +309,7 @@ const now = () => new Date().toISOString();
 const byId = (groupId: string) => load().data.groups.find((g) => g.id === groupId);
 
 /** Založí skupinu na serveri (len prihlásený správca). Vráti id skupiny. */
-export async function createGroup(input: { name: string; currency: string; photo?: string; members: string[]; meIndex: number }): Promise<string> {
+export async function createGroup(input: { name: string; currency: string; photo?: string; color?: number; members: string[]; meIndex: number }): Promise<string> {
   const members: Member[] = input.members.map((name) => ({ id: id(), name }));
   const { data, error } = await call("create_group", {
     p_name: input.name,
@@ -319,16 +320,17 @@ export async function createGroup(input: { name: string; currency: string; photo
   if (error || !data) throw new Error(isNetworkError(error) ? "Server je nedostupný. Skús to znova s pripojením na internet." : "Skupinu sa nepodarilo vytvoriť. Si prihlásený?");
   const { id: gid, token } = data as { id: string; token: string };
   await joinGroup(token);
-  updateGroup(gid, { meId: members[input.meIndex]?.id });
+  updateGroup(gid, { meId: members[input.meIndex]?.id, ...(input.color !== undefined ? { color: input.color } : {}) });
   return gid;
 }
 
-export function updateGroup(groupId: string, patch: Partial<Pick<Group, "name" | "currency" | "photo" | "meId">>) {
+export function updateGroup(groupId: string, patch: Partial<Pick<Group, "name" | "currency" | "photo" | "color" | "meId">>) {
   setData((d) => ({ ...d, groups: d.groups.map((g) => (g.id === groupId ? { ...g, ...patch } : g)) }));
   const g = byId(groupId);
   if (g && ("name" in patch || "currency" in patch || "photo" in patch)) {
     enqueue(groupId, "update_group", { p_name: g.name, p_currency: g.currency, p_photo: g.photo ?? null });
   }
+  if (g && typeof patch.color === "number") enqueue(groupId, "set_group_color", { p_color: patch.color });
 }
 
 export function addMember(groupId: string, name: string): string {

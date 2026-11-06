@@ -8,7 +8,7 @@ import { fmtSigned } from "@/lib/format";
 import type { Cents, Member } from "@/lib/types";
 
 /** Veľkosť bubliny = výška zostatku, farba = člen. Plná bublina je v pluse, obrysová v mínuse. */
-export function BubbleChart({ members, balances, height = 220, groupName }: { members: Member[]; balances: Map<string, Cents>; height?: number; groupName: string }) {
+export function BubbleChart({ members, balances, height = 220, groupName, groupColor }: { members: Member[]; balances: Map<string, Cents>; height?: number; groupName: string; groupColor?: number }) {
   const ref = useRef<HTMLDivElement>(null);
   const [width, setWidth] = useState(0);
 
@@ -21,7 +21,7 @@ export function BubbleChart({ members, balances, height = 220, groupName }: { me
     return () => ro.disconnect();
   }, []);
 
-  const grp = { name: groupName, members };
+  const grp = { name: groupName, color: groupColor, members };
   const items = members.map((m) => ({ id: m.id, value: balances.get(m.id) ?? 0 }));
   const allZero = items.every((i) => i.value === 0);
   const layout = width && !allZero ? layoutBubbles(items, width, height) : [];

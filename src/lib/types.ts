@@ -16,6 +16,8 @@ export interface Group {
   currency: string;
   /** Voliteľná fotka skupiny ako data URL. */
   photo?: string;
+  /** Farba skupiny: index 0 až 5 v GROUP_TONES. Bez hodnoty sa odvodí z názvu. */
+  color?: number;
   members: Member[];
   /** Ktorý člen som ja v tomto zariadení (ukladá sa len lokálne). */
   meId?: string;

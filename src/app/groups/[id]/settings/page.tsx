@@ -3,6 +3,7 @@
 import { Icon } from "@/components/icons";
 import { useParams, useRouter } from "next/navigation";
 import { useState } from "react";
+import { GroupColorPicker } from "@/components/GroupColorPicker";
 import { PhotoPicker } from "@/components/PhotoPicker";
 import { Header, Loading } from "@/components/ui";
 import { downloadText, transactionsCsv } from "@/lib/export";
@@ -60,6 +61,9 @@ export default function GroupSettings() {
           <b>{group.currency}</b>
         </div>
       </div>
+
+      <div className="sec"><b>Farba skupiny</b></div>
+      <GroupColorPicker name={group.name} value={group.color} onChange={(color) => updateGroup(id, { color })} />
 
       {link && (
         <>

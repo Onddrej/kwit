@@ -40,7 +40,7 @@ export default function Trips() {
           <div className="stack" style={{ marginTop: 4 }}>
             {trips.map(({ g, totals, total, whole, days, from, to }) => (
               <Link key={g.id} href={`/trips/${g.id}`} className="card" style={{ padding: 0, display: "block", overflow: "hidden" }}>
-                <div className="tbanner" style={g.photo ? undefined : { background: groupBanner(g.name) }}>
+                <div className="tbanner" style={g.photo ? undefined : { background: groupBanner(g) }}>
                   {g.photo && (
                     // eslint-disable-next-line @next/next/no-img-element -- data URL
                     <img src={g.photo} alt="" />

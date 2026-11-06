@@ -19,9 +19,9 @@ export function Avatar({ name, accent, small, large, color }: { name: string; ac
   );
 }
 
-export function GroupPhoto({ group, size = 40 }: { group: Pick<Group, "name" | "photo">; size?: number }) {
+export function GroupPhoto({ group, size = 40 }: { group: Pick<Group, "name" | "photo" | "color">; size?: number }) {
   return (
-    <div className="gphoto" style={{ width: size, height: size, fontSize: Math.round(size * 0.42), ...(group.photo ? {} : { background: groupTile(group.name), color: "#fff" }) }}>
+    <div className="gphoto" style={{ width: size, height: size, fontSize: Math.round(size * 0.42), ...(group.photo ? {} : { background: groupTile(group), color: "#fff" }) }}>
       {group.photo ? (
         // eslint-disable-next-line @next/next/no-img-element -- lokálna data URL, next/image tu nič neprinesie
         <img src={group.photo} alt="" />
@@ -33,9 +33,9 @@ export function GroupPhoto({ group, size = 40 }: { group: Pick<Group, "name" | "
 }
 
 /** Veľká obálka skupiny s fotkou, názvom a tlačidlami cez fotku. */
-export function GroupCover({ group, subtitle, back, right }: { group: Pick<Group, "name" | "photo">; subtitle: string; back: string; right?: ReactNode }) {
+export function GroupCover({ group, subtitle, back, right }: { group: Pick<Group, "name" | "photo" | "color">; subtitle: string; back: string; right?: ReactNode }) {
   return (
-    <div className="cover" style={group.photo ? undefined : { background: groupBanner(group.name) }}>
+    <div className="cover" style={group.photo ? undefined : { background: groupBanner(group) }}>
       {group.photo && (
         // eslint-disable-next-line @next/next/no-img-element -- data URL
         <img src={group.photo} alt="" />

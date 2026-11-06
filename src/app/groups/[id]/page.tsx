@@ -108,7 +108,7 @@ export default function GroupPage() {
       {tab === "balances" && (
         <>
           <div className="card" style={{ marginTop: 10, padding: "10px 10px 12px" }}>
-            <BubbleChart members={group.members} balances={balances} groupName={group.name} />
+            <BubbleChart members={group.members} balances={balances} groupName={group.name} groupColor={group.color} />
           </div>
 
           <div className="sec"><b>Navrhované vyrovnanie</b><span className="mu small">{payments.length ? plural(payments.length, "platba", "platby", "platieb") : ""}</span></div>
