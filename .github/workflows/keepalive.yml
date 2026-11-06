@@ -1,0 +1,22 @@
+# Udrží Supabase projekt aktívny: bezplatný plán ho po 7 dňoch nečinnosti pozastaví.
+# Raz za 2 dni zavolá funkciu v databáze (neplatný odkaz vráti null, nič sa nemení ani nevytvára).
+name: supabase-keepalive
+
+on:
+  schedule:
+    - cron: "17 6 */2 * *"
+  workflow_dispatch:
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Zavolať databázu
+        run: |
+          code=$(curl -s -o /tmp/out.txt -w '%{http_code}' -X POST \
+            "https://sivswvyujfapczqghena.supabase.co/rest/v1/rpc/get_group" \
+            -H "apikey: sb_publishable_W82C1t4KIU_3VjIMfRg4zQ_O_bsRnW-" \
+            -H "Content-Type: application/json" \
+            -d '{"p_token":"keepalive"}')
+          echo "HTTP $code: $(cat /tmp/out.txt)"
+          test "$code" = "200"
