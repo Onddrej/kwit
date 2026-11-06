@@ -2,8 +2,7 @@
 
 import Link from "next/link";
 import { StackBar } from "@/components/CategoryViz";
-import { Icon } from "@/components/icons";
-import { BottomNav, GroupPhoto, Header, Loading } from "@/components/ui";
+import { BottomNav, Header, Loading } from "@/components/ui";
 import { totalsByCategory, tripDays } from "@/lib/categories";
 import { fmt, fmtDate, plural } from "@/lib/format";
 import { useData } from "@/lib/store";
@@ -40,12 +39,16 @@ export default function Trips() {
           <div className="stack" style={{ marginTop: 4 }}>
             {trips.map(({ g, totals, total, days, from, to }, i) => (
               <Link key={g.id} href={`/trips/${g.id}`} className="card" style={{ padding: 0, display: "block", overflow: "hidden" }}>
-                <div className="tbanner" style={{ background: BANNERS[i % BANNERS.length] }}><span><Icon name="trip" size={18} /></span></div>
+                <div className="tbanner" style={g.photo ? undefined : { background: BANNERS[i % BANNERS.length] }}>
+                  {g.photo && (
+                    // eslint-disable-next-line @next/next/no-img-element -- data URL
+                    <img src={g.photo} alt="" />
+                  )}
+                  <b>{g.name}</b>
+                </div>
                 <div style={{ padding: 14 }}>
                 <div className="rowi" style={{ padding: "0 0 10px", border: 0 }}>
-                  <GroupPhoto group={g} size={44} />
                   <div className="grow">
-                    <b style={{ fontSize: 15 }}>{g.name}</b>
                     <div className="mu small">
                       {from === to ? fmtDate(from) : `${fmtDate(from)} – ${fmtDate(to)}`} · {plural(days, "deň", "dni", "dní")}
                     </div>

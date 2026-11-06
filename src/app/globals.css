@@ -151,8 +151,19 @@ a.rowi:active, button.rowi:active { background: #f7fbf9; }
 .hero .pos, .hero .neg { color: #fff; }
 .amtcol { text-align: right; display: flex; flex-direction: column; align-items: flex-end; gap: 1px; }
 .amtcol small { font-size: 11px; color: var(--mu); }
-.tbanner { height: 58px; display: flex; align-items: flex-end; padding: 0 14px 10px; color: rgba(255, 255, 255, 0.92); }
-.tbanner span { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 12px; background: rgba(255, 255, 255, 0.22); }
+.tbanner { height: 104px; position: relative; display: flex; align-items: flex-end; padding: 0 16px 12px; color: #fff; }
+.tbanner img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.tbanner::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(0, 0, 0, 0) 30%, rgba(0, 0, 0, 0.5)); }
+.tbanner b { position: relative; z-index: 1; font-family: var(--font-head), sans-serif; font-size: 17px; letter-spacing: -0.02em; }
+.cover { position: relative; height: 170px; border-radius: 22px; overflow: hidden; margin: 4px 0 12px; color: #fff; background: linear-gradient(135deg, #6fa88b, #1b8f67); box-shadow: var(--sh); }
+.cover img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.cover::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(0, 0, 0, 0.28), rgba(0, 0, 0, 0) 42%, rgba(0, 0, 0, 0.58)); pointer-events: none; }
+.cover-btn { position: absolute; top: 12px; z-index: 2; width: 42px; height: 42px; border-radius: 50%; background: rgba(255, 255, 255, 0.9); color: var(--tx); display: grid; place-items: center; }
+.cover-btn.cl { left: 12px; }
+.cover-btn.cr { right: 12px; }
+.cover-title { position: absolute; z-index: 1; left: 18px; right: 18px; bottom: 14px; min-width: 0; }
+.cover-title b { display: block; font-family: var(--font-head), sans-serif; font-size: 24px; letter-spacing: -0.03em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cover-title small { opacity: 0.92; font-size: 12.5px; }
 
 /* počítač: navigácia vľavo, obsah širší, celok vycentrovaný */
 @media (min-width: 900px) {

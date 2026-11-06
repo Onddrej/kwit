@@ -25,6 +25,26 @@ export function GroupPhoto({ group, size = 40 }: { group: Pick<Group, "name" | "
   );
 }
 
+/** Veľká obálka skupiny s fotkou, názvom a tlačidlami cez fotku. */
+export function GroupCover({ group, subtitle, back, right }: { group: Pick<Group, "name" | "photo">; subtitle: string; back: string; right?: ReactNode }) {
+  return (
+    <div className="cover">
+      {group.photo && (
+        // eslint-disable-next-line @next/next/no-img-element -- data URL
+        <img src={group.photo} alt="" />
+      )}
+      <Link className="cover-btn cl" href={back} aria-label="Späť">
+        <Icon name="back" />
+      </Link>
+      {right && <div className="cover-btn cr">{right}</div>}
+      <div className="cover-title">
+        <b>{group.name}</b>
+        <small>{subtitle}</small>
+      </div>
+    </div>
+  );
+}
+
 export function Header({ title, back, right, left }: { title?: ReactNode; back?: string | true; right?: ReactNode; left?: ReactNode }) {
   const router = useRouter();
   return (

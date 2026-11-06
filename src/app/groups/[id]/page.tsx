@@ -7,7 +7,7 @@ import { AuthorPicker } from "@/components/AuthorPicker";
 import { BubbleChart } from "@/components/BubbleChart";
 import { CategorySummary } from "@/components/CategorySummary";
 import { Icon } from "@/components/icons";
-import { Avatar, BottomNav, GroupPhoto, Header, Loading, TxRow } from "@/components/ui";
+import { Avatar, BottomNav, GroupCover, GroupPhoto, Header, Loading, TxRow } from "@/components/ui";
 import { fmt, fmtSigned, plural, today } from "@/lib/format";
 import { addMember, deleteTransaction, removeMember, saveTransaction, updateGroup } from "@/lib/store";
 import type { Payment } from "@/lib/types";
@@ -72,17 +72,27 @@ export default function GroupPage() {
 
   return (
     <main className="screen">
-      <Header
-        back="/"
-        left={<GroupPhoto group={group} />}
-        title={
-          <div style={{ minWidth: 0 }}>
-            <div className="big ellip" style={{ fontSize: 20 }}>{group.name}</div>
-            <div className="mu small">{plural(group.members.length, "člen", "členovia", "členov")} · {group.currency}</div>
-          </div>
-        }
-        right={<Link href={`/groups/${group.id}/settings`} className="icon-btn" aria-label="Nastavenia skupiny"><Icon name="settings" /></Link>}
-      />
+      {group.photo ? (
+        <GroupCover
+          group={group}
+          back="/"
+          subtitle={`${plural(group.members.length, "člen", "členovia", "členov")} · ${group.currency}`}
+          right={<Link href={`/groups/${group.id}/settings`} aria-label="Nastavenia skupiny" style={{ display: "grid", placeItems: "center", width: "100%", height: "100%" }}><Icon name="settings" /></Link>}
+        />
+      ) : (
+        <Header
+          back="/"
+          left={<GroupPhoto group={group} />}
+          title={
+            <div style={{ minWidth: 0 }}>
+              <div className="big ellip" style={{ fontSize: 20 }}>{group.name}</div>
+              <div className="mu small">{plural(group.members.length, "člen", "členovia", "členov")} · {group.currency}</div>
+            </div>
+          }
+          right={<Link href={`/groups/${group.id}/settings`} className="icon-btn" aria-label="Nastavenia skupiny"><Icon name="settings" /></Link>}
+        />
+
+      )}
 
       {group.archived && <div className="banner info" style={{ marginBottom: 10 }}>Archivovaná skupina, len na čítanie.</div>}
 

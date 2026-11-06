@@ -12,7 +12,7 @@ export function PhotoPicker({ value, name, onChange }: { value?: string; name: s
         type="button"
         className="card"
         onClick={() => input.current?.click()}
-        style={{ width: 96, height: 96, borderRadius: "30%", display: "inline-grid", placeItems: "center", overflow: "hidden", color: "var(--ac)" }}
+        style={{ width: 176, height: 110, borderRadius: 22, display: "inline-grid", placeItems: "center", overflow: "hidden", color: "var(--ac)" }}
         aria-label="Vybrať fotku skupiny"
       >
         {value ? (
