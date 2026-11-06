@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { Legend, StackBar } from "@/components/CategoryViz";
+import { StackBar } from "@/components/CategoryViz";
 import { BottomNav, GroupPhoto, Header, Loading } from "@/components/ui";
 import { totalsByCategory, tripDays } from "@/lib/categories";
 import { fmt, fmtDate, plural } from "@/lib/format";
@@ -23,12 +23,6 @@ export default function Trips() {
     .filter((t) => t.total > 0)
     .sort((a, b) => b.from.localeCompare(a.from));
 
-  const all = totalsByCategory([]).map((row) => ({
-    ...row,
-    total: trips.reduce((a, t) => a + (t.totals.find((x) => x.id === row.id)?.total ?? 0), 0),
-  }));
-  const grand = all.reduce((a, t) => a + t.total, 0);
-
   return (
     <main className="screen">
       <Header title={<h1 className="h1">Výlety</h1>} />
@@ -36,15 +30,7 @@ export default function Trips() {
         <div className="card empty"><p className="mu">Zatiaľ žiadne výdavky. Pridaj ich v skupine a prehľad sa zobrazí tu.</p></div>
       ) : (
         <>
-          <div className="card" style={{ padding: 16 }}>
-            <div className="mu small">Minuté spolu · {plural(trips.length, "výlet", "výlety", "výletov")}</div>
-            <div className="big tn" style={{ fontSize: 34, margin: "2px 0 10px" }}>{fmt(grand)} €</div>
-            <StackBar totals={all} height={12} />
-            <div style={{ marginTop: 10 }}><Legend totals={all} /></div>
-          </div>
-
-          <div className="sec"><b>Výlety</b></div>
-          <div className="stack">
+          <div className="stack" style={{ marginTop: 4 }}>
             {trips.map(({ g, totals, total, days, from, to }) => (
               <Link key={g.id} href={`/trips/${g.id}`} className="card" style={{ padding: 14, display: "block" }}>
                 <div className="rowi" style={{ padding: "0 0 10px", border: 0 }}>
