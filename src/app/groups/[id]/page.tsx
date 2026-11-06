@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useEffect, useState } from "react";
 import { AuthorPicker } from "@/components/AuthorPicker";
+import { Select } from "@/components/Select";
 import { BubbleChart } from "@/components/BubbleChart";
 import { CategorySummary } from "@/components/CategorySummary";
 import { Icon } from "@/components/icons";
@@ -160,15 +161,18 @@ export default function GroupPage() {
       {tab === "transactions" && (
         <>
           <div className="chips" style={{ margin: "10px 0 2px" }}>
-            <select className="chip" value={memberFilter} onChange={(e) => setMemberFilter(e.target.value)} aria-label="Filter podľa člena">
-              <option value="">Všetci</option>
-              {group.members.map((m) => <option key={m.id} value={m.id}>{m.name}</option>)}
-            </select>
-            <select className="chip" value={typeFilter} onChange={(e) => setTypeFilter(e.target.value as typeof typeFilter)} aria-label="Filter podľa typu">
-              <option value="">Výdavky aj prevody</option>
-              <option value="expense">Len výdavky</option>
-              <option value="transfer">Len prevody</option>
-            </select>
+            <Select
+              ariaLabel="Filter podľa člena"
+              value={memberFilter}
+              onChange={setMemberFilter}
+              options={[{ value: "", label: "Všetci" }, ...group.members.map((m) => ({ value: m.id, label: m.name }))]}
+            />
+            <Select
+              ariaLabel="Filter podľa typu"
+              value={typeFilter}
+              onChange={(v) => setTypeFilter(v as typeof typeFilter)}
+              options={[{ value: "", label: "Výdavky aj prevody" }, { value: "expense", label: "Len výdavky" }, { value: "transfer", label: "Len prevody" }]}
+            />
           </div>
           <div className="sec"><b>{plural(filtered.length, "transakcia", "transakcie", "transakcií")}</b><span className="mu small">výdavky spolu {fmt(filteredSum)} €</span></div>
           {filtered.length ? (

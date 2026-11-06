@@ -2,7 +2,9 @@
 
 import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
+import { DatePicker } from "./DatePicker";
 import { Icon } from "./icons";
+import { Select } from "./Select";
 import { LogoMark } from "./Logo";
 import { applyKey, Keypad } from "./Keypad";
 import { HistoryRow } from "./History";
@@ -213,25 +215,21 @@ export function TxForm({ group, tx, events = [] }: { group: Group; tx?: Transact
           </div>
           <div className="field">
             <label htmlFor="tx-date">Dátum</label>
-            <input id="tx-date" type="date" value={date} onChange={(e) => setDate(e.target.value)} />
+            <DatePicker id="tx-date" value={date} onChange={setDate} />
           </div>
         </div>
       ) : (
         <>
           <div className="card" style={{ marginTop: 10, padding: 14, display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8 }}>
-            <label className="center" style={{ flex: 1 }}>
-              <div className="mu small">Od</div>
-              <select value={from} onChange={(e) => setFrom(e.target.value)} className="chip on" style={{ marginTop: 4 }}>
-                {members.map((m) => <option key={m.id} value={m.id}>{m.name}</option>)}
-              </select>
-            </label>
+            <div className="center" style={{ flex: 1 }}>
+              <div className="mu small" style={{ marginBottom: 4 }}>Od</div>
+              <Select variant="chip-on" ariaLabel="Od" value={from} onChange={setFrom} options={members.map((m) => ({ value: m.id, label: m.name }))} />
+            </div>
             <span className="mu"><Icon name="swap" /></span>
-            <label className="center" style={{ flex: 1 }}>
-              <div className="mu small">Komu</div>
-              <select value={to} onChange={(e) => setTo(e.target.value)} className="chip on" style={{ marginTop: 4 }}>
-                {members.map((m) => <option key={m.id} value={m.id}>{m.name}</option>)}
-              </select>
-            </label>
+            <div className="center" style={{ flex: 1 }}>
+              <div className="mu small" style={{ marginBottom: 4 }}>Komu</div>
+              <Select variant="chip-on" ariaLabel="Komu" value={to} onChange={setTo} options={members.map((m) => ({ value: m.id, label: m.name }))} />
+            </div>
           </div>
           <div className="card" style={{ marginTop: 6 }}>
             <div className="field">
@@ -240,7 +238,7 @@ export function TxForm({ group, tx, events = [] }: { group: Group; tx?: Transact
             </div>
             <div className="field">
               <label htmlFor="tx-date2">Dátum</label>
-              <input id="tx-date2" type="date" value={date} onChange={(e) => setDate(e.target.value)} />
+              <DatePicker id="tx-date2" value={date} onChange={setDate} />
             </div>
           </div>
         </>
@@ -260,15 +258,13 @@ export function TxForm({ group, tx, events = [] }: { group: Group; tx?: Transact
         <div className="mu small tn" style={{ minHeight: 16 }}>{hasOperator(expr) ? expr.replace(/([÷×−+])/g, " $1 ") : ""}</div>
         <div className={`big tn ${exprInvalid ? "neg" : ""}`} style={{ fontSize: 40 }}>
           {exprInvalid ? "?" : fmt(typed)}{" "}
-          <select
+          <Select
+            variant="inline"
+            ariaLabel="Mena sumy"
             value={cur}
-            onChange={(e) => changeCur(e.target.value)}
-            aria-label="Mena sumy"
-            className="mu"
-            style={{ fontSize: 22, fontWeight: 700, background: "transparent", border: 0 }}
-          >
-            {[group.currency, ...FOREIGN.filter((c) => c !== group.currency)].map((c) => <option key={c} value={c}>{c === "EUR" ? "€" : c}</option>)}
-          </select>
+            onChange={changeCur}
+            options={[group.currency, ...FOREIGN.filter((c) => c !== group.currency)].map((c) => ({ value: c, label: c === "EUR" ? "€" : c }))}
+          />
         </div>
         {foreign && !exprInvalid && rateNum > 0 && <div className="mu tn" style={{ marginTop: 2 }}>≈ {fmt(amount)} {group.currency === "EUR" ? "€" : group.currency}</div>}
       </div>

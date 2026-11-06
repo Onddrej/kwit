@@ -1,5 +1,6 @@
 "use client";
 
+import { Select } from "@/components/Select";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { Icon } from "@/components/icons";
@@ -59,9 +60,7 @@ function NewGroup() {
         </div>
         <div className="field">
           <label htmlFor="g-cur">Mena</label>
-          <select id="g-cur" value={currency} onChange={(e) => setCurrency(e.target.value)}>
-            {CURRENCIES.map((c) => <option key={c}>{c}</option>)}
-          </select>
+          <Select id="g-cur" variant="field" value={currency} onChange={setCurrency} options={CURRENCIES.map((c) => ({ value: c, label: c }))} />
         </div>
       </div>
 
