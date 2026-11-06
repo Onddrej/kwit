@@ -67,7 +67,7 @@ export default function Trips() {
           </div>
         </>
       )}
-      <BottomNav active="trips" plusHref="/groups/new" />
+      <BottomNav active="trips" />
     </main>
   );
 }

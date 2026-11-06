@@ -1,15 +1,20 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { DatePicker } from "./DatePicker";
 import { Icon } from "./icons";
 import { Select } from "./Select";
 import { LogoMark } from "./Logo";
 import { applyKey, Keypad } from "./Keypad";
 import { HistoryRow } from "./History";
+import { PayerPicker, SplitPicker } from "./TxPickers";
 import { Avatar, Header } from "./ui";
+import "./addflow.css";
 import { evaluate, hasOperator } from "@/lib/calc";
+import { CATEGORY_COLORS } from "@/lib/categories";
+import { memberColor } from "@/lib/colors";
+import { rememberGroup } from "@/lib/recentGroups";
 import { fmt, parseCents, today } from "@/lib/format";
 import { allocate, computeSplit } from "@/lib/split";
 import { deleteTransaction, saveTransaction } from "@/lib/store";
@@ -41,10 +46,21 @@ async function fetchRate(from: string, to: string): Promise<{ rate: number; cach
   }
 }
 
-const MODES: [SplitMode, string][] = [["equal", "Rovnomerne"], ["exact", "Sumy"], ["percent", "%"], ["weight", "Váhy"]];
 
 const toInput = (mode: SplitMode, v: number) =>
   mode === "exact" ? fmt(v) : mode === "percent" ? String(v / 100).replace(".", ",") : String(v).replace(".", ",");
+
+const coarseSub = (cb: () => void) => {
+  const m = window.matchMedia("(pointer: coarse)");
+  m.addEventListener("change", cb);
+  return () => m.removeEventListener("change", cb);
+};
+/** True na dotykových zariadeniach: tam sa suma píše číselníkom v appke, nie systémovou klávesnicou. */
+const useCoarse = () => useSyncExternalStore(coarseSub, () => window.matchMedia("(pointer: coarse)").matches, () => false);
+
+const KEYMAP: Record<string, string> = { ".": ",", "*": "×", x: "×", X: "×", "/": "÷", "-": "−" };
+/** Prevedie písaný alebo vložený text na výraz kalkulačky (rovnaké pravidlá ako číselník). */
+const normalizeExpr = (text: string) => [...text].reduce((e, ch) => (/^[0-9,+−×÷]$/.test(KEYMAP[ch] ?? ch) ? applyKey(e, KEYMAP[ch] ?? ch) : e), "");
 
 /** Jedna obrazovka na pridanie aj úpravu výdavku alebo prevodu (podľa návrhu Mint Fresh). */
 export function TxForm({ group, tx, events = [] }: { group: Group; tx?: Transaction; events?: HistoryEvent[] }) {
@@ -53,7 +69,7 @@ export function TxForm({ group, tx, events = [] }: { group: Group; tx?: Transact
   const members = group.members;
   const defaultPayer = group.meId ?? members[0]?.id ?? "";
 
-  const [type, setType] = useState<Transaction["type"]>(tx?.type ?? "expense");
+  const [type, setType] = useState<Transaction["type"]>(() => tx?.type ?? (typeof window !== "undefined" && new URLSearchParams(window.location.search).get("type") === "transfer" ? "transfer" : "expense"));
   const [title, setTitle] = useState(tx && tx.type === "expense" ? tx.title : "");
   const [note, setNote] = useState(tx?.note ?? "");
   const [date, setDate] = useState(tx?.date ?? today());
@@ -66,6 +82,21 @@ export function TxForm({ group, tx, events = [] }: { group: Group; tx?: Transact
   const [rateNote, setRateNote] = useState("");
   const rateReq = useRef(0);
   const foreign = cur !== group.currency;
+  const coarse = useCoarse();
+  const amountRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => rememberGroup(group.id), [group.id]);
+  useEffect(() => {
+    // na počítači je pole sumy hneď aktívne, na dotyku sa nechá číselník v appke
+    if (!window.matchMedia("(pointer: coarse)").matches) amountRef.current?.focus();
+  }, []);
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape" && !document.querySelector(".pop")) router.back();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [router]);
 
   const changeCur = (c: string) => {
     setCur(c);
@@ -203,153 +234,175 @@ export function TxForm({ group, tx, events = [] }: { group: Group; tx?: Transact
         <button className={type === "transfer" ? "on" : ""} onClick={() => setType("transfer")}>Prevod</button>
       </div>
 
-      {type === "expense" ? (
-        <div className="card" style={{ marginTop: 10 }}>
-          <div className="field">
-            <label htmlFor="tx-title">Názov</label>
-            <input id="tx-title" value={title} onChange={(e) => setTitle(e.target.value)} placeholder="napr. Večera v koliba" />
-          </div>
-          <div className="field">
-            <label htmlFor="tx-note">Poznámka</label>
-            <input id="tx-note" value={note} onChange={(e) => setNote(e.target.value)} placeholder="voliteľná" style={{ fontWeight: 500 }} />
-          </div>
-          <div className="field">
-            <label htmlFor="tx-date">Dátum</label>
-            <DatePicker id="tx-date" value={date} onChange={setDate} />
-          </div>
-        </div>
-      ) : (
-        <>
-          <div className="card" style={{ marginTop: 10, padding: 14, display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8 }}>
-            <div className="center" style={{ flex: 1 }}>
-              <div className="mu small" style={{ marginBottom: 4 }}>Od</div>
-              <Select variant="chip-on" ariaLabel="Od" value={from} onChange={setFrom} options={members.map((m) => ({ value: m.id, label: m.name }))} />
+      <div className="txgrid">
+        <div className="txcol">
+          {type === "expense" && (
+            <div>
+              <label className="f-lab" htmlFor="tx-title">Názov</label>
+              <div className="f-box">
+                <input id="tx-title" value={title} onChange={(e) => setTitle(e.target.value)} placeholder="napr. Večera v koliba" autoComplete="off" />
+              </div>
             </div>
-            <span className="mu"><Icon name="swap" /></span>
-            <div className="center" style={{ flex: 1 }}>
-              <div className="mu small" style={{ marginBottom: 4 }}>Komu</div>
-              <Select variant="chip-on" ariaLabel="Komu" value={to} onChange={setTo} options={members.map((m) => ({ value: m.id, label: m.name }))} />
+          )}
+
+          <div className="fld-row">
+            <div>
+              <label className="f-lab" htmlFor="tx-date">Dátum</label>
+              <div className="f-box"><DatePicker id="tx-date" value={date} onChange={setDate} align="left" /></div>
+            </div>
+            <div>
+              <label className="f-lab" htmlFor="tx-note">Poznámka</label>
+              <div className="f-box">
+                <input id="tx-note" value={note} onChange={(e) => setNote(e.target.value)} placeholder="napr. bez alkoholu" autoComplete="off" />
+              </div>
             </div>
           </div>
-          <div className="card" style={{ marginTop: 6 }}>
-            <div className="field">
-              <label htmlFor="tx-note2">Poznámka</label>
-              <input id="tx-note2" value={note} onChange={(e) => setNote(e.target.value)} placeholder="voliteľná" style={{ fontWeight: 500 }} />
-            </div>
-            <div className="field">
-              <label htmlFor="tx-date2">Dátum</label>
-              <DatePicker id="tx-date2" value={date} onChange={setDate} />
-            </div>
-          </div>
-        </>
-      )}
 
-      {type === "expense" && (
-        <div className="chips" style={{ marginTop: 10 }} role="group" aria-label="Kategória">
-          {CATEGORIES.map((c) => (
-            <button key={c.id} className={`chip ${category === c.id ? "on" : ""}`} aria-pressed={category === c.id} onClick={() => setCategory(c.id)}>
-              <Icon name={c.icon} size={15} /> {c.label}
-            </button>
-          ))}
-        </div>
-      )}
-
-      <div className="center" style={{ margin: "10px 0 6px" }} aria-live="polite">
-        <div className="mu small tn" style={{ minHeight: 16 }}>{hasOperator(expr) ? expr.replace(/([÷×−+])/g, " $1 ") : ""}</div>
-        <div className={`big tn ${exprInvalid ? "neg" : ""}`} style={{ fontSize: 40 }}>
-          {exprInvalid ? "?" : fmt(typed)}{" "}
-          <Select
-            variant="inline"
-            ariaLabel="Mena sumy"
-            value={cur}
-            onChange={changeCur}
-            options={[group.currency, ...FOREIGN.filter((c) => c !== group.currency)].map((c) => ({ value: c, label: c === "EUR" ? "€" : c }))}
-          />
-        </div>
-        {foreign && !exprInvalid && rateNum > 0 && <div className="mu tn" style={{ marginTop: 2 }}>≈ {fmt(amount)} {group.currency === "EUR" ? "€" : group.currency}</div>}
-      </div>
-
-      {foreign && (
-        <div className="card" style={{ marginBottom: 8 }}>
-          <div className="field">
-            <label htmlFor="tx-rate">Kurz 1 {cur} =</label>
-            <input id="tx-rate" inputMode="decimal" value={rate} onChange={(e) => setRate(e.target.value)} placeholder="0,0000" />
-            <span className="mu">{group.currency}</span>
-          </div>
-          {rateNote && <div className="mu small" style={{ padding: "0 14px 8px" }}>{rateNote}</div>}
-        </div>
-      )}
-
-      {type === "expense" && (
-      <div className="chips" style={{ marginBottom: 8 }}>
-        <span className="mu small">Platil</span>
-        {members.map((m) => (
-          <button key={m.id} className={`chip ${payerIds.includes(m.id) ? "on" : ""}`} onClick={() => togglePayer(m.id)} aria-pressed={payerIds.includes(m.id)}>
-            {m.name}
-          </button>
-        ))}
-      </div>
-      )}
-
-      {type === "expense" && multiPayer && (
-        <div className="card list" style={{ marginBottom: 8 }}>
-          {payerIds.map((id) => (
-            <div key={id} className="rowi" style={{ padding: "6px 12px", gap: 10 }}>
-              <Avatar small name={members.find((m) => m.id === id)?.name ?? "?"} />
-              <div className="grow">{members.find((m) => m.id === id)?.name} <span className="mu small">zaplatil</span></div>
-              <input className="inp" inputMode="decimal" value={payerAmounts[id] ?? ""} placeholder="0,00" onChange={(e) => setPayerAmounts({ ...payerAmounts, [id]: e.target.value })} aria-label={`Koľko zaplatil ${members.find((m) => m.id === id)?.name}`} />
-            </div>
-          ))}
-        </div>
-      )}
-
-      {type === "expense" && (
-        <>
-          <div className="chips" style={{ marginBottom: 8 }}>
-            {MODES.map(([k, l]) => (
-              <button key={k} className={`chip ${mode === k ? "on" : ""}`} onClick={() => changeMode(k)}>{l}</button>
-            ))}
-          </div>
-          <div className="card list">
-            {members.map((m, i) => (
-              <div key={m.id} className="rowi" style={{ padding: "5px 12px", gap: 10, minHeight: 44 }}>
-                <Avatar small name={m.name} />
-                <div className="grow">{m.name}</div>
-                {mode === "equal" ? (
-                  <>
-                    <div className="amt small">{on[m.id] ? `${fmt(split.amounts[i])} €` : ""}</div>
-                    <button className={`ok-dot ${on[m.id] ? "on" : ""}`} aria-pressed={on[m.id]} aria-label={`${m.name} sa delí`} onClick={() => setOn({ ...on, [m.id]: !on[m.id] })}>
-                      {on[m.id] && <Icon name="check" size={12} stroke={3} />}
+          {type === "expense" && (
+            <div>
+              <span className="f-lab" id="tx-cat-lab">Kategória</span>
+              <div className="catrow" role="group" aria-labelledby="tx-cat-lab">
+                {CATEGORIES.map((c) => {
+                  const on = category === c.id;
+                  const col = CATEGORY_COLORS[c.id];
+                  return (
+                    <button key={c.id} type="button" className="catchip" aria-pressed={on} style={on ? { background: col, borderColor: col } : undefined} onClick={() => setCategory(c.id)}>
+                      <span style={on ? undefined : { color: col, display: "inline-flex" }}><Icon name={c.icon} size={16} /></span>
+                      {c.label}
                     </button>
-                  </>
-                ) : (
-                  <>
-                    {mode !== "exact" && <div className="mu small tn">{fmt(split.amounts[i] ?? 0)} €</div>}
-                    <input
-                      className="inp"
-                      inputMode="decimal"
-                      value={values[m.id] ?? ""}
-                      placeholder={mode === "exact" ? "0,00" : mode === "percent" ? "0 %" : "0"}
-                      onChange={(e) => setValues({ ...values, [m.id]: e.target.value })}
-                      aria-label={`${m.name}: ${mode === "exact" ? "suma" : mode === "percent" ? "percentá" : "váha"}`}
-                    />
-                  </>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+
+          <div className="amtcard">
+            <div className="amtrow">
+              <input
+                ref={amountRef}
+                className={`amtin ${exprInvalid ? "bad" : ""}`}
+                style={{ width: `${Math.max(expr.length, 3) + 1}ch` }}
+                value={expr}
+                inputMode={coarse ? "none" : "decimal"}
+                autoComplete="off"
+                aria-label="Suma"
+                placeholder="0"
+                enterKeyHint="done"
+                onChange={(e) => setExpr(normalizeExpr(e.target.value))}
+                onKeyDown={(e) => {
+                  if (e.ctrlKey || e.metaKey || e.altKey) return;
+                  if (e.key === "Enter") {
+                    e.preventDefault();
+                    if (!problem) save();
+                    return;
+                  }
+                  if (e.key === "Backspace" || e.key === "Delete") {
+                    e.preventDefault();
+                    setExpr((x) => applyKey(x, "⌫"));
+                    return;
+                  }
+                  if (e.key.length !== 1) return;
+                  e.preventDefault();
+                  const k = KEYMAP[e.key] ?? e.key;
+                  if (/^[0-9,+−×÷]$/.test(k)) setExpr((x) => applyKey(x, k));
+                }}
+              />
+              <Select
+                variant="inline"
+                ariaLabel="Mena sumy"
+                value={cur}
+                onChange={changeCur}
+                options={[group.currency, ...FOREIGN.filter((c) => c !== group.currency)].map((c) => ({ value: c, label: c === "EUR" ? "€" : c }))}
+              />
+            </div>
+            <div className="amtsub tn" aria-live="polite">
+              {exprInvalid
+                ? "Skontroluj výpočet"
+                : [hasOperator(expr) ? `= ${fmt(typed)} ${foreign ? cur : "€"}` : "", foreign && rateNum > 0 ? `≈ ${fmt(amount)} ${group.currency === "EUR" ? "€" : group.currency}` : ""].filter(Boolean).join("   ")}
+            </div>
+          </div>
+
+          {foreign && (
+            <div className="card">
+              <div className="field">
+                <label htmlFor="tx-rate">Kurz 1 {cur} =</label>
+                <input id="tx-rate" inputMode="decimal" value={rate} onChange={(e) => setRate(e.target.value)} placeholder="0,0000" />
+                <span className="mu">{group.currency}</span>
+              </div>
+              {rateNote && <div className="mu small" style={{ padding: "0 14px 8px" }}>{rateNote}</div>}
+            </div>
+          )}
+
+          <div className="kp-touch"><Keypad onKey={(k) => setExpr((e) => applyKey(e, k))} /></div>
+        </div>
+
+        <div className="txcol">
+          {type === "expense" ? (
+            <>
+              <div>
+                <span className="f-lab">Kto platil</span>
+                <PayerPicker
+                  group={group}
+                  selected={payerIds}
+                  onSet={(id) => { setPayerIds([id]); setPayerAmounts({}); }}
+                  onToggle={togglePayer}
+                />
+                {multiPayer && (
+                  <div className="card list" style={{ marginTop: 8 }}>
+                    {payerIds.map((id) => (
+                      <div key={id} className="rowi" style={{ padding: "6px 12px", gap: 10 }}>
+                        <Avatar small name={members.find((m) => m.id === id)?.name ?? "?"} color={memberColor(group, id)} />
+                        <div className="grow">{members.find((m) => m.id === id)?.name} <span className="mu small">zaplatil</span></div>
+                        <input className="inp" inputMode="decimal" value={payerAmounts[id] ?? ""} placeholder="0,00" onChange={(e) => setPayerAmounts({ ...payerAmounts, [id]: e.target.value })} aria-label={`Koľko zaplatil ${members.find((m) => m.id === id)?.name}`} />
+                      </div>
+                    ))}
+                  </div>
                 )}
               </div>
-            ))}
-          </div>
-        </>
-      )}
+              <div>
+                <span className="f-lab">Delí sa</span>
+                <SplitPicker
+                  group={group}
+                  mode={mode}
+                  onMode={changeMode}
+                  on={on}
+                  setOn={setOn}
+                  values={values}
+                  setValues={setValues}
+                  amounts={split.amounts}
+                  amount={amount}
+                  diff={split.diff}
+                  shares={shares}
+                />
+              </div>
+            </>
+          ) : (
+            <div>
+              <span className="f-lab">Prevod</span>
+              <div className="card" style={{ padding: 14, display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8 }}>
+                <div className="center" style={{ flex: 1 }}>
+                  <div className="mu small" style={{ marginBottom: 4 }}>Od</div>
+                  <Select variant="chip-on" ariaLabel="Od" value={from} onChange={setFrom} options={members.map((m) => ({ value: m.id, label: m.name }))} />
+                </div>
+                <span className="mu"><Icon name="swap" /></span>
+                <div className="center" style={{ flex: 1 }}>
+                  <div className="mu small" style={{ marginBottom: 4 }}>Komu</div>
+                  <Select variant="chip-on" ariaLabel="Komu" value={to} onChange={setTo} options={members.map((m) => ({ value: m.id, label: m.name }))} />
+                </div>
+              </div>
+            </div>
+          )}
 
-      <div style={{ margin: "8px 0" }} aria-live="polite">
-        {problem ? (
-          amount > 0 && <div className="banner warn"><Icon name="alert" size={16} /> {problem}</div>
-        ) : (
-          <div className="small pos center" style={{ fontWeight: 600 }}>✓ {type === "expense" ? `Delenie sedí: ${fmt(amount)} € z ${fmt(amount)} €` : "Prevod je pripravený"}</div>
-        )}
+          <div aria-live="polite">
+            {problem ? (
+              amount > 0 && <div className="banner warn"><Icon name="alert" size={16} /> {problem}</div>
+            ) : (
+              <div className="small pos center" style={{ fontWeight: 600 }}>✓ {type === "expense" ? `Delenie sedí: ${fmt(amount)} € z ${fmt(amount)} €` : "Prevod je pripravený"}</div>
+            )}
+          </div>
+        </div>
       </div>
 
-      <Keypad onKey={(k) => setExpr((e) => applyKey(e, k))} />
       <button className="btn block lg" style={{ marginTop: 10 }} disabled={!!problem} onClick={save}>
         {tx ? "Uložiť zmeny" : type === "expense" ? "Uložiť výdavok" : "Uložiť prevod"}
       </button>

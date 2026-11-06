@@ -77,7 +77,7 @@ export default function Home() {
           <Link href="/groups/new" className="btn ghost block" style={{ marginTop: 14 }}>+ Nová skupina</Link>
         </>
       )}
-      <BottomNav active="groups" plusHref="/groups/new" />
+      <BottomNav active="groups" />
     </main>
   );
 }

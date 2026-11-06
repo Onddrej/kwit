@@ -31,7 +31,7 @@ export default function Activity() {
       ) : (
         <div className="card empty"><p className="mu">Zatiaľ tu nič nie je. Zmeny v skupinách sa zobrazia tu.</p></div>
       )}
-      <BottomNav active="activity" plusHref="/groups/new" />
+      <BottomNav active="activity" />
     </main>
   );
 }

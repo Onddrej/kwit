@@ -69,7 +69,7 @@ export default function TripDetail() {
       ) : (
         <div className="card empty"><p className="mu">Zatiaľ žiadne výdavky.</p></div>
       )}
-      <BottomNav active="trips" plusHref={`/groups/${group.id}/tx/new`} />
+      <BottomNav active="trips" groupId={group.id} />
     </main>
   );
 }

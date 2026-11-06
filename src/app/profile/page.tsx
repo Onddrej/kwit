@@ -78,7 +78,7 @@ export default function Profile() {
       >
         Odstrániť dáta z tohto zariadenia
       </button>
-      <BottomNav active="profile" plusHref="/groups/new" />
+      <BottomNav active="profile" />
     </main>
   );
 }

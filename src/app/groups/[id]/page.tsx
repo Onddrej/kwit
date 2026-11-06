@@ -244,7 +244,7 @@ export default function GroupPage() {
           {toast.undo && <button style={{ fontWeight: 700, color: "var(--ac-dk)" }} onClick={() => { toast.undo?.(); setToast(null); }}>Späť</button>}
         </div>
       )}
-      <BottomNav active="groups" plusHref={`/groups/${group.id}/tx/new`} />
+      <BottomNav active="groups" groupId={group.id} />
     </main>
   );
 }

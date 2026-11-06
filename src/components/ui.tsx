@@ -2,7 +2,8 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import type { ReactNode } from "react";
+import { useEffect, type ReactNode } from "react";
+import { AddMenu } from "./AddMenu";
 import { Icon, type IconName } from "./icons";
 import { LogoMark } from "./Logo";
 import { useUser } from "@/lib/auth";
@@ -10,6 +11,7 @@ import { CATEGORY_COLORS } from "@/lib/categories";
 import { groupBanner, groupTile, tint } from "@/lib/colors";
 import { useData } from "@/lib/store";
 import { fmt, fmtDate } from "@/lib/format";
+import { getRecentGroups } from "@/lib/recentGroups";
 import { CATEGORIES, type Group, type Member, type Transaction } from "@/lib/types";
 
 export function Avatar({ name, accent, small, large, color }: { name: string; accent?: boolean; small?: boolean; large?: boolean; color?: string }) {
@@ -74,11 +76,28 @@ export function Header({ title, back, right, left }: { title?: ReactNode; back?:
   );
 }
 
-export function BottomNav({ active, plusHref }: { active: "groups" | "activity" | "trips" | "profile"; plusHref: string }) {
+export function BottomNav({ active, groupId }: { active: "groups" | "activity" | "trips" | "profile"; groupId?: string }) {
+  const router = useRouter();
   const { user } = useUser();
   const data = useData();
   const meGroup = data?.groups.find((g) => g.meId);
   const meName = meGroup?.members.find((m) => m.id === meGroup.meId)?.name ?? user?.email?.split("@")[0] ?? "";
+  // skratka N: nový výdavok v otvorenej alebo naposledy použitej skupine (len mimo písacích polí)
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key.toLowerCase() !== "n" || e.ctrlKey || e.metaKey || e.altKey) return;
+      const t = e.target as HTMLElement | null;
+      if (t && (t.tagName === "INPUT" || t.tagName === "TEXTAREA" || t.tagName === "SELECT" || t.isContentEditable)) return;
+      if (document.querySelector(".pop")) return;
+      const groups = (data?.groups ?? []).filter((g) => !g.archived);
+      const target = groups.find((g) => g.id === groupId) ?? groups.find((g) => g.id === getRecentGroups()[0]) ?? groups[0];
+      if (!target) return;
+      e.preventDefault();
+      router.push(`/groups/${target.id}/tx/new`);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [data, groupId, router]);
   const item = (key: typeof active, href: string, icon: IconName, label: string) => (
     <Link href={href} data-k={key} className={active === key ? "on" : ""}>
       <Icon name={icon} />
@@ -94,9 +113,7 @@ export function BottomNav({ active, plusHref }: { active: "groups" | "activity" 
       <div className="nav-label l1">Menu</div>
       {item("groups", "/", "home", "Skupiny")}
       {item("activity", "/activity", "act", "Aktivita")}
-      <Link href={plusHref} className="fab" aria-label="Pridať">
-        <Icon name="plus" />
-      </Link>
+      <AddMenu groupId={groupId} />
       {item("trips", "/trips", "trip", "Výlety")}
       <div className="nav-label l2">Osobné</div>
       {item("profile", "/profile", "user", "Profil")}
