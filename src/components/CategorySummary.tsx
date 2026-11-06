@@ -8,8 +8,8 @@ import { fmt } from "@/lib/format";
 import type { Transaction } from "@/lib/types";
 
 /** Súčty po kategóriách a kopírovanie tabuľky do Excelu / Google Sheets. */
-export function CategorySummary({ txs, currency, name, tools = true }: { txs: Transaction[]; currency: string; name: string; tools?: boolean }) {
-  const auto = tripDays(txs);
+export function CategorySummary({ txs, currency, name, tools = true, autoDays }: { txs: Transaction[]; currency: string; name: string; tools?: boolean; autoDays?: number }) {
+  const auto = autoDays ?? tripDays(txs);
   const [days, setDays] = useState<number | null>(null);
   const [copied, setCopied] = useState<"ok" | "fail" | null>(null);
   const d = days ?? auto;

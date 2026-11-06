@@ -129,3 +129,17 @@ describe("kategórie a export", () => {
     expect(lines[8]).toBe("	=SUM(B2:B8)	=B9/3	");
   });
 });
+
+import { myShareTxs } from "./categories";
+
+describe("myShareTxs", () => {
+  it("vráti len podiel člena a vynechá prevody a výdavky bez neho", () => {
+    const eq = (amount: number, ids: string[], category: Transaction["category"] = "food") =>
+      tx({ amount, category, shares: ids.map((memberId) => ({ memberId, value: 1 })), splitMode: "equal" });
+    const txs = [eq(3000, ["a", "b", "c"]), eq(1000, ["b", "c"]), tx({ type: "transfer", amount: 500, shares: [{ memberId: "a", value: 500 }], splitMode: "exact" })];
+    const mine = myShareTxs(txs, "a");
+    expect(mine).toHaveLength(1);
+    expect(mine[0].amount).toBe(1000);
+    expect(myShareTxs(txs, "b").map((t) => t.amount)).toEqual([1000, 500]);
+  });
+});

@@ -5,14 +5,17 @@ import { useParams } from "next/navigation";
 import { CategorySummary } from "@/components/CategorySummary";
 import { Donut, Legend } from "@/components/CategoryViz";
 import { BottomNav, GroupPhoto, Header, Loading } from "@/components/ui";
-import { totalsByCategory, tripDays } from "@/lib/categories";
+import { myShareTxs, totalsByCategory, tripDays } from "@/lib/categories";
 import { fmt, fmtDate, plural } from "@/lib/format";
+import { ScopeToggle } from "@/components/ScopeToggle";
+import { useTripScope } from "@/lib/tripScope";
 import { useGroup } from "@/lib/useGroup";
 
 /** Detail výletu: koláč podľa kategórií, súčty a kopírovanie tabuľky do Excelu. */
 export default function TripDetail() {
   const { id } = useParams<{ id: string }>();
   const view = useGroup(id);
+  const scope = useTripScope();
   if (view.loading) return <Loading />;
   if (!view.group)
     return (
@@ -23,7 +26,10 @@ export default function TripDetail() {
     );
 
   const { group, txs } = view;
-  const totals = totalsByCategory(txs);
+  const mine = scope === "mine" && !!group.meId;
+  const scoped = mine ? myShareTxs(txs, group.meId!) : txs;
+  const allTotal = totalsByCategory(txs).reduce((a, t) => a + t.total, 0);
+  const totals = totalsByCategory(scoped);
   const total = totals.reduce((a, t) => a + t.total, 0);
   const days = tripDays(txs);
   const dates = txs.filter((t) => t.type === "expense").map((t) => t.date).sort();
@@ -43,19 +49,22 @@ export default function TripDetail() {
         }
         right={<Link href={`/groups/${group.id}`} className="btn sm soft">Skupina</Link>}
       />
-      {total > 0 ? (
+      {group.meId && allTotal > 0 && <ScopeToggle />}
+      {allTotal > 0 && total === 0 ? (
+        <div className="card empty"><p className="mu">V tomto výlete nemáš žiadne výdavky.</p></div>
+      ) : allTotal > 0 ? (
         <>
           <div className="card" style={{ padding: 16, display: "flex", flexDirection: "column", alignItems: "center", gap: 12 }}>
             <Donut totals={totals}>
               <div>
-                <div className="mu small">Spolu</div>
+                <div className="mu small">{mine ? "Moje výdavky" : "Spolu"}</div>
                 <div className="big tn" style={{ fontSize: 24 }}>{fmt(total)} €</div>
                 <div className="mu small tn">{fmt(Math.round(total / days))} € / deň</div>
               </div>
             </Donut>
             <Legend totals={totals} />
           </div>
-          <CategorySummary txs={txs} currency={group.currency} name={group.name} />
+          <CategorySummary txs={scoped} currency={group.currency} name={group.name} autoDays={days} />
         </>
       ) : (
         <div className="card empty"><p className="mu">Zatiaľ žiadne výdavky.</p></div>

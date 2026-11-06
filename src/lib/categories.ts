@@ -1,4 +1,5 @@
 import { plural } from "./format";
+import { computeSplit } from "./split";
 import type { IconName } from "@/components/icons";
 import { CATEGORIES, type CategoryId, type Cents, type Transaction } from "./types";
 
@@ -33,6 +34,22 @@ export function totalsByCategory(txs: Transaction[]): CategoryTotal[] {
     row.count += 1;
   }
   return rows;
+}
+
+/**
+ * Výdavky vo výške podielu jedného člena (to, čo reálne minul). Prevody a výdavky, na ktorých sa nepodieľa, sa vynechajú.
+ * Výsledok sa dá použiť v totalsByCategory aj summaryTable.
+ */
+export function myShareTxs(txs: Transaction[], memberId: string): Transaction[] {
+  const out: Transaction[] = [];
+  for (const tx of txs) {
+    if (tx.type !== "expense") continue;
+    const { amounts } = computeSplit(tx.amount, tx.splitMode, tx.shares);
+    const i = tx.shares.findIndex((s) => s.memberId === memberId);
+    if (i < 0 || !amounts[i]) continue;
+    out.push({ ...tx, amount: amounts[i] });
+  }
+  return out;
 }
 
 /** Počet dní výletu podľa dátumov výdavkov (od prvého po posledný vrátane). */
