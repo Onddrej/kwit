@@ -1,4 +1,5 @@
 import { plural } from "./format";
+import type { IconName } from "@/components/icons";
 import { CATEGORIES, type CategoryId, type Cents, type Transaction } from "./types";
 
 /** Farby kategórií v grafoch (rovnaké ako v návrhu design-vylety.html). */
@@ -17,7 +18,7 @@ export const categoryOf = (tx: Transaction): CategoryId => (tx.category && tx.ca
 export interface CategoryTotal {
   id: CategoryId;
   label: string;
-  icon: string;
+  icon: IconName;
   total: Cents;
   count: number;
 }

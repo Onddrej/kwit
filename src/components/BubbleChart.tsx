@@ -27,7 +27,7 @@ export function BubbleChart({ members, balances, height = 220 }: { members: Memb
     <div>
       <div ref={ref} className="bubbles" style={{ height }}>
         {allZero ? (
-          <div className="mu center" style={{ paddingTop: height / 2 - 10 }}>Všetci sú vyrovnaní 🎉</div>
+          <div className="mu center" style={{ paddingTop: height / 2 - 10 }}>Všetci sú vyrovnaní</div>
         ) : (
           layout.map((b) => {
             const m = members.find((x) => x.id === b.id)!;

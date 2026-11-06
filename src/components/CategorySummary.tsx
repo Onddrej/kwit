@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { summaryTable, totalsByCategory, tripDays } from "@/lib/categories";
+import { Icon } from "./icons";
 import { fmt } from "@/lib/format";
 import type { Transaction } from "@/lib/types";
 
@@ -47,7 +48,7 @@ export function CategorySummary({ txs, currency, name, tools = true }: { txs: Tr
       <div className="card" style={{ padding: "6px 14px 14px" }}>
         {rows.map((r) => (
           <div key={r.id} className="cat-row" style={{ opacity: r.total ? 1 : 0.45 }}>
-            <span aria-hidden="true" className="cat-ico">{r.icon}</span>
+            <span aria-hidden="true" className="cat-ico"><Icon name={r.icon} size={16} /></span>
             <div className="grow">
               <div className="cat-line">
                 <span>{r.label}</span>

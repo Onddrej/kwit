@@ -84,7 +84,7 @@ export default function GroupPage() {
         right={<Link href={`/groups/${group.id}/settings`} className="icon-btn" aria-label="Nastavenia skupiny"><Icon name="settings" /></Link>}
       />
 
-      {group.archived && <div className="banner info" style={{ marginBottom: 10 }}>📦 Archivovaná skupina, len na čítanie.</div>}
+      {group.archived && <div className="banner info" style={{ marginBottom: 10 }}>Archivovaná skupina, len na čítanie.</div>}
 
       <div className="seg" role="tablist">
         {([["balances", "Zostatky"], ["transactions", "Transakcie"], ["members", "Členovia"]] as const).map(([k, l]) => (

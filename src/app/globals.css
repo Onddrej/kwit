@@ -114,7 +114,7 @@ a.rowi:active, button.rowi:active { background: #f7fbf9; }
 
 .tag { display: inline-block; font-size: 11px; font-weight: 600; padding: 2px 8px; border-radius: 99px; background: var(--su2); color: var(--mu); margin-left: 6px; vertical-align: middle; }
 .ti { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 12px; flex: none; }
-.ti.e { background: #fde8e5; color: var(--neg); }
+.ti.e { background: #edf3f0; color: #4f6b61; }
 .ti.t { background: #e3eefb; color: #3b62b8; }
 .install { padding: 16px; }
 .install-head { display: flex; gap: 12px; align-items: center; }
@@ -183,7 +183,7 @@ a.rowi:active, button.rowi:active { background: #f7fbf9; }
 
 /* kategórie */
 .cat-row { display: flex; align-items: center; gap: 10px; padding: 7px 0; }
-.cat-ico { width: 30px; height: 30px; border-radius: 10px; background: var(--su2); display: grid; place-items: center; font-size: 15px; flex: none; }
+.cat-ico { width: 30px; height: 30px; border-radius: 10px; background: var(--su2); display: grid; place-items: center; color: var(--ac-dk); flex: none; }
 .cat-line { display: flex; justify-content: space-between; gap: 8px; font-size: 13px; }
 .cat-bar { height: 5px; border-radius: 3px; background: var(--su2); margin-top: 5px; overflow: hidden; }
 .cat-bar i { display: block; height: 100%; background: var(--ac); border-radius: 3px; }

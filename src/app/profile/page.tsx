@@ -1,5 +1,6 @@
 "use client";
 
+import { Icon } from "@/components/icons";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { InstallCard } from "@/components/InstallCard";
@@ -50,7 +51,7 @@ export default function Profile() {
                   <input id="p-mail" type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="meno@example.com" autoComplete="email" />
                 </div>
               </div>
-              {sent && <div className="banner warn" style={{ marginTop: 8 }}>⚠ {sent}</div>}
+              {sent && <div className="banner warn" style={{ marginTop: 8 }}><Icon name="alert" size={16} /> {sent}</div>}
               <button className="btn block" type="submit" style={{ marginTop: 10 }} disabled={busy || !/.+@.+\..+/.test(email)}>
                 Poslať prihlasovací odkaz
               </button>

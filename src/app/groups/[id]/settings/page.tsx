@@ -1,5 +1,6 @@
 "use client";
 
+import { Icon } from "@/components/icons";
 import { useParams, useRouter } from "next/navigation";
 import { useState } from "react";
 import { PhotoPicker } from "@/components/PhotoPicker";
@@ -90,7 +91,7 @@ export default function GroupSettings() {
         Stiahnuť transakcie ako CSV
       </button>
 
-      {msg && <div className="banner warn" style={{ marginTop: 12 }}>⚠ {msg}</div>}
+      {msg && <div className="banner warn" style={{ marginTop: 12 }}><Icon name="alert" size={16} /> {msg}</div>}
 
       {group.isOwner ? (
         <>

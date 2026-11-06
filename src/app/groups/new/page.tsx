@@ -85,7 +85,7 @@ function NewGroup() {
       </div>
       <p className="mu small" style={{ margin: "8px 4px 0" }}>Členovia nepotrebujú účet. Ďalších môžeš pridať aj neskôr.</p>
 
-      {error && <div className="banner warn" style={{ marginTop: 10 }}>⚠ {error}</div>}
+      {error && <div className="banner warn" style={{ marginTop: 10 }}><Icon name="alert" size={16} /> {error}</div>}
       <button
         className="btn block lg"
         style={{ marginTop: "auto", position: "sticky", bottom: 16 }}

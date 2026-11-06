@@ -241,7 +241,7 @@ export function TxForm({ group, tx, events = [] }: { group: Group; tx?: Transact
         <div className="chips" style={{ marginTop: 10 }} role="group" aria-label="Kategória">
           {CATEGORIES.map((c) => (
             <button key={c.id} className={`chip ${category === c.id ? "on" : ""}`} aria-pressed={category === c.id} onClick={() => setCategory(c.id)}>
-              <span aria-hidden="true">{c.icon}</span> {c.label}
+              <Icon name={c.icon} size={15} /> {c.label}
             </button>
           ))}
         </div>
@@ -338,7 +338,7 @@ export function TxForm({ group, tx, events = [] }: { group: Group; tx?: Transact
 
       <div style={{ margin: "8px 0" }} aria-live="polite">
         {problem ? (
-          amount > 0 && <div className="banner warn">⚠ {problem}</div>
+          amount > 0 && <div className="banner warn"><Icon name="alert" size={16} /> {problem}</div>
         ) : (
           <div className="small pos center" style={{ fontWeight: 600 }}>✓ {type === "expense" ? `Delenie sedí: ${fmt(amount)} € z ${fmt(amount)} €` : "Prevod je pripravený"}</div>
         )}

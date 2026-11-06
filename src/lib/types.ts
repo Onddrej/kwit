@@ -40,13 +40,13 @@ export interface Payer {
 }
 
 export const CATEGORIES = [
-  { id: "flights", label: "Letenky", icon: "✈️" },
-  { id: "lodging", label: "Ubytovanie", icon: "🛏️" },
-  { id: "transport", label: "Doprava", icon: "🚆" },
-  { id: "food", label: "Jedlo", icon: "🍽️" },
-  { id: "attractions", label: "Atrakcie", icon: "🎟️" },
-  { id: "drinks", label: "Pitie", icon: "🍺" },
-  { id: "other", label: "Iné", icon: "📦" },
+  { id: "flights", label: "Letenky", icon: "plane" },
+  { id: "lodging", label: "Ubytovanie", icon: "bed" },
+  { id: "transport", label: "Doprava", icon: "train" },
+  { id: "food", label: "Jedlo", icon: "food" },
+  { id: "attractions", label: "Atrakcie", icon: "ticket" },
+  { id: "drinks", label: "Pitie", icon: "beer" },
+  { id: "other", label: "Iné", icon: "box" },
 ] as const;
 export type CategoryId = (typeof CATEGORIES)[number]["id"];
 /** Prevody zaznamenané z navrhovaného vyrovnania majú kategóriu "settlement". */

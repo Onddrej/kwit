@@ -75,7 +75,7 @@ export function TxRow({ tx, members, href, extra }: { tx: Transaction; members: 
   return (
     <Link href={href} className="rowi">
       <div className={`ti ${isSettlement ? "s" : isTransfer ? "t" : "e"}`} title={isSettlement ? "Vyrovnanie" : isTransfer ? "Prevod" : cat?.label}>
-        {isSettlement ? <Icon name="check2" size={19} /> : isTransfer ? <Icon name="swap" size={17} /> : <span aria-hidden="true" style={{ fontSize: 17 }}>{cat?.icon}</span>}
+        {isSettlement ? <Icon name="check2" size={19} /> : isTransfer ? <Icon name="swap" size={18} /> : <Icon name={cat?.icon ?? "box"} size={18} />}
       </div>
       <div className="grow">
         <b>{tx.title}</b>{isSettlement && <span className="tag">vyrovnanie</span>}
