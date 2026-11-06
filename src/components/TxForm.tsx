@@ -9,7 +9,7 @@ import { evaluate, hasOperator } from "@/lib/calc";
 import { fmt, parseCents, today } from "@/lib/format";
 import { allocate, computeSplit } from "@/lib/split";
 import { deleteTransaction, saveTransaction } from "@/lib/store";
-import type { Group, Share, SplitMode, Transaction } from "@/lib/types";
+import { CATEGORIES, type CategoryId, type Group, type Share, type SplitMode, type Transaction } from "@/lib/types";
 
 const MODES: [SplitMode, string][] = [["equal", "Rovnomerne"], ["exact", "Sumy"], ["percent", "%"], ["weight", "Váhy"]];
 
@@ -27,6 +27,7 @@ export function TxForm({ group, tx }: { group: Group; tx?: Transaction }) {
   const [title, setTitle] = useState(tx && tx.type === "expense" ? tx.title : "");
   const [note, setNote] = useState(tx?.note ?? "");
   const [date, setDate] = useState(tx?.date ?? today());
+  const [category, setCategory] = useState<CategoryId>(tx?.category ?? "other");
   const [expr, setExpr] = useState(tx ? fmt(tx.amount) : "");
   // platitelia výdavku
   const [payerIds, setPayerIds] = useState<string[]>(tx?.type === "expense" ? tx.payers.map((p) => p.memberId) : [defaultPayer]);
@@ -86,7 +87,7 @@ export function TxForm({ group, tx }: { group: Group; tx?: Transaction }) {
     if (problem) return;
     const base = { id: tx?.id, groupId: group.id, note: note.trim() || undefined, date, amount };
     if (type === "expense") {
-      saveTransaction({ ...base, type, title: title.trim(), payers, splitMode: mode, shares });
+      saveTransaction({ ...base, type, category, title: title.trim(), payers, splitMode: mode, shares });
     } else {
       const name = (id: string) => members.find((m) => m.id === id)?.name ?? "?";
       saveTransaction({
@@ -178,6 +179,16 @@ export function TxForm({ group, tx }: { group: Group; tx?: Transaction }) {
             </div>
           </div>
         </>
+      )}
+
+      {type === "expense" && (
+        <div className="chips" style={{ marginTop: 10 }} role="group" aria-label="Kategória">
+          {CATEGORIES.map((c) => (
+            <button key={c.id} className={`chip ${category === c.id ? "on" : ""}`} aria-pressed={category === c.id} onClick={() => setCategory(c.id)}>
+              <span aria-hidden="true">{c.icon}</span> {c.label}
+            </button>
+          ))}
+        </div>
       )}
 
       <div className="center" style={{ margin: "10px 0 6px" }} aria-live="polite">

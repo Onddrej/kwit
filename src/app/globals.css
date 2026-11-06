@@ -153,3 +153,14 @@ a.rowi:active, button.rowi:active { background: #f7fbf9; }
 .stack > * + * { margin-top: 8px; }
 .row { display: flex; gap: 10px; }
 .row > * { flex: 1; }
+
+/* kategórie */
+.cat-row { display: flex; align-items: center; gap: 10px; padding: 7px 0; }
+.cat-ico { width: 30px; height: 30px; border-radius: 10px; background: var(--su2); display: grid; place-items: center; font-size: 15px; flex: none; }
+.cat-line { display: flex; justify-content: space-between; gap: 8px; font-size: 13px; }
+.cat-bar { height: 5px; border-radius: 3px; background: var(--su2); margin-top: 5px; overflow: hidden; }
+.cat-bar i { display: block; height: 100%; background: var(--ac); border-radius: 3px; }
+.fx-between { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 8px; padding-top: 10px; border-top: 1px solid var(--ln); }
+.stepper { display: flex; align-items: center; background: var(--su2); border-radius: 12px; }
+.stepper button { width: 36px; height: 36px; font-size: 18px; font-weight: 700; color: var(--ac); }
+.stepper input { width: 36px; text-align: center; border: 0; background: transparent; font-weight: 700; }

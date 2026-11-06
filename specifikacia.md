@@ -42,6 +42,7 @@ Webová aplikácia na zdieľanie skupinových výdavkov, inšpirovaná Settle Up
 * Spôsoby delenia: rovnomerne, presnými sumami, percentami, váhami
 * Formulár priebežne ukazuje podiel každého člena a nedovolí uloženie, ak sa delenie nezhoduje s celkovou sumou
 * Pri delení, ktoré nevychádza na centy (napr. 10 € na 3), dostane zvyšný cent prvý účastník
+* Každý výdavok má jednu z 7 kategórií: Letenky, Ubytovanie, Doprava, Jedlo, Atrakcie, Pitie, Iné (predvolená je Iné); prevody kategóriu nemajú
 * Transakcie možno upravovať a mazať; každá zmena sa zobrazí v histórii aktivity
 
 ## Zostatky a vyrovnanie
@@ -55,6 +56,8 @@ Webová aplikácia na zdieľanie skupinových výdavkov, inšpirovaná Settle Up
 * Hlavná stránka zobrazuje skupiny používateľa a jeho celkový zostatok
 * Transakcie možno filtrovať podľa člena a typu
 * Transakcie skupiny možno exportovať do CSV
+* Skupina ukazuje súčet výdavkov po kategóriách (záznam z výletu, ktorý si používateľ doteraz robil v Exceli)
+* Súhrn po kategóriách možno skopírovať do schránky ako tabuľku, ktorá sa po vložení do Excelu alebo Google Sheets rozloží do stĺpcov; súčty sú vzorce, nie hotové čísla
 
 ## Dizajn a navigácia
 

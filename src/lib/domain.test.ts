@@ -101,3 +101,31 @@ describe("kalkulačka a formát", () => {
     expect(parseCents("abc")).toBeNull();
   });
 });
+
+import { summaryTable, totalsByCategory, tripDays } from "./categories";
+
+describe("kategórie a export", () => {
+  const e = (category: Transaction["category"], amount: number, date = "2026-07-10", type: Transaction["type"] = "expense") =>
+    tx({ type, category, amount, date });
+  const txs = [e("food", 4850), e("food", 6320, "2026-07-12"), e("lodging", 21000), e(undefined, 500), e("flights", 9999, "2026-07-10", "transfer")];
+
+  it("sčíta po kategóriách, prevody a staré záznamy ošetrí", () => {
+    const t = totalsByCategory(txs);
+    expect(t.find((r) => r.id === "food")).toMatchObject({ total: 11170, count: 2 });
+    expect(t.find((r) => r.id === "other")?.total).toBe(500);
+    expect(t.find((r) => r.id === "flights")?.total).toBe(0);
+    expect(t).toHaveLength(7);
+  });
+  it("počíta dni výletu", () => {
+    expect(tripDays(txs)).toBe(3);
+    expect(tripDays([])).toBe(1);
+  });
+  it("tabuľka obsahuje vzorce so sumami", () => {
+    const lines = summaryTable(txs, 3).split("\n");
+    expect(lines[0]).toBe("Kategória\tSuma\tCena na deň\tPoznámka");
+    expect(lines[4]).toBe("Jedlo\t=48,50+63,20\t=B5/3\t");
+    expect(lines[2]).toBe("Ubytovanie\t=210,00\t=B3/3\t");
+    expect(lines[1]).toBe("Letenky\t=0\t=B2/3\t");
+    expect(lines[8]).toBe("Spolu\t=SUM(B2:B8)\t=B9/3\t");
+  });
+});

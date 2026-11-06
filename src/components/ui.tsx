@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import type { ReactNode } from "react";
 import { Icon, type IconName } from "./icons";
 import { fmt, fmtDate } from "@/lib/format";
-import type { Group, Member, Transaction } from "@/lib/types";
+import { CATEGORIES, type Group, type Member, type Transaction } from "@/lib/types";
 
 export function Avatar({ name, accent, small }: { name: string; accent?: boolean; small?: boolean }) {
   return <div className={`av${small ? " sm" : ""}${accent ? " ac" : ""}`}>{name.trim().charAt(0).toUpperCase() || "?"}</div>;
@@ -69,15 +69,16 @@ export function TxRow({ tx, members, href, extra }: { tx: Transaction; members: 
   const name = (id: string) => members.find((m) => m.id === id)?.name ?? "?";
   const isTransfer = tx.type === "transfer";
   const payers = tx.payers.map((p) => name(p.memberId)).join(", ");
+  const cat = CATEGORIES.find((c) => c.id === (tx.category ?? "other"));
   return (
     <Link href={href} className="rowi">
-      <div className={`ti ${isTransfer ? "t" : "e"}`}>
-        <Icon name={isTransfer ? "swap" : "down"} size={17} />
+      <div className={`ti ${isTransfer ? "t" : "e"}`} title={isTransfer ? "Prevod" : cat?.label}>
+        {isTransfer ? <Icon name="swap" size={17} /> : <span aria-hidden="true" style={{ fontSize: 17 }}>{cat?.icon}</span>}
       </div>
       <div className="grow">
         <b>{tx.title}</b>
         <div className="mu small">
-          {isTransfer ? "Prevod" : `Platil ${payers}`} · {fmtDate(tx.date)}
+          {isTransfer ? "Prevod" : `${cat?.label} · platil ${payers}`} · {fmtDate(tx.date)}
           {extra}
         </div>
         {tx.note && <span className="note">{tx.note}</span>}

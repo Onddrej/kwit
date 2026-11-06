@@ -1,0 +1,73 @@
+"use client";
+
+import { useState } from "react";
+import { summaryTable, totalsByCategory, tripDays } from "@/lib/categories";
+import { fmt } from "@/lib/format";
+import type { Transaction } from "@/lib/types";
+
+/** Súčty po kategóriách a kopírovanie tabuľky do Excelu / Google Sheets. */
+export function CategorySummary({ txs, currency }: { txs: Transaction[]; currency: string }) {
+  const auto = tripDays(txs);
+  const [days, setDays] = useState<number | null>(null);
+  const [copied, setCopied] = useState<"ok" | "fail" | null>(null);
+  const d = days ?? auto;
+  const rows = totalsByCategory(txs);
+  const total = rows.reduce((a, r) => a + r.total, 0);
+  const max = Math.max(...rows.map((r) => r.total), 1);
+  const unit = currency === "EUR" ? "€" : currency;
+
+  const copy = async () => {
+    const text = summaryTable(txs, d);
+    try {
+      await navigator.clipboard.writeText(text);
+      setCopied("ok");
+    } catch {
+      // záloha pre nezabezpečený kontext (napr. http na lokálnej sieti)
+      const ta = document.createElement("textarea");
+      ta.value = text;
+      ta.style.position = "fixed";
+      ta.style.opacity = "0";
+      document.body.appendChild(ta);
+      ta.select();
+      const ok = document.execCommand("copy");
+      ta.remove();
+      setCopied(ok ? "ok" : "fail");
+    }
+    setTimeout(() => setCopied(null), 3000);
+  };
+
+  return (
+    <>
+      <div className="sec">
+        <b>Výdavky podľa kategórií</b>
+        <span className="mu small tn">{fmt(total)} {unit}</span>
+      </div>
+      <div className="card" style={{ padding: "6px 14px 14px" }}>
+        {rows.map((r) => (
+          <div key={r.id} className="cat-row" style={{ opacity: r.total ? 1 : 0.45 }}>
+            <span aria-hidden="true" className="cat-ico">{r.icon}</span>
+            <div className="grow">
+              <div className="cat-line">
+                <span>{r.label}</span>
+                <b className="tn">{fmt(r.total)} {unit}</b>
+              </div>
+              <div className="cat-bar"><i style={{ width: `${(r.total / max) * 100}%` }} /></div>
+            </div>
+          </div>
+        ))}
+        <div className="fx-between">
+          <label className="mu small" htmlFor="trip-days">Dní výletu</label>
+          <div className="stepper">
+            <button aria-label="Menej dní" onClick={() => setDays(Math.max(1, d - 1))}>−</button>
+            <input id="trip-days" inputMode="numeric" value={d} onChange={(e) => setDays(Math.max(1, parseInt(e.target.value, 10) || 1))} />
+            <button aria-label="Viac dní" onClick={() => setDays(d + 1)}>+</button>
+          </div>
+          <span className="mu small tn">{fmt(Math.round(total / d))} {unit} / deň</span>
+        </div>
+        <button className="btn soft block" style={{ marginTop: 12 }} onClick={copy} disabled={!total}>
+          {copied === "ok" ? "✓ Skopírované, vlož do Excelu" : copied === "fail" ? "Kopírovanie sa nepodarilo" : "Kopírovať tabuľku pre Excel"}
+        </button>
+      </div>
+    </>
+  );
+}

@@ -142,11 +142,11 @@ export function seedDemo(): string {
   const [o, p, j, m, t] = g.members.map((x) => x.id);
   const all = (v = 1) => g.members.map((x) => ({ memberId: x.id, value: v }));
   const base = { groupId: gid, type: "expense" as const, splitMode: "equal" as const };
-  saveTransaction({ ...base, title: "Drevo na kúrenie", note: "Platené hotovosťou chatárovi", date: "2026-07-09", amount: 2280, payers: [{ memberId: t, amount: 2280 }], shares: all() });
-  saveTransaction({ ...base, title: "Nákup v Tescu", note: "Jedlo na dva dni, bez alkoholu", date: "2026-07-10", amount: 6320, payers: [{ memberId: p, amount: 6320 }], shares: all() });
-  saveTransaction({ ...base, title: "Lístky na lanovku", note: "Skupinová zľava, 4 dospelí + 1 študent", date: "2026-07-12", amount: 9600, payers: [{ memberId: m, amount: 9600 }], shares: all() });
-  saveTransaction({ ...base, title: "Večera v koliba", note: "Halušky pre všetkých, Peter mal navyše pivo", date: "2026-07-12", amount: 4850, payers: [{ memberId: o, amount: 4850 }], shares: all() });
-  saveTransaction({ ...base, title: "Ubytovanie", date: "2026-07-08", amount: 21000, payers: [{ memberId: o, amount: 21000 }], shares: all() });
+  saveTransaction({ ...base, category: "transport", title: "Drevo na kúrenie", note: "Platené hotovosťou chatárovi", date: "2026-07-09", amount: 2280, payers: [{ memberId: t, amount: 2280 }], shares: all() });
+  saveTransaction({ ...base, category: "food", title: "Nákup v Tescu", note: "Jedlo na dva dni, bez alkoholu", date: "2026-07-10", amount: 6320, payers: [{ memberId: p, amount: 6320 }], shares: all() });
+  saveTransaction({ ...base, category: "attractions", title: "Lístky na lanovku", note: "Skupinová zľava, 4 dospelí + 1 študent", date: "2026-07-12", amount: 9600, payers: [{ memberId: m, amount: 9600 }], shares: all() });
+  saveTransaction({ ...base, category: "food", title: "Večera v koliba", note: "Halušky pre všetkých, Peter mal navyše pivo", date: "2026-07-12", amount: 4850, payers: [{ memberId: o, amount: 4850 }], shares: all() });
+  saveTransaction({ ...base, category: "lodging", title: "Ubytovanie", date: "2026-07-08", amount: 21000, payers: [{ memberId: o, amount: 21000 }], shares: all() });
   saveTransaction({ groupId: gid, type: "transfer", title: "Jana → Marta", note: "Vrátené za raňajky", date: "2026-07-11", amount: 2000, payers: [{ memberId: j, amount: 2000 }], splitMode: "exact", shares: [{ memberId: m, value: 2000 }] });
   return gid;
 }

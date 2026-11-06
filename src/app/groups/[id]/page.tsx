@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useEffect, useState } from "react";
 import { BubbleChart } from "@/components/BubbleChart";
+import { CategorySummary } from "@/components/CategorySummary";
 import { Icon } from "@/components/icons";
 import { Avatar, BottomNav, GroupPhoto, Header, Loading, TxRow } from "@/components/ui";
 import { fmt, fmtSigned, plural, today } from "@/lib/format";
@@ -101,6 +102,8 @@ export default function GroupPage() {
           ) : (
             <div className="card" style={{ padding: 14 }}><span className="mu">Nikto nikomu nič nedlží.</span></div>
           )}
+
+          <CategorySummary txs={txs} currency={group.currency} />
 
           <div className="sec"><b>Posledné transakcie</b>{txs.length > 3 && <button className="mu small" onClick={() => setTab("transactions")}>Všetky</button>}</div>
           {txs.length ? (

@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="sk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kwit – prehľad výletov (návrh)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{--pbg:#e9e7e2;--ptx:#16171a;--pmu:#6a6c72;--pline:#d6d3cc}
+@media (prefers-color-scheme:dark){:root{--pbg:#131316;--ptx:#f0f0f2;--pmu:#9a9ca4;--pline:#2c2d33}}
+*{box-sizing:border-box;margin:0}
+body{background:var(--pbg);color:var(--ptx);font-family:Inter,system-ui,sans-serif;padding:0 16px 80px}
+.pghd{max-width:1300px;margin:0 auto;padding:40px 0 8px}
+.pghd h1{font-size:30px;letter-spacing:-.02em}.pghd p{color:var(--pmu);margin-top:8px;max-width:760px;line-height:1.5}
+.prow{max-width:1300px;margin:24px auto 0;display:flex;flex-wrap:wrap;gap:28px}
+figure{display:flex;flex-direction:column;gap:10px}
+figcaption{font-size:13px;color:var(--pmu);max-width:390px;line-height:1.45}figcaption b{color:var(--ptx)}
+.phone{--bg:#f4f8f6;--su:#fff;--su2:#e8f2ee;--tx:#10231c;--mu:#6b8179;--ac:#16a37f;--pos:#16a37f;--neg:#e5584b;--ln:#e1ece7;--sh:0 6px 20px rgba(16,35,28,.07);
+  --c-flights:#3b62b8;--c-lodging:#16a37f;--c-transport:#e0a030;--c-food:#e5584b;--c-attractions:#8a63d2;--c-drinks:#2aa7c9;--c-other:#9aaaa3;
+  width:390px;height:844px;flex:none;border-radius:46px;border:9px solid #0d0d0f;box-shadow:0 18px 40px rgba(0,0,0,.25);overflow:hidden;position:relative;background:var(--bg);color:var(--tx);font-size:14px;line-height:1.25}
+.scr{height:100%;position:relative;display:flex;flex-direction:column;overflow:hidden;padding:0 16px}
+.sb{display:flex;justify-content:space-between;align-items:center;height:44px;padding:6px 8px 0;font-size:13px;font-weight:600;flex:none}.sb span:last-child{letter-spacing:2px;font-size:11px}
+.ico{stroke:currentColor;fill:none;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.tn{font-variant-numeric:tabular-nums}.mu{color:var(--mu)}.pos{color:var(--pos)}.neg{color:var(--neg)}.sm{font-size:12px}
+.big{font-weight:700;letter-spacing:-.01em}.h1{font-size:28px;font-weight:700;letter-spacing:-.02em}
+.card{background:var(--su);border-radius:20px;box-shadow:var(--sh)}
+.hdr{display:flex;align-items:center;justify-content:space-between;margin:4px 0 12px}
+.sec{display:flex;justify-content:space-between;align-items:baseline;margin:16px 2px 8px}.sec b{font-size:15px}
+.seg{display:flex;background:var(--su2);border-radius:16px;padding:3px;gap:2px}.seg span{flex:1;text-align:center;padding:8px 4px;border-radius:12px;font-size:13px;font-weight:600;color:var(--mu)}.seg span.on{background:var(--ac);color:#fff}
+.chip{display:inline-flex;align-items:center;gap:4px;padding:7px 12px;border-radius:99px;background:var(--su);font-size:12.5px;font-weight:600;color:var(--mu);white-space:nowrap}.chip.on{background:var(--ac);color:#fff}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;background:var(--ac);color:#fff;border-radius:14px;padding:10px 14px;font-weight:700;font-size:13px;min-height:44px}.btn.soft{background:var(--su2);color:var(--tx)}
+.ph{display:grid;place-items:center;flex:none;background:var(--su2);border-radius:30%}
+.stack{display:flex;height:10px;border-radius:5px;overflow:hidden;gap:2px}.stack i{display:block;height:100%}
+.legend{display:flex;flex-wrap:wrap;gap:6px 12px;font-size:11.5px;color:var(--mu)}.legend i{display:inline-block;width:9px;height:9px;border-radius:3px;margin-right:5px}
+.row{display:flex;align-items:center;gap:10px;padding:8px 0}
+.nav{position:absolute;left:0;right:0;bottom:0;display:flex;align-items:center;justify-content:space-around;padding:8px 8px 22px;background:var(--su);color:var(--mu);z-index:4;box-shadow:0 -4px 16px rgba(16,35,28,.05)}
+.nav div{display:flex;flex-direction:column;align-items:center;gap:3px;font-size:10.5px;font-weight:600;min-width:64px}.nav div.on{color:var(--ac)}
+.nav .fab{background:var(--ac);color:#fff;width:52px;height:52px;border-radius:18px;min-width:0;margin-top:-18px;justify-content:center}
+.sheet{position:absolute;left:0;right:0;bottom:0;background:var(--bg);border-radius:28px 28px 0 0;padding:10px 16px 28px;z-index:6}
+.scrim{position:absolute;inset:0;background:rgba(16,35,28,.45);z-index:5}
+.grab{width:40px;height:4px;border-radius:2px;background:#c5d6cd;margin:0 auto 14px}
+.sheetgrid{width:100%;border-collapse:collapse;font-size:12px;background:#fff;border-radius:12px;overflow:hidden}
+.sheetgrid th{background:#eef3f0;text-align:left;padding:6px 8px;font-weight:600;color:var(--mu)}.sheetgrid td{padding:6px 8px;border-top:1px solid var(--ln)}
+.sheetgrid td:nth-child(n+2){text-align:right;font-variant-numeric:tabular-nums}.sheetgrid tr.tot td{font-weight:700;background:#f4f8f6}
+</style>
+</head>
+<body>
+<div class="pghd">
+  <h1>Kwit – prehľad výletov (návrh)</h1>
+  <p>Ďalšia funkcia po kategóriách: pohľad naprieč výletmi (skupinami). Rovnaký štýl Mint Fresh, každá kategória má svoju farbu. Čísla sú ukážkové a sedia navzájom (súčet kategórií = súčet výletu, cena na deň = súčet / počet dní).</p>
+</div>
+<div class="prow" id="row"></div>
+
+<script>
+const PATH={home:'M3 11l9-8 9 8v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z',act:'M3 12h4l3-8 4 16 3-8h4',plus:'M12 5v14M5 12h14',user:'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21a8 8 0 0 1 16 0',back:'M15 18l-6-6 6-6',chev:'M9 6l6 6-6 6',share:'M12 3v12M7 8l5-5 5 5M5 14v6h14v-6',chart:'M4 20V10M10 20V4M16 20v-8M22 20H2',copy:'M9 9h11v11H9zM5 15V5h10'};
+const ic=(k,s=22)=>`<svg class="ico" width="${s}" height="${s}" viewBox="0 0 24 24" style="stroke-width:2"><path d="${PATH[k]}"/></svg>`;
+const SB='<div class="sb"><span>9:41</span><span>●●● ▮</span></div>';
+const CAT=[['flights','Letenky','✈️'],['lodging','Ubytovanie','🛏️'],['transport','Doprava','🚆'],['food','Jedlo','🍽️'],['attractions','Atrakcie','🎟️'],['drinks','Pitie','🍺'],['other','Iné','📦']];
+// € po kategóriách v poradí CAT
+const TRIPS=[
+ {n:'Chorvátsko 2026',e:'🏖️',days:9,when:'jún 2026',people:6,v:[0,920,310,380,120,90,20]},
+ {n:'Londýn',e:'🎡',days:4,when:'marec 2026',people:3,v:[260,240,54,112,48,22,6]},
+ {n:'Chata Tatry',e:'⛰️',days:5,when:'júl 2026',people:5,v:[0,210,22.8,111.7,96,0,0]},
+ {n:'Viedeň',e:'🏛️',days:2,when:'január 2026',people:4,v:[0,120,18,46,24,7,0]},
+];
+const sum=a=>a.reduce((x,y)=>x+y,0);
+const f=v=>v.toFixed(2).replace('.',',').replace(/\B(?=(\d{3})+(?!\d))/g,' ');
+const f0=v=>Math.round(v).toString().replace(/\B(?=(\d{3})+(?!\d))/g,' ');
+TRIPS.forEach(t=>{t.total=sum(t.v);t.perDay=t.total/t.days});
+const col=i=>`var(--c-${CAT[i][0]})`;
+const stack=(v,h=10)=>`<div class="stack" style="height:${h}px">${v.map((x,i)=>x?`<i style="width:${x/sum(v)*100}%;background:${col(i)}"></i>`:'').join('')}</div>`;
+const legend=(v)=>`<div class="legend">${CAT.map((c,i)=>v[i]?`<span><i style="background:${col(i)}"></i>${c[1]}</span>`:'').join('')}</div>`;
+const PH=(e,s=40)=>`<div class="ph" style="width:${s}px;height:${s}px;font-size:${s*.5}px">${e}</div>`;
+const nav=on=>`<div class="nav"><div class="${on==0?'on':''}">${ic('home')}Skupiny</div><div class="${on==1?'on':''}">${ic('chart')}Výlety</div><div class="fab">${ic('plus')}</div><div class="${on==3?'on':''}">${ic('user')}Profil</div></div>`;
+function donut(v,size=190,w=30){const r=(size-w)/2,L=2*Math.PI*r,tot=sum(v);let off=0;return `<svg width="${size}" height="${size}" viewBox="0 0 ${size} ${size}">${v.map((x,i)=>{if(!x)return'';const len=x/tot*L;const s=`<circle cx="${size/2}" cy="${size/2}" r="${r}" fill="none" stroke="${getComputedStyle?'':''}" stroke-width="${w}"/>`;const el=`<circle cx="${size/2}" cy="${size/2}" r="${r}" fill="none" style="stroke:${col(i)}" stroke-width="${w}" stroke-dasharray="${Math.max(len-3,0.5)} ${L}" stroke-dashoffset="${-off}" transform="rotate(-90 ${size/2} ${size/2})"/>`;off+=len;return el}).join('')}</svg>`}
+
+const screens=[];
+// 1 Prehľad výletov
+screens.push(['<b>Prehľad výletov.</b> Zoznam skupín ako výletov: celková suma, cena na deň a pruh s rozdelením podľa kategórií. Hore súhrn za rok.',()=>{
+ const all=TRIPS.map(t=>t.v).reduce((a,b)=>a.map((x,i)=>x+b[i]));
+ return `<div class="scr">${SB}<div class="hdr" style="margin:6px 0 12px"><div><div class="mu sm">Výlety</div><div class="h1">Tvoje výlety</div></div><div class="chip on">2026 ▾</div></div>
+ <div class="card" style="padding:16px"><div class="mu sm">Minuté za rok 2026</div><div class="big tn" style="font-size:34px;margin:2px 0 10px">${f(sum(all))} €</div>${stack(all,12)}<div style="margin-top:10px">${legend(all)}</div></div>
+ <div class="sec"><b>Výlety</b><span class="mu sm">${TRIPS.length}</span></div>
+ ${TRIPS.map(t=>`<div class="card" style="padding:14px;margin-bottom:8px"><div class="row" style="padding:0 0 10px">${PH(t.e,44)}<div style="flex:1"><b style="font-size:15px">${t.n}</b><div class="mu sm">${t.when} · ${t.days} dní · ${t.people} ľudí</div></div><div style="text-align:right"><b class="tn">${f0(t.total)} €</b><div class="mu sm tn">${f0(t.perDay)} € / deň</div></div></div>${stack(t.v,8)}</div>`).join('')}${nav(1)}</div>`}]);
+// 2 Detail výletu
+const T=TRIPS[2];
+screens.push(['<b>Detail výletu.</b> Koláč podľa kategórií, cena na deň a podiel každej kategórie. Klik na kategóriu otvorí jej výdavky.',()=>`<div class="scr">${SB}<div class="hdr"><div style="display:flex;align-items:center;gap:8px">${ic('back',24)}${PH(T.e,40)}<div><div class="big" style="font-size:20px">${T.n}</div><div class="mu sm">${T.when} · ${T.days} dní</div></div></div>${ic('share')}</div>
+ <div class="seg"><span>Zostatky</span><span>Transakcie</span><span class="on">Prehľad</span></div>
+ <div class="card" style="margin-top:10px;padding:16px;display:flex;flex-direction:column;align-items:center;position:relative"><div style="position:relative">${donut(T.v)}<div style="position:absolute;inset:0;display:grid;place-items:center;text-align:center"><div><div class="mu sm">Spolu</div><div class="big tn" style="font-size:24px">${f(T.total)} €</div><div class="mu sm tn">${f(T.perDay)} € / deň</div></div></div></div></div>
+ <div class="sec"><b>Podľa kategórií</b><span class="mu sm">${T.days} dní</span></div>
+ <div class="card" style="padding:4px 14px">${CAT.map((c,i)=>`<div class="row" style="opacity:${T.v[i]?1:.4};border-bottom:${i<6?'1px solid var(--ln)':0}"><i style="width:10px;height:10px;border-radius:3px;background:${col(i)}"></i><span style="width:22px;text-align:center">${c[2]}</span><span style="flex:1">${c[1]}</span><b class="tn">${f(T.v[i])} €</b><span class="mu sm tn" style="width:40px;text-align:right">${Math.round(T.v[i]/T.total*100)} %</span></div>`).join('')}</div>
+ <div class="btn soft" style="margin-top:12px">${ic('copy',18)} Kopírovať tabuľku pre Excel</div></div>`]);
+// 3 Porovnanie výletov
+screens.push(['<b>Porovnanie výletov.</b> Vodorovné stĺpce na rovnakej mierke: vidno, ktorý výlet bol drahší a z čoho. Prepínač zobrazí sumu celkom alebo na deň.',()=>{
+ const mx=Math.max(...TRIPS.map(t=>t.total));
+ return `<div class="scr">${SB}<div class="hdr" style="margin:6px 0 12px"><div class="h1">Porovnanie</div><div class="chip on">2026 ▾</div></div>
+ <div class="seg"><span class="on">Celkom</span><span>Na deň</span><span>Na osobu</span></div>
+ <div class="card" style="margin-top:12px;padding:16px">${[...TRIPS].sort((a,b)=>b.total-a.total).map(t=>`<div style="margin-bottom:16px"><div class="row" style="padding:0 0 6px"><span style="font-size:18px">${t.e}</span><b style="flex:1">${t.n}</b><b class="tn">${f0(t.total)} €</b></div><div style="width:${t.total/mx*100}%">${stack(t.v,14)}</div></div>`).join('')}<div style="margin-top:4px">${legend([1,1,1,1,1,1,1])}</div></div>
+ <div class="sec"><b>Najviac za kategóriu</b></div><div class="card" style="padding:4px 14px">${[3,1,0].map((i,k)=>{const best=[...TRIPS].sort((a,b)=>b.v[i]-a.v[i])[0];return `<div class="row" style="border-bottom:${k<2?'1px solid var(--ln)':0}"><span style="font-size:18px;width:26px;text-align:center">${CAT[i][2]}</span><div style="flex:1"><b>${CAT[i][1]}</b><div class="mu sm">${best.n}</div></div><b class="tn">${f0(best.v[i])} €</b></div>`}).join('')}</div>${nav(1)}</div>`}]);
+// 4 Kategórie naprieč výletmi
+screens.push(['<b>Jedna kategória naprieč výletmi.</b> Napríklad: koľko ťa stáva jedlo na deň v jednotlivých výletoch, aby si vedel plánovať budúci rozpočet.',()=>{
+ const i=3,per=TRIPS.map(t=>({t,v:t.v[i]/t.days})),mx=Math.max(...per.map(p=>p.v));
+ return `<div class="scr">${SB}<div class="hdr">${ic('back',24)}<div class="big" style="font-size:18px">Kategórie</div><span style="width:24px"></span></div>
+ <div style="display:flex;gap:6px;overflow:hidden;margin-bottom:12px">${CAT.map((c,k)=>`<span class="chip ${k==i?'on':''}">${c[2]} ${c[1]}</span>`).join('')}</div>
+ <div class="card" style="padding:16px"><div class="mu sm">Jedlo · priemer na deň</div><div class="big tn" style="font-size:34px;margin:2px 0 4px">${f(sum(per.map(p=>p.v))/per.length)} €</div><div class="mu sm">cez ${TRIPS.length} výlety</div>
+ <div style="display:flex;align-items:flex-end;gap:14px;height:150px;margin-top:16px;padding:0 4px">${per.map(p=>`<div style="flex:1;text-align:center"><div class="tn sm" style="margin-bottom:4px"><b>${f0(p.v)} €</b></div><div style="height:${p.v/mx*100}px;background:var(--c-food);border-radius:10px 10px 4px 4px"></div><div class="mu" style="font-size:11px;margin-top:6px">${p.t.e}<br>${p.t.n.split(' ')[0]}</div></div>`).join('')}</div></div>
+ <div class="sec"><b>Výdavky v kategórii</b><span class="mu sm">všetky výlety</span></div>
+ <div class="card" style="padding:4px 14px">${TRIPS.map((t,k)=>`<div class="row" style="border-bottom:${k<3?'1px solid var(--ln)':0}">${PH(t.e,34)}<div style="flex:1"><b>${t.n}</b><div class="mu sm">${t.days} dní</div></div><div style="text-align:right"><b class="tn">${f0(t.v[i])} €</b><div class="mu sm tn">${f0(t.v[i]/t.days)} € / deň</div></div></div>`).join('')}</div>${nav(1)}</div>`}]);
+// 5 Tabuľka pre Excel
+screens.push(['<b>Kopírovanie do Excelu.</b> Tabuľka s konkrétnymi číslami, vzorcami a súčtom. Presné stĺpce upravíme podľa tvojho screenshotu.',()=>`<div class="scr">${SB}<div class="hdr">${ic('back',24)}<div style="display:flex;align-items:center;gap:8px">${PH(T.e,34)}<div class="big" style="font-size:18px">${T.n}</div></div><span style="width:24px"></span></div>
+ <div class="seg"><span>Zostatky</span><span>Transakcie</span><span class="on">Prehľad</span></div><div class="card" style="margin-top:10px;height:260px"></div>
+ <div class="scrim"></div><div class="sheet"><div class="grab"></div><div class="big" style="font-size:20px">Tabuľka pre Excel</div><div class="mu sm" style="margin:2px 0 12px">Po vložení sa rozloží do stĺpcov. Sumy sú vzorce.</div>
+ <table class="sheetgrid"><tr><th>Kategória</th><th>Suma</th><th>Na deň</th><th>Poznámka</th></tr>${CAT.map((c,i)=>{const items=({1:['210,00'],2:['22,80'],3:['48,50','63,20'],4:['96,00']})[i]||['0'];return `<tr><td>${c[1]}</td><td>=${items.join('+')}</td><td>=B${i+2}/${T.days}</td><td></td></tr>`}).join('')}<tr class="tot"><td>Spolu</td><td>=SUM(B2:B8)</td><td>=B9/${T.days}</td><td></td></tr></table>
+ <div class="row" style="padding:12px 0 0;gap:8px"><span class="mu sm" style="flex:1">Dní výletu</span><span class="chip">− ${T.days} +</span></div>
+ <div class="btn" style="margin-top:8px;width:100%">${ic('copy',18)} Kopírovať tabuľku</div><div class="btn soft" style="margin-top:8px;width:100%">Stiahnuť CSV</div></div></div>`]);
+
+document.getElementById('row').innerHTML=screens.map(([cap,fn],i)=>`<figure><div class="phone">${fn()}</div><figcaption>${String(i+1).padStart(2,'0')} · ${cap}</figcaption></figure>`).join('');
+</script>
+</body>
+</html>

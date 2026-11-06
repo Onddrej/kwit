@@ -34,10 +34,23 @@ export interface Payer {
   amount: Cents;
 }
 
+export const CATEGORIES = [
+  { id: "flights", label: "Letenky", icon: "✈️" },
+  { id: "lodging", label: "Ubytovanie", icon: "🛏️" },
+  { id: "transport", label: "Doprava", icon: "🚆" },
+  { id: "food", label: "Jedlo", icon: "🍽️" },
+  { id: "attractions", label: "Atrakcie", icon: "🎟️" },
+  { id: "drinks", label: "Pitie", icon: "🍺" },
+  { id: "other", label: "Iné", icon: "📦" },
+] as const;
+export type CategoryId = (typeof CATEGORIES)[number]["id"];
+
 export interface Transaction {
   id: string;
   groupId: string;
   type: "expense" | "transfer";
+  /** Kategória výdavku; chýba pri prevodoch a pri starších záznamoch (berie sa ako "other"). */
+  category?: CategoryId;
   title: string;
   note?: string;
   /** Dátum vo formáte YYYY-MM-DD. */

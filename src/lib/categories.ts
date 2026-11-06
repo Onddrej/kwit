@@ -1,0 +1,51 @@
+import { CATEGORIES, type CategoryId, type Cents, type Transaction } from "./types";
+
+export const categoryOf = (tx: Transaction): CategoryId => tx.category ?? "other";
+
+export interface CategoryTotal {
+  id: CategoryId;
+  label: string;
+  icon: string;
+  total: Cents;
+  count: number;
+}
+
+/** Súčet výdavkov po kategóriách (prevody sa nepočítajú), vždy všetkých 7 v pevnom poradí. */
+export function totalsByCategory(txs: Transaction[]): CategoryTotal[] {
+  const rows: CategoryTotal[] = CATEGORIES.map((c) => ({ ...c, total: 0, count: 0 }));
+  for (const tx of txs) {
+    if (tx.type !== "expense") continue;
+    const row = rows.find((r) => r.id === categoryOf(tx))!;
+    row.total += tx.amount;
+    row.count += 1;
+  }
+  return rows;
+}
+
+/** Počet dní výletu podľa dátumov výdavkov (od prvého po posledný vrátane). */
+export function tripDays(txs: Transaction[]): number {
+  const dates = txs.filter((t) => t.type === "expense").map((t) => t.date).sort();
+  if (!dates.length) return 1;
+  const ms = (d: string) => Date.UTC(+d.slice(0, 4), +d.slice(5, 7) - 1, +d.slice(8, 10));
+  return Math.round((ms(dates[dates.length - 1]) - ms(dates[0])) / 86400000) + 1;
+}
+
+const num = (c: Cents) => `${Math.floor(c / 100)},${String(c % 100).padStart(2, "0")}`;
+
+/**
+ * Tabuľka pre Excel / Google Sheets (oddelená tabulátormi). Každá suma kategórie je vzorec
+ * so všetkými jednotlivými výdavkami (=48,50+96,00), cena na deň je vzorec a súčet je SUM.
+ * Desatinná čiarka platí pre slovenské nastavenie Excelu.
+ */
+export function summaryTable(txs: Transaction[], days: number): string {
+  const rows = totalsByCategory(txs);
+  const lines = ["Kategória\tSuma\tCena na deň\tPoznámka"];
+  rows.forEach((r, i) => {
+    const n = i + 2;
+    const parts = txs.filter((t) => t.type === "expense" && categoryOf(t) === r.id).map((t) => num(t.amount));
+    lines.push(`${r.label}\t=${parts.length ? parts.join("+") : "0"}\t=B${n}/${days}\t`);
+  });
+  const last = rows.length + 1;
+  lines.push(`Spolu\t=SUM(B2:B${last})\t=B${last + 1}/${days}\t`);
+  return lines.join("\n");
+}
