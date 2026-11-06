@@ -2,7 +2,7 @@
 
 import { useSyncExternalStore } from "react";
 import { supabase } from "./supabase";
-import type { Group, HistoryEvent, Member, Transaction } from "./types";
+import type { CategoryId, Cents, Group, HistoryEvent, Member, Transaction } from "./types";
 
 /**
  * Dáta skupín: zdroj pravdy je Supabase, v prehliadači je lokálna kópia (rýchle načítanie, čítanie offline).
@@ -434,23 +434,60 @@ export function resetAll() {
   setStatus({ pending: 0 });
 }
 
-/** Lokálna ukážková skupina (bez servera), aby sa dala appka hneď vyskúšať. */
+/** Lokálne ukážkové skupiny (bez servera), aby sa dala appka hneď vyskúšať. Vráti id skupiny Maroko. */
+type DemoTx = [type: "expense" | "transfer", category: CategoryId | undefined, title: string, date: string, amount: Cents, payer: string, note?: string, extra?: Partial<Transaction> & { to?: string }];
+
 export function seedDemo(): string {
-  const members: Member[] = ["Ondrej", "Peter", "Jana", "Marta", "Tomáš"].map((name) => ({ id: id(), name }));
-  const gid = id();
-  const group: Group = { id: gid, name: "Chata Tatry (ukážka)", currency: "EUR", members, meId: members[0].id, createdAt: now() };
-  const [o, p, j, m, t] = members.map((x) => x.id);
-  const all = (v = 1) => members.map((x) => ({ memberId: x.id, value: v }));
-  const base = { groupId: gid, type: "expense" as const, splitMode: "equal" as const };
-  const mk = (x: NewTx): Transaction => ({ ...x, id: id(), createdBy: o, updatedBy: o, createdAt: now(), updatedAt: now() });
-  const txs: Transaction[] = [
-    mk({ ...base, category: "transport", title: "Drevo na kúrenie", note: "Platené hotovosťou chatárovi", date: "2026-07-09", amount: 2280, payers: [{ memberId: t, amount: 2280 }], shares: all() }),
-    mk({ ...base, category: "food", title: "Nákup v Tescu", note: "Jedlo na dva dni, bez alkoholu", date: "2026-07-10", amount: 6320, payers: [{ memberId: p, amount: 6320 }], shares: all() }),
-    mk({ ...base, category: "attractions", title: "Lístky na lanovku", note: "Skupinová zľava, 4 dospelí + 1 študent", date: "2026-07-12", amount: 9600, payers: [{ memberId: m, amount: 9600 }], shares: all() }),
-    mk({ ...base, category: "food", title: "Večera v koliba", note: "Halušky pre všetkých, Peter mal navyše pivo", date: "2026-07-12", amount: 4850, payers: [{ memberId: o, amount: 4850 }], shares: all() }),
-    mk({ ...base, category: "lodging", title: "Ubytovanie", date: "2026-07-08", amount: 21000, payers: [{ memberId: o, amount: 21000 }], shares: all() }),
-    mk({ groupId: gid, type: "transfer", title: "Jana → Marta", note: "Vrátené za raňajky", date: "2026-07-11", amount: 2000, payers: [{ memberId: j, amount: 2000 }], splitMode: "exact", shares: [{ memberId: m, value: 2000 }] }),
-  ];
-  setData((d) => ({ ...d, groups: [...d.groups, group], transactions: [...d.transactions, ...txs] }));
-  return gid;
+  const groups: Group[] = [];
+  const txs: Transaction[] = [];
+  const add = (name: string, names: string[], list: DemoTx[], extra: Partial<Group> = {}) => {
+    const members: Member[] = names.map((n) => ({ id: id(), name: n }));
+    const g: Group = { id: id(), name, currency: "EUR", members, meId: members[0].id, createdAt: now(), ...extra };
+    groups.push(g);
+    const mid = (n: string) => members.find((m) => m.name === n)!.id;
+    for (const [type, category, title, date, amount, payer, note, extraTx] of list) {
+      const { to, ...rest } = extraTx ?? {};
+      const transfer = type === "transfer";
+      txs.push({
+        id: id(), groupId: g.id, type, category, title, note, date, amount,
+        payers: [{ memberId: mid(payer), amount }],
+        splitMode: transfer ? "exact" : "equal",
+        shares: transfer ? [{ memberId: mid(to ?? payer), value: amount }] : members.map((m) => ({ memberId: m.id, value: 1 })),
+        createdBy: members[0].id, updatedBy: members[0].id, createdAt: now(), updatedAt: now(),
+        ...rest,
+      });
+    }
+    return g.id;
+  };
+  const maroko = add("Maroko 2026 (ukážka)", ["Ondrej", "Peter", "Jana"], [
+    ["expense", "flights", "Letenky Viedeň – Marrákeš", "2026-09-12", 48600, "Ondrej", "Spiatočné, 3 osoby"],
+    ["expense", "lodging", "Riad v medine", "2026-09-12", 33000, "Ondrej", "4 noci"],
+    ["expense", "lodging", "Hostel Essaouira", "2026-09-16", 18900, "Jana"],
+    ["expense", "transport", "Taxi z letiska", "2026-09-12", 3200, "Jana"],
+    ["expense", "transport", "Autobus do Essaouiry", "2026-09-16", 4500, "Peter"],
+    ["expense", "food", "Tajine a čaj", "2026-09-13", 4562, "Peter", "Zadané v dirhamoch", { originalAmount: 50000, originalCurrency: "MAD", exchangeRate: 0.091241 }],
+    ["expense", "food", "Večera v medine", "2026-09-14", 4850, "Ondrej"],
+    ["expense", "food", "Raňajky na terase", "2026-09-15", 2740, "Jana"],
+    ["expense", "attractions", "Záhrady Majorelle", "2026-09-13", 3600, "Ondrej"],
+    ["expense", "attractions", "Výlet do Atlasu", "2026-09-14", 9000, "Peter", "Sprievodca a odvoz"],
+    ["expense", "drinks", "Mätový čaj a džúsy", "2026-09-15", 1380, "Jana"],
+    ["transfer", undefined, "Peter → Ondrej", "2026-09-17", 5000, "Peter", "Čiastočné vyrovnanie", { to: "Ondrej" }],
+  ]);
+  add("Byt Brno (ukážka)", ["Ondrej", "Jana", "Marta"], [
+    ["expense", "other", "Nájom", "2026-10-01", 54000, "Ondrej"],
+    ["expense", "other", "Elektrina", "2026-10-05", 5360, "Jana"],
+    ["expense", "other", "Internet", "2026-10-08", 2400, "Marta"],
+    ["expense", "food", "Spoločný nákup", "2026-10-10", 4180, "Jana"],
+    ["expense", "other", "Čistiace prostriedky", "2026-10-14", 1840, "Marta"],
+  ]);
+  add("Chata Tatry (ukážka)", ["Ondrej", "Peter", "Jana", "Marta", "Tomáš"], [
+    ["expense", "lodging", "Ubytovanie", "2026-07-08", 21000, "Ondrej"],
+    ["expense", "transport", "Drevo na kúrenie", "2026-07-09", 2280, "Tomáš", "Platené hotovosťou chatárovi"],
+    ["expense", "food", "Nákup v Tescu", "2026-07-10", 6320, "Peter", "Jedlo na dva dni, bez alkoholu"],
+    ["expense", "attractions", "Lístky na lanovku", "2026-07-12", 9600, "Marta", "Skupinová zľava, 4 dospelí + 1 študent"],
+    ["expense", "food", "Večera v koliba", "2026-07-12", 4850, "Ondrej", "Halušky pre všetkých, Peter mal navyše pivo"],
+    ["transfer", undefined, "Jana → Marta", "2026-07-11", 2000, "Jana", "Vrátené za raňajky", { to: "Marta" }],
+  ], { archived: true });
+  setData((d) => ({ ...d, groups: [...d.groups, ...groups], transactions: [...d.transactions, ...txs] }));
+  return maroko;
 }

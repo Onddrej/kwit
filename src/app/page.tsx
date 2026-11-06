@@ -1,7 +1,6 @@
 "use client";
 
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { Avatar, BottomNav, GroupPhoto, Loading } from "@/components/ui";
 import { computeBalances } from "@/lib/balances";
 import { fmt, fmtSigned, plural } from "@/lib/format";
@@ -9,7 +8,6 @@ import { seedDemo, useData } from "@/lib/store";
 
 export default function Home() {
   const data = useData();
-  const router = useRouter();
   if (!data) return <Loading />;
 
   const rows = [...data.groups].sort((a, b) => Number(!!a.archived) - Number(!!b.archived)).map((g) => {
@@ -39,7 +37,7 @@ export default function Home() {
           <div className="stack">
             <Link href="/groups/new" className="btn block">+ Nová skupina</Link>
             <Link href="/profile" className="btn soft block">Prihlásiť sa ako správca</Link>
-            <button className="btn ghost block" onClick={() => router.push(`/groups/${seedDemo()}`)}>Vyskúšať s ukážkovými dátami</button>
+            <button className="btn ghost block" onClick={() => { seedDemo(); }}>Vyskúšať s ukážkovými dátami</button>
           </div>
         </div>
       ) : (
