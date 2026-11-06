@@ -1,6 +1,17 @@
 import { plural } from "./format";
 import { CATEGORIES, type CategoryId, type Cents, type Transaction } from "./types";
 
+/** Farby kategórií v grafoch (rovnaké ako v návrhu design-vylety.html). */
+export const CATEGORY_COLORS: Record<CategoryId, string> = {
+  flights: "#3b62b8",
+  lodging: "#16a37f",
+  transport: "#e0a030",
+  food: "#e5584b",
+  attractions: "#8a63d2",
+  drinks: "#2aa7c9",
+  other: "#9aaaa3",
+};
+
 export const categoryOf = (tx: Transaction): CategoryId => tx.category ?? "other";
 
 export interface CategoryTotal {

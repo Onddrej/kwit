@@ -164,3 +164,9 @@ a.rowi:active, button.rowi:active { background: #f7fbf9; }
 .stepper { display: flex; align-items: center; background: var(--su2); border-radius: 12px; }
 .stepper button { width: 36px; height: 36px; font-size: 18px; font-weight: 700; color: var(--ac); }
 .stepper input { width: 36px; text-align: center; border: 0; background: transparent; font-weight: 700; }
+
+/* výlety */
+.stackbar { display: flex; border-radius: 5px; overflow: hidden; gap: 2px; background: var(--su2); }
+.stackbar i { display: block; height: 100%; }
+.legend2 { display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: 11.5px; color: var(--mu); }
+.legend2 i { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 5px; }

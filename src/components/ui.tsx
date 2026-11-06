@@ -46,7 +46,7 @@ export function Header({ title, back, right, left }: { title?: ReactNode; back?:
   );
 }
 
-export function BottomNav({ active, plusHref }: { active: "groups" | "activity" | "profile"; plusHref: string }) {
+export function BottomNav({ active, plusHref }: { active: "groups" | "activity" | "trips" | "profile"; plusHref: string }) {
   const item = (key: typeof active, href: string, icon: IconName, label: string) => (
     <Link href={href} className={active === key ? "on" : ""}>
       <Icon name={icon} />
@@ -60,6 +60,7 @@ export function BottomNav({ active, plusHref }: { active: "groups" | "activity" 
       <Link href={plusHref} className="fab" aria-label="Pridať">
         <Icon name="plus" />
       </Link>
+      {item("trips", "/trips", "trip", "Výlety")}
       {item("profile", "/profile", "user", "Profil")}
     </nav>
   );
