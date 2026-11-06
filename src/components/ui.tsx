@@ -8,6 +8,7 @@ import { LogoMark } from "./Logo";
 import { useUser } from "@/lib/auth";
 import { CATEGORY_COLORS } from "@/lib/categories";
 import { groupBanner, groupTile, tint } from "@/lib/colors";
+import { useData } from "@/lib/store";
 import { fmt, fmtDate } from "@/lib/format";
 import { CATEGORIES, type Group, type Member, type Transaction } from "@/lib/types";
 
@@ -75,6 +76,9 @@ export function Header({ title, back, right, left }: { title?: ReactNode; back?:
 
 export function BottomNav({ active, plusHref }: { active: "groups" | "activity" | "trips" | "profile"; plusHref: string }) {
   const { user } = useUser();
+  const data = useData();
+  const meGroup = data?.groups.find((g) => g.meId);
+  const meName = meGroup?.members.find((m) => m.id === meGroup.meId)?.name ?? user?.email?.split("@")[0] ?? "";
   const item = (key: typeof active, href: string, icon: IconName, label: string) => (
     <Link href={href} data-k={key} className={active === key ? "on" : ""}>
       <Icon name={icon} />
@@ -98,8 +102,8 @@ export function BottomNav({ active, plusHref }: { active: "groups" | "activity" 
       {item("profile", "/profile", "user", "Profil")}
       {user?.email && (
         <div className="nav-user">
-          <Avatar name={user.email} accent />
-          <div><b>Správca</b><span>{user.email}</span></div>
+          <div className="av warm">{meName.trim().charAt(0).toUpperCase() || "?"}</div>
+          <div><b>{meName}</b><span>{user.email}</span></div>
         </div>
       )}
     </nav>
