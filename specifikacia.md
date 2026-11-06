@@ -22,6 +22,7 @@ Webová aplikácia na zdieľanie skupinových výdavkov, inšpirovaná Settle Up
 ## Účty a prístup
 
 * Prihlásiť sa musí len správca, teda ten, kto zakladá a spravuje skupiny (odkazom zaslaným na e-mail, bez hesla)
+* Prihlásenie je zatiaľ len odkazom zaslaným na e-mail (magic link), bez hesla a bez prihlásenia cez Google alebo iné služby. Dôvod: prihlasovať sa budú hlavne správcovia, ktorým stačí prihlásenie raz, a väčšina ľudí bude skupinu len pozerať a nechce si zakladať účet. Ak sa objavia ďalšie dôvody (časté prihlasovanie z viacerých zariadení, doručovanie e-mailov), možno prejsť na klasické prihlásenie, napríklad cez Google, alebo pridať heslo
 * Ostatní sa do skupiny dostanú cez zdieľaný odkaz, bez účtu a bez registrácie
 * Kto má odkaz, môže skupinu pozerať aj pridávať a upravovať transakcie; existuje len jeden odkaz (bez samostatného odkazu len na čítanie)
 * Skupinu možno pozerať bez zadania mena; meno sa pýta až pri prvej úprave: používateľ vyberie zo zoznamu členov skupiny, ktorý je on (alebo sa pridá ako nový člen), voľba sa zapamätá v prehliadači a dá sa zmeniť
