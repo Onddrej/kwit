@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import type { ReactNode } from "react";
 import { Icon, type IconName } from "./icons";
+import { useUser } from "@/lib/auth";
 import { fmt, fmtDate } from "@/lib/format";
 import { CATEGORIES, type Group, type Member, type Transaction } from "@/lib/types";
 
@@ -47,21 +48,30 @@ export function Header({ title, back, right, left }: { title?: ReactNode; back?:
 }
 
 export function BottomNav({ active, plusHref }: { active: "groups" | "activity" | "trips" | "profile"; plusHref: string }) {
+  const { user } = useUser();
   const item = (key: typeof active, href: string, icon: IconName, label: string) => (
-    <Link href={href} className={active === key ? "on" : ""}>
+    <Link href={href} data-k={key} className={active === key ? "on" : ""}>
       <Icon name={icon} />
       {label}
     </Link>
   );
   return (
     <nav className="nav" aria-label="Hlavná navigácia">
+      <div className="nav-label l1">Menu</div>
       {item("groups", "/", "home", "Skupiny")}
       {item("activity", "/activity", "act", "Aktivita")}
       <Link href={plusHref} className="fab" aria-label="Pridať">
         <Icon name="plus" />
       </Link>
       {item("trips", "/trips", "trip", "Výlety")}
+      <div className="nav-label l2">Osobné</div>
       {item("profile", "/profile", "user", "Profil")}
+      {user?.email && (
+        <div className="nav-user">
+          <Avatar name={user.email} accent />
+          <div><b>Správca</b><span>{user.email}</span></div>
+        </div>
+      )}
     </nav>
   );
 }

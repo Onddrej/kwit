@@ -1,9 +1,10 @@
 import type { Metadata, Viewport } from "next";
-import { Inter } from "next/font/google";
+import { DM_Sans, Plus_Jakarta_Sans } from "next/font/google";
 import "./globals.css";
 import { SyncProvider } from "@/components/SyncProvider";
 
-const inter = Inter({ subsets: ["latin", "latin-ext"], variable: "--font-inter" });
+const dm = DM_Sans({ subsets: ["latin", "latin-ext"], variable: "--font-dm" });
+const head = Plus_Jakarta_Sans({ subsets: ["latin", "latin-ext"], variable: "--font-head", weight: ["600", "700", "800"] });
 
 export const metadata: Metadata = {
   title: "Kwit",
@@ -13,7 +14,7 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#f4f8f6",
+  themeColor: "#f4f6f1",
   width: "device-width",
   initialScale: 1,
   viewportFit: "cover",
@@ -21,7 +22,7 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <html lang="sk" className={inter.variable}>
+    <html lang="sk" className={`${dm.variable} ${head.variable}`}>
       <body>
         <SyncProvider />
         {children}

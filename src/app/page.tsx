@@ -24,7 +24,7 @@ export default function Home() {
     <main className="screen">
       <div className="hdr" style={{ margin: "10px 0 14px" }}>
         <div>
-          <div className="mu small">{me ? `Ahoj, ${me.name}` : "Ahoj"}</div>
+          <div className="eyebrow">{me ? `Ahoj, ${me.name}` : "Ahoj"}</div>
           <h1 className="h1" style={{ marginTop: 2 }}>Tvoje skupiny</h1>
         </div>
         {me && <Link href="/profile" aria-label="Profil"><Avatar name={me.name} accent /></Link>}
@@ -42,8 +42,8 @@ export default function Home() {
         </div>
       ) : (
         <>
-          <div className="card" style={{ padding: "18px 18px 16px" }}>
-            <div className="mu small">Celkový zostatok</div>
+          <div className="card hero" style={{ padding: "20px 20px 18px" }}>
+            <div className="mu small">Tvoj celkový zostatok</div>
             <div className={`big tn ${total > 0 ? "pos" : total < 0 ? "neg" : ""}`} style={{ fontSize: 38, margin: "4px 0 12px" }}>
               {fmtSigned(total)} €
             </div>
@@ -62,9 +62,12 @@ export default function Home() {
                   <b className="ellip" style={{ display: "block" }}>{g.name}{g.archived && <span className="tag">archív</span>}</b>
                   <div className="mu small">{plural(g.members.length, "člen", "členovia", "členov")} · {plural(count, "transakcia", "transakcie", "transakcií")}</div>
                 </div>
-                <div className={`amt ${mine && mine > 0 ? "pos" : mine && mine < 0 ? "neg" : "mu"}`}>
-                  {mine === null ? "" : mine === 0 ? "vyrovnané" : `${fmtSigned(mine)} €`}
-                </div>
+                {mine !== null && (
+                  <div className="amtcol">
+                    <small>{mine > 0 ? "v pluse" : mine < 0 ? "dlžíš" : "stav"}</small>
+                    <div className={`amt ${mine > 0 ? "pos" : mine < 0 ? "neg" : "mu"}`}>{mine === 0 ? "Vyrovnané" : `${fmtSigned(mine)} €`}</div>
+                  </div>
+                )}
               </Link>
             ))}
           </div>
