@@ -6,7 +6,7 @@ import { fmt } from "@/lib/format";
 import type { Transaction } from "@/lib/types";
 
 /** Súčty po kategóriách a kopírovanie tabuľky do Excelu / Google Sheets. */
-export function CategorySummary({ txs, currency, name }: { txs: Transaction[]; currency: string; name: string }) {
+export function CategorySummary({ txs, currency, name, tools = true }: { txs: Transaction[]; currency: string; name: string; tools?: boolean }) {
   const auto = tripDays(txs);
   const [days, setDays] = useState<number | null>(null);
   const [copied, setCopied] = useState<"ok" | "fail" | null>(null);
@@ -57,6 +57,8 @@ export function CategorySummary({ txs, currency, name }: { txs: Transaction[]; c
             </div>
           </div>
         ))}
+        {tools && (
+          <>
         <div className="fx-between">
           <label className="mu small" htmlFor="trip-days">Dní výletu</label>
           <div className="stepper">
@@ -69,6 +71,8 @@ export function CategorySummary({ txs, currency, name }: { txs: Transaction[]; c
         <button className="btn soft block" style={{ marginTop: 12 }} onClick={copy} disabled={!total}>
           {copied === "ok" ? "✓ Skopírované, vlož do Excelu" : copied === "fail" ? "Kopírovanie sa nepodarilo" : "Kopírovať tabuľku pre Excel"}
         </button>
+          </>
+        )}
       </div>
     </>
   );

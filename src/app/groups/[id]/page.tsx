@@ -111,14 +111,35 @@ export default function GroupPage() {
             <div className="card" style={{ padding: 14 }}><span className="mu">Nikto nikomu nič nedlží.</span></div>
           )}
 
-          <CategorySummary txs={txs} currency={group.currency} name={group.name} />
+          <CategorySummary txs={txs} currency={group.currency} name={group.name} tools={false} />
 
-          <div className="sec"><b>Posledné transakcie</b>{txs.length > 3 && <button className="mu small" onClick={() => setTab("transactions")}>Všetky</button>}</div>
+          <div className="sec"><b>Posledné transakcie</b>{txs.length > 5 && <button className="mu small" onClick={() => setTab("transactions")}>Všetky ({txs.length})</button>}</div>
           {txs.length ? (
-            <div className="card list">{txs.slice(0, 3).map((t) => <TxRow key={t.id} tx={t} members={group.members} href={`/groups/${group.id}/tx/${t.id}`} />)}</div>
+            <>
+              <div className="card list">{txs.slice(0, 5).map((t) => <TxRow key={t.id} tx={t} members={group.members} href={`/groups/${group.id}/tx/${t.id}`} />)}</div>
+              {txs.length > 5 && <button className="btn soft block" style={{ marginTop: 10 }} onClick={() => setTab("transactions")}>Zobraziť všetky transakcie</button>}
+            </>
           ) : (
             <div className="card empty"><p className="mu">Zatiaľ žiadne výdavky. Pridaj prvý tlačidlom plus.</p></div>
           )}
+
+          <div className="sec"><b>Členovia</b>{group.members.length > 3 && <button className="mu small" onClick={() => setTab("members")}>Všetci ({group.members.length})</button>}</div>
+          <div className="card list">
+            {[...group.members]
+              .sort((x, y) => Math.abs(balances.get(y.id) ?? 0) - Math.abs(balances.get(x.id) ?? 0))
+              .slice(0, 3)
+              .map((m) => {
+                const b = balances.get(m.id) ?? 0;
+                return (
+                  <button key={m.id} className="rowi" onClick={() => setTab("members")}>
+                    <Avatar name={m.name} accent={group.meId === m.id} />
+                    <div className="grow"><b>{m.name}</b>{group.meId === m.id && <span className="tag">ty</span>}</div>
+                    <span className={`amt ${b > 0 ? "pos" : b < 0 ? "neg" : "mu"}`}>{fmtSigned(b)} €</span>
+                  </button>
+                );
+              })}
+          </div>
+          {group.members.length > 3 && <button className="btn soft block" style={{ marginTop: 10 }} onClick={() => setTab("members")}>Zobraziť všetkých členov</button>}
         </>
       )}
 
