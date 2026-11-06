@@ -2,6 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { InstallCard } from "@/components/InstallCard";
 import { BottomNav, Header, Loading } from "@/components/ui";
 import { sendLoginLink, signOut, useUser } from "@/lib/auth";
 import { resetAll, useData } from "@/lib/store";
@@ -57,6 +58,8 @@ export default function Profile() {
           )}
         </div>
       )}
+
+      <InstallCard />
 
       <div className="mu small" style={{ margin: "14px 4px 0" }}>
         Skupín v tomto zariadení: {data.groups.length}, transakcií: {data.transactions.length}.

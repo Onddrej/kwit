@@ -1,12 +1,14 @@
 "use client";
 
 import { useEffect } from "react";
+import { initInstall } from "@/lib/install";
 import { startSync, useSyncStatus } from "@/lib/store";
 
 /** Spúšťa synchronizáciu so serverom a ukazuje, keď sú zmeny len lokálne. */
 export function SyncProvider() {
   const { pending, offline } = useSyncStatus();
   useEffect(() => startSync(), []);
+  useEffect(() => initInstall(), []);
   useEffect(() => {
     // service worker len v ostrej verzii, aby nezasahoval do vývoja
     if (process.env.NODE_ENV === "production" && "serviceWorker" in navigator) {
