@@ -61,6 +61,9 @@ const useCoarse = () => useSyncExternalStore(coarseSub, () => window.matchMedia(
 
 const KEYMAP: Record<string, string> = { ".": ",", "*": "×", x: "×", X: "×", "/": "÷", "-": "−" };
 /** Prevedie písaný alebo vložený text na výraz kalkulačky (rovnaké pravidlá ako číselník). */
+/** Veľkosť písma sumy: dlhší výraz sa zmenší, aby sa zmestil na šírku obrazovky. */
+const amountFontSize = (len: number) => (len <= 8 ? 42 : len <= 12 ? 34 : len <= 18 ? 27 : len <= 28 ? 21 : 17);
+
 const normalizeExpr = (text: string) => [...text].reduce((e, ch) => (/^[0-9,+−×÷]$/.test(KEYMAP[ch] ?? ch) ? applyKey(e, KEYMAP[ch] ?? ch) : e), "");
 
 /** Jedna obrazovka na pridanie aj úpravu výdavku alebo prevodu (podľa návrhu Mint Fresh). */
@@ -85,6 +88,11 @@ export function TxForm({ group, tx, events = [], initialType = "expense" }: { gr
   const foreign = cur !== group.currency;
   const coarse = useCoarse();
   const amountRef = useRef<HTMLInputElement>(null);
+  // pri dlhom výraze ostáva viditeľný jeho koniec (naposledy zadané)
+  useEffect(() => {
+    const el = amountRef.current;
+    if (el) el.scrollLeft = el.scrollWidth;
+  }, [expr]);
 
   useEffect(() => rememberGroup(group.id), [group.id]);
   useEffect(() => {
@@ -283,7 +291,7 @@ export function TxForm({ group, tx, events = [], initialType = "expense" }: { gr
               <input
                 ref={amountRef}
                 className={`amtin ${exprInvalid ? "bad" : ""}`}
-                style={{ width: `${Math.max(expr.length, 1) + 0.4}ch` }}
+                style={{ width: `${Math.max(expr.length, 1) + 0.4}ch`, fontSize: amountFontSize(expr.length) }}
                 value={expr}
                 inputMode={coarse ? "none" : "decimal"}
                 autoComplete="off"

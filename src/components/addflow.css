@@ -71,12 +71,12 @@
 /* suma */
 .amtcard { background: var(--su); border-radius: 20px; padding: 14px 14px 12px; box-shadow: var(--sh); border: 2px solid transparent; text-align: center; }
 .amtcard:focus-within { border-color: var(--ac); }
-.amtrow { display: flex; align-items: baseline; justify-content: center; gap: 8px; }
-.amtin { border: 0; outline: none; background: transparent; text-align: center; font-weight: 700; font-size: 42px; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; min-width: 1ch; max-width: 100%; padding: 0; color: var(--tx); font-family: var(--font-head), sans-serif; }
+.amtrow { min-width: 0; max-width: 100%; display: flex; align-items: baseline; justify-content: center; gap: 8px; }
+.amtin { flex: 0 1 auto; border: 0; outline: none; background: transparent; text-align: center; font-weight: 700; font-size: 42px; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; min-width: 1ch; max-width: 100%; padding: 0; color: var(--tx); font-family: var(--font-head), sans-serif; }
 .amtin.bad { color: var(--neg); }
 .amtin:focus-visible { outline: none; }
 .pop:has(.am) { max-height: none; overflow: visible; }
-.amtsub { min-height: 18px; margin-top: 2px; font-size: 13px; color: var(--mu); }
+.amtsub { overflow-wrap: anywhere; max-width: 100%; min-height: 18px; margin-top: 2px; font-size: 13px; color: var(--mu); }
 
 /* číselník len na dotykových zariadeniach a úzkych obrazovkách */
 @media (min-width: 900px) and (pointer: fine) { .kp-touch { display: none; } }
@@ -107,3 +107,9 @@
   .tf-kp { order: 8; }
   .tf-status { order: 9; }
 }
+
+/* obrazovka sa nesmie rozťahovať: stĺpec formulára môže byť užší ako jeho obsah (dlhý výraz sa posúva vnútri poľa) */
+.txgrid { grid-template-columns: minmax(0, 1fr); }
+.txgrid > *, .txcol > * { min-width: 0; }
+.amtcard { min-width: 0; overflow: hidden; }
+@media (min-width: 900px) { .txgrid { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } }
