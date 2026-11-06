@@ -19,3 +19,10 @@ npm run build
 ```
 
 Next.js 16 (App Router) + TypeScript.
+
+## Nasadenie a databáza
+
+- Ostrá verzia: https://kwit-five.vercel.app (Vercel, osobný účet `onddrej`; `kwit.vercel.app` je cudzia stránka, nie táto appka). Každý push do `main` sa nasadí automaticky.
+- Databáza: Supabase projekt `kwit` (región Európa). SQL je v `supabase/` (`001_schema.sql`, `002_currency.sql`, `003_auth_history.sql`), spúšťa sa postupne v SQL editore.
+- Premenné prostredia: `NEXT_PUBLIC_SUPABASE_URL` a `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` (lokálne v `.env.local`, na Vercele v nastaveniach projektu). Sú verejné, bezpečnosť zabezpečujú databázové funkcie.
+- Prihlásenie správcu: odkaz na e-mail (Supabase Auth). Adresy sú v Authentication → URL Configuration.
