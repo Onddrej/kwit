@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useState } from "react";
 import { Icon } from "@/components/icons";
 import { LogoMark } from "@/components/Logo";
-import { Avatar, BottomNav, GroupPhoto, Loading } from "@/components/ui";
+import { BottomNav, GroupPhoto, Loading } from "@/components/ui";
 import { computeBalances } from "@/lib/balances";
 import { fmt, fmtSigned, plural } from "@/lib/format";
 import { seedDemo, useData } from "@/lib/store";
@@ -53,7 +53,6 @@ export default function Home() {
           <div className="eyebrow ellip">{me ? `Ahoj, ${me.name}` : "Ahoj"}</div>
           <h1 className="h1" style={{ marginTop: 2 }}>Tvoje skupiny</h1>
         </div>
-        {me && <Link href="/profile" aria-label="Profil"><Avatar name={me.name} accent large /></Link>}
       </div>
 
       {rows.length === 0 ? (
