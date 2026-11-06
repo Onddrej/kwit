@@ -86,17 +86,17 @@ export function AddMenu({ groupId }: { groupId?: string }) {
                 <>
                   <Link className="am-act" href={`/groups/${current.id}/tx/new`} onClick={go}>
                     <i className="am-ic ex"><Icon name="plus" size={20} /></i>
-                    <span><b>Nový výdavok</b><small>Platil jeden alebo viac ľudí</small></span>
+                    <span><b>Nový výdavok</b><small>Niekto zaplatil, rozdelí sa medzi členov</small></span>
                   </Link>
                   <Link className="am-act" href={`/groups/${current.id}/tx/new?type=transfer`} onClick={go}>
                     <i className="am-ic tr"><Icon name="swap" size={20} /></i>
-                    <span><b>Nový prevod</b><small>Vrátenie peňazí medzi členmi</small></span>
+                    <span><b>Nový prevod</b><small>Jeden člen dá peniaze druhému</small></span>
                   </Link>
                 </>
               )}
               <Link className="am-act" href="/groups/new" onClick={close}>
                 <i className="am-ic gr"><Icon name="users" size={20} /></i>
-                <span><b>Nová skupina</b><small>Výlet, byt alebo obedy</small></span>
+                <span><b>Nová skupina</b><small>Založ novú skupinu</small></span>
               </Link>
             </>
           ) : (
