@@ -1,0 +1,38 @@
+import { CATEGORIES, type Group, type Transaction } from "./types";
+
+const cell = (v: string | number | undefined) => {
+  const s = String(v ?? "");
+  return /[;"\n]/.test(s) ? `"${s.replaceAll('"', '""')}"` : s;
+};
+const money = (c: number) => `${Math.floor(c / 100)},${String(c % 100).padStart(2, "0")}`;
+
+/** Všetky transakcie skupiny ako CSV so stredníkmi (slovenský Excel ho otvorí do stĺpcov). */
+export function transactionsCsv(group: Group, txs: Transaction[]): string {
+  const name = (id?: string) => group.members.find((m) => m.id === id)?.name ?? "";
+  const rows = [["Dátum", "Typ", "Kategória", "Názov", "Poznámka", "Suma (EUR)", "Pôvodná suma", "Pôvodná mena", "Kurz", "Platil", "Pridal"]];
+  for (const t of [...txs].sort((a, b) => a.date.localeCompare(b.date))) {
+    rows.push([
+      t.date,
+      t.type === "expense" ? "Výdavok" : "Prevod",
+      t.type === "expense" ? (CATEGORIES.find((c) => c.id === (t.category ?? "other"))?.label ?? "") : "",
+      t.title,
+      t.note ?? "",
+      money(t.amount),
+      t.originalAmount ? money(t.originalAmount) : "",
+      t.originalCurrency ?? "",
+      t.exchangeRate ? String(t.exchangeRate).replace(".", ",") : "",
+      t.payers.map((p) => name(p.memberId)).join(", "),
+      name(t.createdBy),
+    ]);
+  }
+  return "﻿" + rows.map((r) => r.map(cell).join(";")).join("\r\n");
+}
+
+export function downloadText(filename: string, text: string, type = "text/csv;charset=utf-8") {
+  const url = URL.createObjectURL(new Blob([text], { type }));
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = filename;
+  a.click();
+  URL.revokeObjectURL(url);
+}

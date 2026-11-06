@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useEffect, useState } from "react";
+import { AuthorPicker } from "@/components/AuthorPicker";
 import { BubbleChart } from "@/components/BubbleChart";
 import { CategorySummary } from "@/components/CategorySummary";
 import { Icon } from "@/components/icons";
@@ -22,6 +23,7 @@ export default function GroupPage() {
   const [memberFilter, setMemberFilter] = useState("");
   const [typeFilter, setTypeFilter] = useState<"" | "expense" | "transfer">("");
   const [newMember, setNewMember] = useState("");
+  const [askAuthor, setAskAuthor] = useState<Payment | null>(null);
 
   useEffect(() => {
     if (!toast) return;
@@ -43,6 +45,10 @@ export default function GroupPage() {
   const usedIds = new Set(txs.flatMap((t) => [...t.payers.map((p) => p.memberId), ...t.shares.map((s) => s.memberId)]));
 
   const record = (p: Payment) => {
+    if (!group.meId) {
+      setAskAuthor(p);
+      return;
+    }
     const txId = saveTransaction({
       groupId: group.id,
       type: "transfer",
@@ -77,6 +83,8 @@ export default function GroupPage() {
         right={<Link href={`/groups/${group.id}/settings`} className="icon-btn" aria-label="Nastavenia skupiny"><Icon name="settings" /></Link>}
       />
 
+      {group.archived && <div className="banner info" style={{ marginBottom: 10 }}>📦 Archivovaná skupina, len na čítanie.</div>}
+
       <div className="seg" role="tablist">
         {([["balances", "Zostatky"], ["transactions", "Transakcie"], ["members", "Členovia"]] as const).map(([k, l]) => (
           <button key={k} role="tab" aria-selected={tab === k} className={tab === k ? "on" : ""} onClick={() => setTab(k)}>{l}</button>
@@ -95,7 +103,7 @@ export default function GroupPage() {
               {payments.map((p) => (
                 <div key={p.from + p.to} className="rowi" style={{ padding: "8px 14px" }}>
                   <div className="grow"><b>{name(p.from)}</b> <span className="mu">→</span> <b>{name(p.to)}</b> <span className="amt" style={{ marginLeft: 6 }}>{fmt(p.amount)} €</span></div>
-                  <button className="btn sm" onClick={() => record(p)}>Zaznamenať</button>
+                  {!group.archived && <button className="btn sm" onClick={() => record(p)}>Zaznamenať</button>}
                 </div>
               ))}
             </div>
@@ -177,6 +185,18 @@ export default function GroupPage() {
             <button className="btn sm" type="submit" disabled={!newMember.trim()}>Pridať</button>
           </form>
         </>
+      )}
+
+      {askAuthor && (
+        <AuthorPicker
+          group={group}
+          onPick={() => {
+            const p = askAuthor;
+            setAskAuthor(null);
+            record(p);
+          }}
+          onCancel={() => setAskAuthor(null)}
+        />
       )}
 
       {toast && (

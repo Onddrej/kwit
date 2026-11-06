@@ -10,13 +10,18 @@ export interface Member {
 
 export interface Group {
   id: string;
+  /** Tajný odkaz skupiny; chýba len pri lokálnej ukážkovej skupine (tá sa nesynchronizuje). */
+  token?: string;
   name: string;
   currency: string;
-  /** Voliteľná fotka skupiny ako data URL (v prototype uložená lokálne). */
+  /** Voliteľná fotka skupiny ako data URL. */
   photo?: string;
   members: Member[];
-  /** Ktorý člen som ja (pre celkový zostatok na prehľade). */
+  /** Ktorý člen som ja v tomto zariadení (ukladá sa len lokálne). */
   meId?: string;
+  archived?: boolean;
+  /** Som správca skupiny (prihlásený vlastník). */
+  isOwner?: boolean;
   createdAt: string;
 }
 
@@ -55,10 +60,18 @@ export interface Transaction {
   note?: string;
   /** Dátum vo formáte YYYY-MM-DD. */
   date: string;
+  /** Suma v mene skupiny (eurá). */
   amount: Cents;
+  /** Pri výdavku zadanom v cudzej mene: pôvodná suma, mena a kurz (eurá = pôvodná × kurz). */
+  originalAmount?: Cents;
+  originalCurrency?: string;
+  exchangeRate?: number;
   payers: Payer[];
   splitMode: SplitMode;
   shares: Share[];
+  /** Člen, ktorý transakciu pridal a naposledy upravil. */
+  createdBy?: string;
+  updatedBy?: string;
   createdAt: string;
   updatedAt: string;
 }
@@ -67,4 +80,27 @@ export interface Payment {
   from: string;
   to: string;
   amount: Cents;
+}
+
+/** Zjednodušený obraz transakcie v histórii zmien. */
+export interface TxSnapshot {
+  title: string;
+  type: "expense" | "transfer";
+  category?: CategoryId | null;
+  date: string;
+  amount: Cents;
+  note?: string | null;
+  originalAmount?: Cents | null;
+  originalCurrency?: string | null;
+}
+
+export interface HistoryEvent {
+  id: string;
+  groupId: string;
+  txId?: string;
+  action: "created" | "updated" | "deleted" | "member_added" | "member_removed";
+  author?: string;
+  before?: Partial<TxSnapshot> & { name?: string };
+  after?: Partial<TxSnapshot> & { name?: string };
+  at: string;
 }

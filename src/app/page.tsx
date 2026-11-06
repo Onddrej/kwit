@@ -12,7 +12,7 @@ export default function Home() {
   const router = useRouter();
   if (!data) return <Loading />;
 
-  const rows = data.groups.map((g) => {
+  const rows = [...data.groups].sort((a, b) => Number(!!a.archived) - Number(!!b.archived)).map((g) => {
     const txs = data.transactions.filter((t) => t.groupId === g.id);
     const bal = computeBalances(g.members, txs);
     return { g, mine: g.meId ? bal.get(g.meId) ?? 0 : null, count: txs.length };
@@ -35,9 +35,10 @@ export default function Home() {
       {rows.length === 0 ? (
         <div className="card empty">
           <div className="h1" style={{ fontSize: 22 }}>Zatiaľ žiadna skupina</div>
-          <p className="mu">Založ skupinu pre výlet, byt alebo obedy a pridávaj spoločné výdavky.</p>
+          <p className="mu">Pripoj sa odkazom od správcu skupiny, alebo sa prihlás a založ vlastnú pre výlet, byt či obedy.</p>
           <div className="stack">
             <Link href="/groups/new" className="btn block">+ Nová skupina</Link>
+            <Link href="/profile" className="btn soft block">Prihlásiť sa ako správca</Link>
             <button className="btn ghost block" onClick={() => router.push(`/groups/${seedDemo()}`)}>Vyskúšať s ukážkovými dátami</button>
           </div>
         </div>
@@ -60,7 +61,7 @@ export default function Home() {
               <Link key={g.id} href={`/groups/${g.id}`} className="rowi">
                 <GroupPhoto group={g} />
                 <div className="grow">
-                  <b className="ellip" style={{ display: "block" }}>{g.name}</b>
+                  <b className="ellip" style={{ display: "block" }}>{g.name}{g.archived && <span className="tag">archív</span>}</b>
                   <div className="mu small">{plural(g.members.length, "člen", "členovia", "členov")} · {plural(count, "transakcia", "transakcie", "transakcií")}</div>
                 </div>
                 <div className={`amt ${mine && mine > 0 ? "pos" : mine && mine < 0 ? "neg" : "mu"}`}>

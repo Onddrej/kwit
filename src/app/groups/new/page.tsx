@@ -5,13 +5,27 @@ import { useState } from "react";
 import { Icon } from "@/components/icons";
 import { PhotoPicker } from "@/components/PhotoPicker";
 import { Avatar, Header } from "@/components/ui";
+import { useUser } from "@/lib/auth";
 import { createGroup } from "@/lib/store";
+import Link from "next/link";
 
 const CURRENCIES = ["EUR", "CZK", "USD", "GBP", "PLN", "HUF", "CHF"];
 
 export default function NewGroupPage() {
   // nová skupina má pri každom otvorení začínať prázdna
   const { bfcacheId } = useRouter();
+  const { user, loading } = useUser();
+  if (loading) return <main className="screen" aria-busy="true" />;
+  if (!user)
+    return (
+      <main className="screen">
+        <Header back="/" title="Nová skupina" />
+        <div className="card empty">
+          <p className="mu">Skupiny zakladá správca, ktorý sa musí prihlásiť. Ostatní sa pripájajú odkazom a účet nepotrebujú.</p>
+          <Link className="btn" href="/profile">Prihlásiť sa</Link>
+        </div>
+      </main>
+    );
   return <NewGroup key={bfcacheId} />;
 }
 
@@ -23,6 +37,8 @@ function NewGroup() {
   const [me, setMe] = useState("");
   const [others, setOthers] = useState<string[]>([]);
   const [draft, setDraft] = useState("");
+  const [error, setError] = useState("");
+  const [busy, setBusy] = useState(false);
 
   const addOther = () => {
     const n = draft.trim();
@@ -69,16 +85,24 @@ function NewGroup() {
       </div>
       <p className="mu small" style={{ margin: "8px 4px 0" }}>Členovia nepotrebujú účet. Ďalších môžeš pridať aj neskôr.</p>
 
+      {error && <div className="banner warn" style={{ marginTop: 10 }}>⚠ {error}</div>}
       <button
         className="btn block lg"
         style={{ marginTop: "auto", position: "sticky", bottom: 16 }}
-        disabled={!valid}
-        onClick={() => {
-          const id = createGroup({ name: name.trim(), currency, photo, members: [me.trim(), ...others], meIndex: 0 });
-          router.replace(`/groups/${id}`);
+        disabled={!valid || busy}
+        onClick={async () => {
+          setBusy(true);
+          setError("");
+          try {
+            const id = await createGroup({ name: name.trim(), currency, photo, members: [me.trim(), ...others], meIndex: 0 });
+            router.replace(`/groups/${id}`);
+          } catch (e) {
+            setError(e instanceof Error ? e.message : "Nepodarilo sa vytvoriť skupinu.");
+            setBusy(false);
+          }
         }}
       >
-        Vytvoriť skupinu
+        {busy ? "Vytváram…" : "Vytvoriť skupinu"}
       </button>
     </main>
   );

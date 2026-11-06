@@ -1,28 +1,35 @@
 "use client";
 
-import { BottomNav, Header, Loading, TxRow } from "@/components/ui";
+import Link from "next/link";
+import { HistoryRow } from "@/components/History";
+import { BottomNav, Header, Loading } from "@/components/ui";
 import { useData } from "@/lib/store";
 
-/** Posledné transakcie naprieč všetkými skupinami. */
+/** História zmien naprieč všetkými skupinami: kto čo pridal, upravil alebo zmazal. */
 export default function Activity() {
   const data = useData();
   if (!data) return <Loading />;
-  const txs = [...data.transactions].sort((a, b) => b.updatedAt.localeCompare(a.updatedAt)).slice(0, 50);
-  const group = (id: string) => data.groups.find((g) => g.id === id);
+  const events = [...data.events].sort((a, b) => b.at.localeCompare(a.at)).slice(0, 80);
 
   return (
     <main className="screen">
       <Header title={<h1 className="h1">Aktivita</h1>} />
-      {txs.length ? (
+      {events.length ? (
         <div className="card list">
-          {txs.map((t) => {
-            const g = group(t.groupId);
+          {events.map((e) => {
+            const g = data.groups.find((x) => x.id === e.groupId);
             if (!g) return null;
-            return <TxRow key={t.id} tx={t} members={g.members} href={`/groups/${g.id}/tx/${t.id}`} extra={<> · {g.name}</>} />;
+            const alive = e.txId && data.transactions.some((t) => t.id === e.txId);
+            const row = <HistoryRow event={e} group={g} extra={g.name} />;
+            return alive ? (
+              <Link key={e.id} href={`/groups/${g.id}/tx/${e.txId}`} style={{ display: "block" }}>{row}</Link>
+            ) : (
+              <div key={e.id}>{row}</div>
+            );
           })}
         </div>
       ) : (
-        <div className="card empty"><p className="mu">Zatiaľ tu nič nie je.</p></div>
+        <div className="card empty"><p className="mu">Zatiaľ tu nič nie je. Zmeny v skupinách sa zobrazia tu.</p></div>
       )}
       <BottomNav active="activity" plusHref="/groups/new" />
     </main>

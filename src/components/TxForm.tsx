@@ -1,15 +1,42 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { Icon } from "./icons";
 import { applyKey, Keypad } from "./Keypad";
+import { HistoryRow } from "./History";
 import { Avatar, Header } from "./ui";
 import { evaluate, hasOperator } from "@/lib/calc";
 import { fmt, parseCents, today } from "@/lib/format";
 import { allocate, computeSplit } from "@/lib/split";
 import { deleteTransaction, saveTransaction } from "@/lib/store";
-import { CATEGORIES, type CategoryId, type Group, type Share, type SplitMode, type Transaction } from "@/lib/types";
+import { CATEGORIES, type CategoryId, type Group, type HistoryEvent, type Share, type SplitMode, type Transaction } from "@/lib/types";
+
+const FOREIGN = ["MAD", "USD", "GBP", "CZK", "PLN", "HUF", "CHF", "TRY", "EGP", "AED", "JPY", "THB"];
+const RATES_KEY = "kwit:rates";
+
+/** Kurz meny `from` voči `to` (open.er-api.com), s lokálnou zálohou pre prípad bez internetu. */
+async function fetchRate(from: string, to: string): Promise<{ rate: number; cached: boolean } | null> {
+  const key = `${from}>${to}`;
+  try {
+    const r = await fetch(`https://open.er-api.com/v6/latest/${from}`);
+    const j = (await r.json()) as { rates?: Record<string, number> };
+    const rate = j.rates?.[to];
+    if (!rate) throw new Error("bez kurzu");
+    try {
+      const all = JSON.parse(localStorage.getItem(RATES_KEY) ?? "{}");
+      localStorage.setItem(RATES_KEY, JSON.stringify({ ...all, [key]: rate }));
+    } catch { /* nič */ }
+    return { rate, cached: false };
+  } catch {
+    try {
+      const cached = JSON.parse(localStorage.getItem(RATES_KEY) ?? "{}")[key];
+      return cached ? { rate: cached, cached: true } : null;
+    } catch {
+      return null;
+    }
+  }
+}
 
 const MODES: [SplitMode, string][] = [["equal", "Rovnomerne"], ["exact", "Sumy"], ["percent", "%"], ["weight", "Váhy"]];
 
@@ -17,7 +44,7 @@ const toInput = (mode: SplitMode, v: number) =>
   mode === "exact" ? fmt(v) : mode === "percent" ? String(v / 100).replace(".", ",") : String(v).replace(".", ",");
 
 /** Jedna obrazovka na pridanie aj úpravu výdavku alebo prevodu (podľa návrhu Mint Fresh). */
-export function TxForm({ group, tx }: { group: Group; tx?: Transaction }) {
+export function TxForm({ group, tx, events = [] }: { group: Group; tx?: Transaction; events?: HistoryEvent[] }) {
   const router = useRouter();
   const back = `/groups/${group.id}`;
   const members = group.members;
@@ -28,7 +55,30 @@ export function TxForm({ group, tx }: { group: Group; tx?: Transaction }) {
   const [note, setNote] = useState(tx?.note ?? "");
   const [date, setDate] = useState(tx?.date ?? today());
   const [category, setCategory] = useState<CategoryId>(tx?.category ?? "other");
-  const [expr, setExpr] = useState(tx ? fmt(tx.amount) : "");
+  const [expr, setExpr] = useState(tx ? fmt(tx.originalAmount ?? tx.amount) : "");
+  // mena zadania: základná mena skupiny alebo cudzia (prepočíta sa kurzom na základnú)
+  const [cur, setCur] = useState(tx?.originalCurrency ?? group.currency);
+  const [rate, setRate] = useState(tx?.exchangeRate ? String(tx.exchangeRate).replace(".", ",") : "");
+  const [rateNote, setRateNote] = useState("");
+  const rateReq = useRef(0);
+  const foreign = cur !== group.currency;
+
+  const changeCur = (c: string) => {
+    setCur(c);
+    setRate("");
+    setRateNote("");
+    if (c === group.currency) return;
+    const req = ++rateReq.current;
+    setRateNote("Načítavam kurz…");
+    void fetchRate(c, group.currency).then((r) => {
+      if (req !== rateReq.current) return;
+      if (r) {
+        setRate(String(Math.round(r.rate * 1e6) / 1e6).replace(".", ","));
+        setRateNote(r.cached ? "Posledný uložený kurz (bez internetu), uprav ho podľa potreby." : "Aktuálny kurz, môžeš ho upraviť podľa skutočnej výmeny.");
+      } else setRateNote("Kurz sa nepodarilo načítať, zadaj ho ručne.");
+    });
+  };
+
   // platitelia výdavku
   const [payerIds, setPayerIds] = useState<string[]>(tx?.type === "expense" ? tx.payers.map((p) => p.memberId) : [defaultPayer]);
   const [payerAmounts, setPayerAmounts] = useState<Record<string, string>>(
@@ -46,7 +96,9 @@ export function TxForm({ group, tx }: { group: Group; tx?: Transaction }) {
   const [from, setFrom] = useState(tx?.type === "transfer" ? tx.payers[0]?.memberId : defaultPayer);
   const [to, setTo] = useState(tx?.type === "transfer" ? tx.shares[0]?.memberId : members.find((m) => m.id !== defaultPayer)?.id ?? "");
 
-  const amount = evaluate(expr) ?? 0;
+  const typed = evaluate(expr) ?? 0;
+  const rateNum = parseFloat(rate.replace(",", ".")) || 0;
+  const amount = foreign ? Math.round(typed * rateNum) : typed;
   const exprInvalid = expr !== "" && evaluate(expr) === null;
 
   const shares: Share[] = members.map((m) => {
@@ -68,6 +120,7 @@ export function TxForm({ group, tx }: { group: Group; tx?: Transaction }) {
 
   let problem = "";
   if (exprInvalid) problem = "Suma nie je platný výpočet.";
+  else if (foreign && typed > 0 && rateNum <= 0) problem = "Zadaj kurz.";
   else if (amount <= 0) problem = "Zadaj sumu.";
   else if (type === "expense") {
     if (!title.trim()) problem = "Zadaj názov výdavku.";
@@ -85,7 +138,10 @@ export function TxForm({ group, tx }: { group: Group; tx?: Transaction }) {
 
   const save = () => {
     if (problem) return;
-    const base = { id: tx?.id, groupId: group.id, note: note.trim() || undefined, date, amount };
+    const base = {
+      id: tx?.id, groupId: group.id, note: note.trim() || undefined, date, amount,
+      originalAmount: foreign ? typed : undefined, originalCurrency: foreign ? cur : undefined, exchangeRate: foreign ? rateNum : undefined,
+    };
     if (type === "expense") {
       saveTransaction({ ...base, type, category, title: title.trim(), payers, splitMode: mode, shares });
     } else {
@@ -194,9 +250,30 @@ export function TxForm({ group, tx }: { group: Group; tx?: Transaction }) {
       <div className="center" style={{ margin: "10px 0 6px" }} aria-live="polite">
         <div className="mu small tn" style={{ minHeight: 16 }}>{hasOperator(expr) ? expr.replace(/([÷×−+])/g, " $1 ") : ""}</div>
         <div className={`big tn ${exprInvalid ? "neg" : ""}`} style={{ fontSize: 40 }}>
-          {exprInvalid ? "?" : fmt(amount)} <span className="mu" style={{ fontSize: 24 }}>{group.currency === "EUR" ? "€" : group.currency}</span>
+          {exprInvalid ? "?" : fmt(typed)}{" "}
+          <select
+            value={cur}
+            onChange={(e) => changeCur(e.target.value)}
+            aria-label="Mena sumy"
+            className="mu"
+            style={{ fontSize: 22, fontWeight: 700, background: "transparent", border: 0 }}
+          >
+            {[group.currency, ...FOREIGN.filter((c) => c !== group.currency)].map((c) => <option key={c} value={c}>{c === "EUR" ? "€" : c}</option>)}
+          </select>
         </div>
+        {foreign && !exprInvalid && rateNum > 0 && <div className="mu tn" style={{ marginTop: 2 }}>≈ {fmt(amount)} {group.currency === "EUR" ? "€" : group.currency}</div>}
       </div>
+
+      {foreign && (
+        <div className="card" style={{ marginBottom: 8 }}>
+          <div className="field">
+            <label htmlFor="tx-rate">Kurz 1 {cur} =</label>
+            <input id="tx-rate" inputMode="decimal" value={rate} onChange={(e) => setRate(e.target.value)} placeholder="0,0000" />
+            <span className="mu">{group.currency}</span>
+          </div>
+          {rateNote && <div className="mu small" style={{ padding: "0 14px 8px" }}>{rateNote}</div>}
+        </div>
+      )}
 
       {type === "expense" && (
       <div className="chips" style={{ marginBottom: 8 }}>
@@ -271,6 +348,16 @@ export function TxForm({ group, tx }: { group: Group; tx?: Transaction }) {
       <button className="btn block lg" style={{ marginTop: 10 }} disabled={!!problem} onClick={save}>
         {tx ? "Uložiť zmeny" : type === "expense" ? "Uložiť výdavok" : "Uložiť prevod"}
       </button>
+      {tx && (
+        <>
+          <div className="sec"><b>História zmien</b></div>
+          {events.length ? (
+            <div className="card list">{events.map((e) => <HistoryRow key={e.id} event={e} group={group} />)}</div>
+          ) : (
+            <div className="card" style={{ padding: 14 }}><span className="mu small">Zatiaľ bez zaznamenaných zmien.</span></div>
+          )}
+        </>
+      )}
     </main>
   );
 }

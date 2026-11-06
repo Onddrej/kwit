@@ -1,33 +1,77 @@
 "use client";
 
-import { BottomNav, Header, Loading } from "@/components/ui";
 import { useRouter } from "next/navigation";
+import { useState } from "react";
+import { BottomNav, Header, Loading } from "@/components/ui";
+import { sendLoginLink, signOut, useUser } from "@/lib/auth";
 import { resetAll, useData } from "@/lib/store";
 
 export default function Profile() {
   const data = useData();
   const router = useRouter();
-  if (!data) return <Loading />;
+  const { user, loading } = useUser();
+  const [email, setEmail] = useState("");
+  const [sent, setSent] = useState<"" | "ok" | string>("");
+  const [busy, setBusy] = useState(false);
+  if (!data || loading) return <Loading />;
+
+  const login = async () => {
+    setBusy(true);
+    const err = await sendLoginLink(email);
+    setBusy(false);
+    setSent(err ?? "ok");
+  };
+
   return (
     <main className="screen">
       <Header title={<h1 className="h1">Profil</h1>} />
-      <div className="card" style={{ padding: 16 }}>
-        <b>Prihlásenie príde v ďalšej verzii</b>
-        <p className="mu" style={{ marginTop: 6 }}>
-          V prototype sa všetko ukladá len v tomto prehliadači. Skupín: {data.groups.length}, transakcií: {data.transactions.length}.
-        </p>
+
+      {user ? (
+        <div className="card" style={{ padding: 16 }}>
+          <div className="mu small">Prihlásený správca</div>
+          <b style={{ fontSize: 16 }}>{user.email}</b>
+          <p className="mu small" style={{ marginTop: 6 }}>Skupiny, ktoré založíš, uvidíš po prihlásení aj v iných zariadeniach.</p>
+          <button className="btn soft block" style={{ marginTop: 12 }} onClick={() => void signOut()}>Odhlásiť sa</button>
+        </div>
+      ) : (
+        <div className="card" style={{ padding: 16 }}>
+          <b>Prihlásenie správcu</b>
+          <p className="mu small" style={{ margin: "4px 0 10px" }}>
+            Prihlásiť sa musí len ten, kto zakladá skupiny. Ostatní sa pripájajú odkazom a účet nepotrebujú. Pošleme ti odkaz na e-mail, heslo netreba.
+          </p>
+          {sent === "ok" ? (
+            <div className="banner ok">Odkaz je na ceste na {email}. Otvor ho v tomto zariadení.</div>
+          ) : (
+            <form onSubmit={(e) => { e.preventDefault(); void login(); }}>
+              <div className="card" style={{ boxShadow: "none", background: "var(--bg)" }}>
+                <div className="field">
+                  <label htmlFor="p-mail">E-mail</label>
+                  <input id="p-mail" type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="meno@example.com" autoComplete="email" />
+                </div>
+              </div>
+              {sent && <div className="banner warn" style={{ marginTop: 8 }}>⚠ {sent}</div>}
+              <button className="btn block" type="submit" style={{ marginTop: 10 }} disabled={busy || !/.+@.+\..+/.test(email)}>
+                Poslať prihlasovací odkaz
+              </button>
+            </form>
+          )}
+        </div>
+      )}
+
+      <div className="mu small" style={{ margin: "14px 4px 0" }}>
+        Skupín v tomto zariadení: {data.groups.length}, transakcií: {data.transactions.length}.
       </div>
       <button
         className="btn red block"
         style={{ marginTop: 16 }}
         onClick={() => {
-          if (confirm("Naozaj vymazať všetky lokálne dáta?")) {
+          if (confirm("Odstrániť skupiny z tohto zariadenia? Na serveri ostanú a vrátiš sa k nim odkazom.")) {
             resetAll();
             router.push("/");
           }
         }}
       >
-        Vymazať lokálne dáta
+        Odstrániť dáta z tohto zariadenia
       </button>
       <BottomNav active="profile" plusHref="/groups/new" />
     </main>

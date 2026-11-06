@@ -1,12 +1,15 @@
 import type { Metadata, Viewport } from "next";
 import { Inter } from "next/font/google";
 import "./globals.css";
+import { SyncProvider } from "@/components/SyncProvider";
 
 const inter = Inter({ subsets: ["latin", "latin-ext"], variable: "--font-inter" });
 
 export const metadata: Metadata = {
   title: "Kwit",
   description: "Zdieľanie skupinových výdavkov",
+  appleWebApp: { capable: true, title: "Kwit", statusBarStyle: "default" },
+  icons: { icon: "/icon.svg", apple: "/apple-touch-icon.png" },
 };
 
 export const viewport: Viewport = {
@@ -19,7 +22,10 @@ export const viewport: Viewport = {
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
     <html lang="sk" className={inter.variable}>
-      <body>{children}</body>
+      <body>
+        <SyncProvider />
+        {children}
+      </body>
     </html>
   );
 }

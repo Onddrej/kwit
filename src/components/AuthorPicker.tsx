@@ -1,0 +1,86 @@
+"use client";
+
+import { useState, type ReactNode } from "react";
+import { Avatar } from "./ui";
+import { addMember, updateGroup } from "@/lib/store";
+import type { Group } from "@/lib/types";
+
+/** Okno „Kto si?“: výber člena skupiny, ktorý je používateľ, alebo pridanie nového člena. */
+export function AuthorPicker({ group, onPick, onCancel }: { group: Group; onPick: (memberId: string) => void; onCancel?: () => void }) {
+  const [adding, setAdding] = useState(false);
+  const [name, setName] = useState("");
+
+  const pick = (id: string) => {
+    updateGroup(group.id, { meId: id });
+    onPick(id);
+  };
+
+  return (
+    <div className="sheet-back" role="dialog" aria-modal="true" aria-label="Kto si?">
+      <div className="sheet">
+        <h2 className="big" style={{ fontSize: 20 }}>Kto si?</h2>
+        <p className="mu small" style={{ margin: "4px 0 12px" }}>
+          Pri úprave sa zapíše, kto ju urobil. Voľba sa zapamätá v tomto zariadení.
+        </p>
+        <div className="card list" style={{ boxShadow: "none", background: "var(--bg)" }}>
+          {group.members.map((m) => (
+            <button key={m.id} className="rowi" onClick={() => pick(m.id)}>
+              <Avatar name={m.name} />
+              <b className="grow">{m.name}</b>
+            </button>
+          ))}
+        </div>
+        {adding ? (
+          <form
+            className="field"
+            style={{ marginTop: 8 }}
+            onSubmit={(e) => {
+              e.preventDefault();
+              if (name.trim()) pick(addMember(group.id, name.trim()));
+            }}
+          >
+            <label htmlFor="ap-name">Meno</label>
+            <input id="ap-name" value={name} onChange={(e) => setName(e.target.value)} autoFocus placeholder="tvoje meno" />
+            <button className="btn sm" type="submit" disabled={!name.trim()}>Pridať</button>
+          </form>
+        ) : (
+          <button className="btn ghost block" style={{ marginTop: 10 }} onClick={() => setAdding(true)}>
+            Nie som v zozname
+          </button>
+        )}
+        {onCancel && (
+          <button className="btn soft block" style={{ marginTop: 8 }} onClick={onCancel}>
+            Zrušiť
+          </button>
+        )}
+      </div>
+    </div>
+  );
+}
+
+/** Zobrazí deti až keď je známe, kto je používateľ; dovtedy sa pýta „Kto si?“. */
+export function RequireAuthor({ group, onCancel, children }: { group: Group; onCancel: () => void; children: ReactNode }) {
+  if (group.meId && group.members.some((m) => m.id === group.meId)) return <>{children}</>;
+  return <AuthorPicker group={group} onPick={() => {}} onCancel={onCancel} />;
+}
+
+/** Pre jednorazové akcie (zmazanie, zaznamenanie platby): `ensure(akcia)` sa opýta na autora, ak ho nepozná. */
+export function useAuthorGate(group: Group) {
+  const [pending, setPending] = useState<(() => void) | null>(null);
+  const ensure = (action: () => void) => {
+    if (group.meId) action();
+    else setPending(() => action);
+  };
+  const picker = pending ? (
+    <AuthorPicker
+      group={group}
+      onPick={() => {
+        const run = pending;
+        setPending(null);
+        run();
+      }}
+      onCancel={() => setPending(null)}
+    />
+  ) : null;
+  return { ensure, picker };
+}

@@ -1,17 +1,49 @@
 "use client";
 
 import { useParams, useRouter } from "next/navigation";
+import { useState } from "react";
 import { PhotoPicker } from "@/components/PhotoPicker";
 import { Header, Loading } from "@/components/ui";
-import { deleteGroup, updateGroup, useData } from "@/lib/store";
+import { downloadText, transactionsCsv } from "@/lib/export";
+import { deleteGroup, forgetGroup, regenerateLink, setArchived, updateGroup, useData } from "@/lib/store";
 
 export default function GroupSettings() {
   const { id } = useParams<{ id: string }>();
   const router = useRouter();
   const data = useData();
+  const [msg, setMsg] = useState("");
+  const [copied, setCopied] = useState(false);
   if (!data) return <Loading />;
   const group = data.groups.find((g) => g.id === id);
   if (!group) return <main className="screen"><Header back="/" title="Skupina neexistuje" /></main>;
+
+  const link = group.token ? `${window.location.origin}/join/${group.token}` : "";
+  const run = async (fn: () => Promise<unknown>) => {
+    setMsg("");
+    try {
+      await fn();
+    } catch (e) {
+      setMsg(e instanceof Error ? e.message : "Nepodarilo sa.");
+    }
+  };
+
+  const copy = async () => {
+    try {
+      await navigator.clipboard.writeText(link);
+    } catch {
+      const ta = document.createElement("textarea");
+      ta.value = link;
+      ta.style.position = "fixed";
+      ta.style.opacity = "0";
+      document.body.appendChild(ta);
+      ta.focus();
+      ta.select();
+      document.execCommand("copy");
+      ta.remove();
+    }
+    setCopied(true);
+    setTimeout(() => setCopied(false), 3000);
+  };
 
   return (
     <main className="screen form">
@@ -27,21 +59,75 @@ export default function GroupSettings() {
           <b>{group.currency}</b>
         </div>
       </div>
-      <p className="mu small" style={{ margin: "8px 4px 0" }}>
-        Zdieľaný odkaz, export do CSV a archivácia prídu v ďalšej verzii spolu s prihlásením správcu.
-      </p>
+
+      {link && (
+        <>
+          <div className="sec"><b>Zdieľanie</b></div>
+          <div className="card" style={{ padding: 14 }}>
+            <p className="mu small" style={{ marginBottom: 8 }}>Kto má tento odkaz, môže skupinu pozerať aj upravovať. Pošli ho členom skupiny.</p>
+            <div className="linkbox">{link}</div>
+            <button className="btn block" style={{ marginTop: 10 }} onClick={() => void copy()}>{copied ? "✓ Odkaz skopírovaný" : "Kopírovať odkaz"}</button>
+            {group.isOwner && (
+              <button
+                className="btn soft block"
+                style={{ marginTop: 8 }}
+                onClick={() => {
+                  if (confirm("Vygenerovať nový odkaz? Starý prestane platiť a ostatní budú musieť dostať nový.")) void run(() => regenerateLink(id));
+                }}
+              >
+                Vygenerovať nový odkaz
+              </button>
+            )}
+          </div>
+        </>
+      )}
+
+      <div className="sec"><b>Export</b></div>
       <button
-        className="btn red block"
-        style={{ marginTop: 24 }}
-        onClick={() => {
-          if (confirm(`Naozaj zmazať skupinu „${group.name}“ aj so všetkými transakciami?`)) {
-            deleteGroup(id);
-            router.replace("/");
-          }
-        }}
+        className="btn soft block"
+        onClick={() => downloadText(`${group.name.replace(/[^\p{L}\p{N}]+/gu, "-")}.csv`, transactionsCsv(group, data.transactions.filter((t) => t.groupId === id)))}
       >
-        Zmazať skupinu
+        Stiahnuť transakcie ako CSV
       </button>
+
+      {msg && <div className="banner warn" style={{ marginTop: 12 }}>⚠ {msg}</div>}
+
+      {group.isOwner ? (
+        <>
+          <div className="sec"><b>Správca</b></div>
+          <button className="btn ghost block" onClick={() => void run(() => setArchived(id, !group.archived))}>
+            {group.archived ? "Obnoviť z archívu" : "Archivovať skupinu"}
+          </button>
+          <p className="mu small" style={{ margin: "6px 4px 0" }}>Archivovaná skupina je len na čítanie, nikto do nej nemôže pridávať ani upravovať.</p>
+          <button
+            className="btn red block"
+            style={{ marginTop: 16 }}
+            onClick={() => {
+              if (confirm(`Naozaj zmazať skupinu „${group.name}“ aj so všetkými transakciami pre všetkých?`)) {
+                void run(async () => {
+                  await deleteGroup(id);
+                  router.replace("/");
+                });
+              }
+            }}
+          >
+            Zmazať skupinu
+          </button>
+        </>
+      ) : (
+        <button
+          className="btn red block"
+          style={{ marginTop: 24 }}
+          onClick={() => {
+            if (confirm("Odstrániť skupinu z tohto zariadenia? Vrátiš sa k nej cez odkaz.")) {
+              forgetGroup(id);
+              router.replace("/");
+            }
+          }}
+        >
+          Odstrániť zo zariadenia
+        </button>
+      )}
     </main>
   );
 }
