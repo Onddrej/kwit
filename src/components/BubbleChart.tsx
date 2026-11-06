@@ -3,12 +3,12 @@
 import { LogoMark } from "./Logo";
 import { useEffect, useRef, useState } from "react";
 import { layoutBubbles } from "@/lib/bubbles";
-import { memberColor, tint } from "@/lib/colors";
+import { memberColor } from "@/lib/colors";
 import { fmtSigned } from "@/lib/format";
 import type { Cents, Member } from "@/lib/types";
 
 /** Veľkosť bubliny = výška zostatku, farba = člen. Plná bublina je v pluse, obrysová v mínuse. */
-export function BubbleChart({ members, balances, height = 220 }: { members: Member[]; balances: Map<string, Cents>; height?: number }) {
+export function BubbleChart({ members, balances, height = 220, groupName }: { members: Member[]; balances: Map<string, Cents>; height?: number; groupName: string }) {
   const ref = useRef<HTMLDivElement>(null);
   const [width, setWidth] = useState(0);
 
@@ -21,6 +21,7 @@ export function BubbleChart({ members, balances, height = 220 }: { members: Memb
     return () => ro.disconnect();
   }, []);
 
+  const grp = { name: groupName, members };
   const items = members.map((m) => ({ id: m.id, value: balances.get(m.id) ?? 0 }));
   const allZero = items.every((i) => i.value === 0);
   const layout = width && !allZero ? layoutBubbles(items, width, height) : [];
@@ -43,11 +44,11 @@ export function BubbleChart({ members, balances, height = 220 }: { members: Memb
                 className={`bub ${v > 0 ? "pos" : v < 0 ? "neg" : "zero"}`}
                 style={{
                   left: b.x, top: b.y, width: b.r * 2, height: b.r * 2,
-                  ...(v > 0 ? { background: memberColor(members, b.id) } : v < 0 ? { background: tint(memberColor(members, b.id), 0.14), border: `3px solid ${memberColor(members, b.id)}`, color: "var(--tx)" } : {}),
+                  ...(v > 0 ? { background: memberColor(grp, b.id) } : v < 0 ? { background: `color-mix(in srgb, ${memberColor(grp, b.id)} 14%, #fff)`, border: `3px solid ${memberColor(grp, b.id)}`, color: "var(--tx)" } : {}),
                 }}
               >
-                <b>{m.name}</b>
-                <span className="tn" style={v < 0 ? { color: "var(--neg)" } : undefined}>{fmtSigned(v)}</span>
+                <b style={{ fontSize: Math.min(12.5, Math.max(10, b.r / 3.4)) }}>{m.name}</b>
+                <span className="tn" style={{ fontSize: Math.min(12, Math.max(10, b.r / 3.6)), ...(v < 0 ? { color: "var(--neg)" } : {}) }}>{fmtSigned(v)}</span>
               </div>
             );
           })

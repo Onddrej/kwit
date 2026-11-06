@@ -13,7 +13,7 @@ export interface BubbleOut {
  * Rozloží bubliny tak, aby sa neprekrývali, a zmestili do width × height.
  * Polomer je úmerný odmocnine sumy (plocha ~ suma). Najmenšie bubliny majú minimálnu veľkosť, aby sa do nich zmestilo meno.
  */
-export function layoutBubbles(items: BubbleIn[], width: number, height: number, minR = 26, gap = 6): BubbleOut[] {
+export function layoutBubbles(items: BubbleIn[], width: number, height: number, minR = 34, gap = 8): BubbleOut[] {
   if (!items.length) return [];
   const max = Math.max(...items.map((i) => Math.abs(i.value)), 1);
   const sorted = [...items].sort((a, b) => Math.abs(b.value) - Math.abs(a.value));
@@ -74,6 +74,8 @@ export function layoutBubbles(items: BubbleIn[], width: number, height: number, 
     const f = fit(mid);
     if (f.w <= width && f.h <= height) { lo = mid; res = f; } else hi = mid;
   }
+  // ak sa ani pri najmenšej mierke nezmestí, zmenšíme minimálny polomer
+  if ((res.w > width + 0.5 || res.h > height + 0.5) && minR > 20) return layoutBubbles(items, width, height, minR - 4, gap);
   const ox = (width - res.w) / 2 - res.minX;
   const oy = (height - res.h) / 2 - res.minY;
   return sorted.map((s, i) => ({ id: s.id, x: res.circles[i].x + ox, y: res.circles[i].y + oy, r: res.circles[i].r }));

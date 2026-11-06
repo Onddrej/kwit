@@ -1,14 +1,8 @@
 import type { Member } from "./types";
 
-/** Farby členov: pridelené podľa poradia člena v skupine, preto sú všade rovnaké. */
-export const MEMBER_COLORS = ["#1b8f67", "#4a7bd0", "#d98a2b", "#8a63d2", "#2aa7c9", "#c9558a", "#7a9a2e", "#5b7083"];
-
-export const memberColor = (members: Member[], id: string) => MEMBER_COLORS[Math.max(0, members.findIndex((m) => m.id === id)) % MEMBER_COLORS.length];
-
-/** Priehľadný odtieň farby #rrggbb. */
-export function tint(hex: string, alpha: number): string {
-  const n = parseInt(hex.slice(1), 16);
-  return `rgba(${n >> 16}, ${(n >> 8) & 255}, ${n & 255}, ${alpha})`;
+/** Priehľadný odtieň farby (#rrggbb alebo hsl). */
+export function tint(color: string, alpha: number): string {
+  return `color-mix(in srgb, ${color} ${Math.round(alpha * 100)}%, transparent)`;
 }
 
 /** Farby skupiny bez fotky: svetlá, stredná a tmavá. Vyberie sa podľa názvu. */
@@ -31,3 +25,24 @@ function tone(name: string) {
 export const groupTile = (name: string) => `linear-gradient(135deg, ${tone(name)[0]}, ${tone(name)[1]})`;
 /** Prechod pre banner a obálku skupiny (tmavší, aby bol biely text čitateľný). */
 export const groupBanner = (name: string) => `linear-gradient(135deg, ${tone(name)[1]}, ${tone(name)[2]})`;
+
+/** Posun odtieňa a svetlosť pre členov: odtiene farby skupiny, aby sa dali rozlíšiť. */
+const SHIFTS = [-30, -14, 0, 14, 30, -22, 22, 7];
+const LIGHT = [34, 50, 42, 58, 38, 46, 54, 40];
+
+function hue(hex: string): number {
+  const n = parseInt(hex.slice(1), 16);
+  const r = (n >> 16) / 255, g = ((n >> 8) & 255) / 255, b = (n & 255) / 255;
+  const mx = Math.max(r, g, b), mn = Math.min(r, g, b);
+  if (mx === mn) return 0;
+  const d = mx - mn;
+  const h = mx === r ? (g - b) / d + (g < b ? 6 : 0) : mx === g ? (b - r) / d + 2 : (r - g) / d + 4;
+  return h * 60;
+}
+
+/** Farba člena: odtieň farby skupiny podľa poradia člena. Preto sú členovia v jednej skupine všade rovnakí. */
+export function memberColor(group: { name: string; members: Member[] }, id: string): string {
+  const i = Math.max(0, group.members.findIndex((m) => m.id === id)) % SHIFTS.length;
+  const h = Math.round((hue(tone(group.name)[1]) + SHIFTS[i] + 360) % 360);
+  return `hsl(${h}, 56%, ${LIGHT[i]}%)`;
+}

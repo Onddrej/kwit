@@ -107,7 +107,7 @@ export default function GroupPage() {
       {tab === "balances" && (
         <>
           <div className="card" style={{ marginTop: 10, padding: "10px 10px 12px" }}>
-            <BubbleChart members={group.members} balances={balances} />
+            <BubbleChart members={group.members} balances={balances} groupName={group.name} />
           </div>
 
           <div className="sec"><b>Navrhované vyrovnanie</b><span className="mu small">{payments.length ? plural(payments.length, "platba", "platby", "platieb") : ""}</span></div>
@@ -115,7 +115,7 @@ export default function GroupPage() {
             <div className="card list">
               {payments.map((p) => (
                 <div key={p.from + p.to} className="rowi" style={{ padding: "8px 14px" }}>
-                  <Avatar name={name(p.from)} small color={memberColor(group.members, p.from)} />
+                  <Avatar name={name(p.from)} small color={memberColor(group, p.from)} />
                   <div className="grow"><b>{name(p.from)}</b> <span className="mu">→</span> <b>{name(p.to)}</b> <span className="amt pill pos" style={{ marginLeft: 6 }}>{fmt(p.amount)} €</span></div>
                   {!group.archived && <button className="btn sm" onClick={() => record(p)}>Zaznamenať</button>}
                 </div>
@@ -146,7 +146,7 @@ export default function GroupPage() {
                 const b = balances.get(m.id) ?? 0;
                 return (
                   <button key={m.id} className="rowi" onClick={() => setTab("members")}>
-                    <Avatar name={m.name} color={memberColor(group.members, m.id)} />
+                    <Avatar name={m.name} color={memberColor(group, m.id)} />
                     <div className="grow"><b>{m.name}</b>{group.meId === m.id && <span className="tag">ty</span>}</div>
                     <span className={`amt pill ${b > 0 ? "pos" : b < 0 ? "neg" : "mu"}`}>{fmtSigned(b)} €</span>
                   </button>
@@ -188,7 +188,7 @@ export default function GroupPage() {
               const removable = b === 0 && !usedIds.has(m.id);
               return (
                 <div key={m.id} className="rowi">
-                  <Avatar name={m.name} color={memberColor(group.members, m.id)} />
+                  <Avatar name={m.name} color={memberColor(group, m.id)} />
                   <div className="grow">
                     <b>{m.name}</b>{isMe && <span className="tag">ty</span>}
                     <div className={`small tn ${b > 0 ? "pos" : b < 0 ? "neg" : "mu"}`} style={{ marginTop: 2 }}>{fmtSigned(b)} €</div>

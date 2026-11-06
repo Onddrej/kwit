@@ -26,7 +26,7 @@ export function AuthorPicker({ group, onPick, onCancel }: { group: Group; onPick
         <div className="card list" style={{ boxShadow: "none", background: "var(--bg)" }}>
           {group.members.map((m) => (
             <button key={m.id} className="rowi" onClick={() => pick(m.id)}>
-              <Avatar name={m.name} color={memberColor(group.members, m.id)} />
+              <Avatar name={m.name} color={memberColor(group, m.id)} />
               <b className="grow">{m.name}</b>
             </button>
           ))}

@@ -117,7 +117,7 @@ export function TxRow({ tx, members, href, extra }: { tx: Transaction; members: 
   const isSettlement = tx.category === "settlement";
   const cat = CATEGORIES.find((c) => c.id === (tx.category ?? "other"));
   return (
-    <Link href={href} className="rowi">
+    <Link href={href} className={`rowi${isSettlement ? " settle" : ""}`}>
       <div
         className={`ti ${isSettlement ? "s" : isTransfer ? "t" : "e"}`}
         style={!isTransfer ? { background: tint(CATEGORY_COLORS[cat?.id ?? "other"], 0.16), color: CATEGORY_COLORS[cat?.id ?? "other"] } : undefined}
