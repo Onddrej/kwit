@@ -471,7 +471,7 @@ export function seedDemo(): string {
     ["expense", "attractions", "Záhrady Majorelle", "2026-09-13", 3600, "Ondrej"],
     ["expense", "attractions", "Výlet do Atlasu", "2026-09-14", 9000, "Peter", "Sprievodca a odvoz"],
     ["expense", "drinks", "Mätový čaj a džúsy", "2026-09-15", 1380, "Jana"],
-    ["transfer", undefined, "Peter → Ondrej", "2026-09-17", 5000, "Peter", "Čiastočné vyrovnanie", { to: "Ondrej" }],
+    ["transfer", undefined, "Peter → Ondrej", "2026-09-17", 5000, "Peter", "Čiastočné vyrovnanie", { to: "Ondrej", category: "settlement" }],
   ]);
   add("Byt Brno (ukážka)", ["Ondrej", "Jana", "Marta"], [
     ["expense", "other", "Nájom", "2026-10-01", 54000, "Ondrej"],

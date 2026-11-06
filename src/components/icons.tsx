@@ -7,6 +7,7 @@ const PATHS = {
   close: "M6 6l12 12M18 6L6 18",
   chev: "M9 6l6 6-6 6",
   check: "M5 12l5 5 9-10",
+  check2: "M2 13l4 4 8-9M10 15l2 2 10-11",
   swap: "M7 4L3 8l4 4M3 8h14M17 20l4-4-4-4M21 16H7",
   down: "M12 5v14M6 13l6 6 6-6",
   camera: "M4 8h3l2-3h6l2 3h3v11H4zM12 17a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7z",

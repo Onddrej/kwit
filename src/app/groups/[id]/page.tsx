@@ -52,6 +52,7 @@ export default function GroupPage() {
     const txId = saveTransaction({
       groupId: group.id,
       type: "transfer",
+      category: "settlement",
       title: `${name(p.from)} → ${name(p.to)}`,
       date: today(),
       amount: p.amount,

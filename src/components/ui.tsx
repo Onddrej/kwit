@@ -70,16 +70,17 @@ export function TxRow({ tx, members, href, extra }: { tx: Transaction; members: 
   const name = (id: string) => members.find((m) => m.id === id)?.name ?? "?";
   const isTransfer = tx.type === "transfer";
   const payers = tx.payers.map((p) => name(p.memberId)).join(", ");
+  const isSettlement = tx.category === "settlement";
   const cat = CATEGORIES.find((c) => c.id === (tx.category ?? "other"));
   return (
     <Link href={href} className="rowi">
-      <div className={`ti ${isTransfer ? "t" : "e"}`} title={isTransfer ? "Prevod" : cat?.label}>
-        {isTransfer ? <Icon name="swap" size={17} /> : <span aria-hidden="true" style={{ fontSize: 17 }}>{cat?.icon}</span>}
+      <div className={`ti ${isSettlement ? "s" : isTransfer ? "t" : "e"}`} title={isSettlement ? "Vyrovnanie" : isTransfer ? "Prevod" : cat?.label}>
+        {isSettlement ? <Icon name="check2" size={19} /> : isTransfer ? <Icon name="swap" size={17} /> : <span aria-hidden="true" style={{ fontSize: 17 }}>{cat?.icon}</span>}
       </div>
       <div className="grow">
-        <b>{tx.title}</b>
+        <b>{tx.title}</b>{isSettlement && <span className="tag">vyrovnanie</span>}
         <div className="mu small">
-          {isTransfer ? "Prevod" : `${cat?.label} · platil ${payers}`} · {fmtDate(tx.date)}
+          {isSettlement ? "Vyrovnanie" : isTransfer ? "Prevod" : `${cat?.label} · platil ${payers}`} · {fmtDate(tx.date)}
           {extra}
         </div>
         {tx.note && <span className="note">{tx.note}</span>}

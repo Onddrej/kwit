@@ -54,7 +54,7 @@ export function TxForm({ group, tx, events = [] }: { group: Group; tx?: Transact
   const [title, setTitle] = useState(tx && tx.type === "expense" ? tx.title : "");
   const [note, setNote] = useState(tx?.note ?? "");
   const [date, setDate] = useState(tx?.date ?? today());
-  const [category, setCategory] = useState<CategoryId>(tx?.category ?? "other");
+  const [category, setCategory] = useState<CategoryId>(tx?.category && tx.category !== "settlement" ? tx.category : "other");
   const [expr, setExpr] = useState(tx ? fmt(tx.originalAmount ?? tx.amount) : "");
   // mena zadania: základná mena skupiny alebo cudzia (prepočíta sa kurzom na základnú)
   const [cur, setCur] = useState(tx?.originalCurrency ?? group.currency);
@@ -147,7 +147,7 @@ export function TxForm({ group, tx, events = [] }: { group: Group; tx?: Transact
     } else {
       const name = (id: string) => members.find((m) => m.id === id)?.name ?? "?";
       saveTransaction({
-        ...base, type, title: `${name(from)} → ${name(to)}`,
+        ...base, type, category: tx?.category === "settlement" ? ("settlement" as const) : undefined, title: `${name(from)} → ${name(to)}`,
         payers: [{ memberId: from, amount }], splitMode: "exact", shares: [{ memberId: to, value: amount }],
       });
     }

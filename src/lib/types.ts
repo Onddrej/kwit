@@ -49,13 +49,15 @@ export const CATEGORIES = [
   { id: "other", label: "Iné", icon: "📦" },
 ] as const;
 export type CategoryId = (typeof CATEGORIES)[number]["id"];
+/** Prevody zaznamenané z navrhovaného vyrovnania majú kategóriu "settlement". */
+export type TxCategory = CategoryId | "settlement";
 
 export interface Transaction {
   id: string;
   groupId: string;
   type: "expense" | "transfer";
   /** Kategória výdavku; chýba pri prevodoch a pri starších záznamoch (berie sa ako "other"). */
-  category?: CategoryId;
+  category?: TxCategory;
   title: string;
   note?: string;
   /** Dátum vo formáte YYYY-MM-DD. */
@@ -86,7 +88,7 @@ export interface Payment {
 export interface TxSnapshot {
   title: string;
   type: "expense" | "transfer";
-  category?: CategoryId | null;
+  category?: TxCategory | null;
   date: string;
   amount: Cents;
   note?: string | null;

@@ -12,7 +12,7 @@ export const CATEGORY_COLORS: Record<CategoryId, string> = {
   other: "#9aaaa3",
 };
 
-export const categoryOf = (tx: Transaction): CategoryId => tx.category ?? "other";
+export const categoryOf = (tx: Transaction): CategoryId => (tx.category && tx.category !== "settlement" ? tx.category : "other");
 
 export interface CategoryTotal {
   id: CategoryId;

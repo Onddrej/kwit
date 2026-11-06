@@ -116,6 +116,7 @@ a.rowi:active, button.rowi:active { background: #f7fbf9; }
 .ti { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 12px; flex: none; }
 .ti.e { background: #fde8e5; color: var(--neg); }
 .ti.t { background: #e3eefb; color: #3b62b8; }
+.ti.s { background: #dcf3ea; color: var(--ac-dk); }
 
 /* spodná lišta */
 .nav {

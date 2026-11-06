@@ -22,7 +22,7 @@ export function eventText(e: HistoryEvent, group: Group): string {
   const who = group.members.find((m) => m.id === e.author)?.name;
   const subject = who ?? "Niekto";
   const snap = e.after ?? e.before;
-  const label = snap?.type === "transfer" ? "prevod" : "výdavok";
+  const label = snap?.category === "settlement" ? "vyrovnanie" : snap?.type === "transfer" ? "prevod" : "výdavok";
   const what = snap?.title ? `${label} ${snap.title}` : label;
   const amount = snap?.amount ? ` · ${fmt(snap.amount)} €` : "";
   switch (e.action) {
