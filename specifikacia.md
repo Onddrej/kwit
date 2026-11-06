@@ -46,6 +46,8 @@ Webová aplikácia na zdieľanie skupinových výdavkov, inšpirovaná Settle Up
 * Pri delení, ktoré nevychádza na centy (napr. 10 € na 3), dostane zvyšný cent prvý účastník
 * Každý výdavok má jednu z 7 kategórií: Letenky, Ubytovanie, Doprava, Jedlo, Atrakcie, Pitie, Iné (predvolená je Iné); prevody kategóriu nemajú
 * Transakcie možno upravovať a mazať; každá zmena sa zobrazí v histórii aktivity
+* Základná mena skupiny je zatiaľ vždy EUR; výber inej základnej meny až neskôr
+* Výdavok možno zadať aj v inej mene (napr. marocký dirham): suma sa hneď prepočíta na eurá podľa aktuálneho kurzu a ukladá sa v eurách; spolu s ňou sa uloží pôvodná suma, mena a použitý kurz, ktorý sa dá ručne upraviť; zostatky sa počítajú len z eur a kurz sa po zadaní už nemení
 
 ## Zostatky a vyrovnanie
 
