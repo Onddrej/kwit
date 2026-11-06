@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { LogoMark } from "@/components/Logo";
 import { Avatar, BottomNav, GroupPhoto, Loading } from "@/components/ui";
 import { computeBalances } from "@/lib/balances";
 import { fmt, fmtSigned, plural } from "@/lib/format";
@@ -23,7 +24,8 @@ export default function Home() {
   return (
     <main className="screen">
       <div className="hdr" style={{ margin: "10px 0 14px" }}>
-        <div>
+        <span className="home-logo"><LogoMark tile size={38} /></span>
+        <div style={{ flex: 1 }}>
           <div className="eyebrow">{me ? `Ahoj, ${me.name}` : "Ahoj"}</div>
           <h1 className="h1" style={{ marginTop: 2 }}>Tvoje skupiny</h1>
         </div>
@@ -32,6 +34,7 @@ export default function Home() {
 
       {rows.length === 0 ? (
         <div className="card empty">
+          <div className="coinbox"><LogoMark anim="float" tone="green" size={84} /></div>
           <div className="h1" style={{ fontSize: 22 }}>Zatiaľ žiadna skupina</div>
           <p className="mu">Pripoj sa odkazom od správcu skupiny, alebo sa prihlás a založ vlastnú pre výlet, byt či obedy.</p>
           <Link href="/groups/new" className="btn block lg">+ Nová skupina</Link>

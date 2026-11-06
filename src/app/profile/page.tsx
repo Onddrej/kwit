@@ -4,6 +4,7 @@ import { Icon } from "@/components/icons";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { InstallCard } from "@/components/InstallCard";
+import { LogoMark } from "@/components/Logo";
 import { BottomNav, Header, Loading } from "@/components/ui";
 import { sendLoginLink, signOut, useUser } from "@/lib/auth";
 import { resetAll, useData } from "@/lib/store";
@@ -42,7 +43,7 @@ export default function Profile() {
             Prihlásiť sa musí len ten, kto zakladá skupiny. Ostatní sa pripájajú odkazom a účet nepotrebujú. Pošleme ti odkaz na e-mail, heslo netreba.
           </p>
           {sent === "ok" ? (
-            <div className="banner ok">Odkaz je na ceste na {email}. Otvor ho v tomto zariadení.</div>
+            <div className="banner ok"><LogoMark anim="flip" tone="green" size={30} /><span>Odkaz je na ceste na {email}. Otvor ho v tomto zariadení.</span></div>
           ) : (
             <form onSubmit={(e) => { e.preventDefault(); void login(); }}>
               <div className="card" style={{ boxShadow: "none", background: "var(--bg)" }}>

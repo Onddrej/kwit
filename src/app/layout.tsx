@@ -7,7 +7,9 @@ const dm = DM_Sans({ subsets: ["latin", "latin-ext"], variable: "--font-dm" });
 const head = Plus_Jakarta_Sans({ subsets: ["latin", "latin-ext"], variable: "--font-head", weight: ["600", "700", "800"] });
 
 export const metadata: Metadata = {
+  metadataBase: new URL("https://kwit-split.vercel.app"),
   title: "Kwit",
+  openGraph: { title: "Kwit", description: "Zdieľanie skupinových výdavkov", siteName: "Kwit", locale: "sk_SK", type: "website" },
   description: "Zdieľanie skupinových výdavkov",
   appleWebApp: { capable: true, title: "Kwit", statusBarStyle: "default" },
   icons: { icon: "/icon.svg", apple: "/apple-touch-icon.png" },

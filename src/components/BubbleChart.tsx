@@ -1,5 +1,6 @@
 "use client";
 
+import { LogoMark } from "./Logo";
 import { useEffect, useRef, useState } from "react";
 import { layoutBubbles } from "@/lib/bubbles";
 import { fmtSigned } from "@/lib/format";
@@ -27,7 +28,10 @@ export function BubbleChart({ members, balances, height = 220 }: { members: Memb
     <div>
       <div ref={ref} className="bubbles" style={{ height }}>
         {allZero ? (
-          <div className="mu center" style={{ paddingTop: height / 2 - 10 }}>Všetci sú vyrovnaní</div>
+          <div className="coinbox" style={{ height, justifyContent: "center" }}>
+            <LogoMark anim="settled-once" tone="green" size={72} />
+            <span className="mu">Všetci sú vyrovnaní</span>
+          </div>
         ) : (
           layout.map((b) => {
             const m = members.find((x) => x.id === b.id)!;

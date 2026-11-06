@@ -2,6 +2,8 @@
 
 import { useEffect } from "react";
 import { initInstall } from "@/lib/install";
+import { LogoMark } from "./Logo";
+import { Splash } from "./Splash";
 import { startSync, useSyncStatus } from "@/lib/store";
 
 /** Spúšťa synchronizáciu so serverom a ukazuje, keď sú zmeny len lokálne. */
@@ -15,11 +17,17 @@ export function SyncProvider() {
       void navigator.serviceWorker.register("/sw.js").catch(() => {});
     }
   }, []);
-  if (!offline && !pending) return null;
-  return (
+  const bar = !offline && !pending ? null : (
     <div className="syncbar" role="status">
+      {!offline && <LogoMark anim="load" tone="current" size={12} className="syncbar-coin" />}
       {offline ? "Bez pripojenia" : "Odosielam zmeny"}
       {pending ? ` · čaká ${pending} ${pending === 1 ? "zmena" : pending < 5 ? "zmeny" : "zmien"}` : ""}
     </div>
+  );
+  return (
+    <>
+      <Splash />
+      {bar}
+    </>
   );
 }

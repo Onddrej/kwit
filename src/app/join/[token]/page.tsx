@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
+import { LogoMark } from "@/components/Logo";
 import { Header } from "@/components/ui";
 import { joinGroup } from "@/lib/store";
 
@@ -33,7 +34,10 @@ export default function Join() {
           <Link className="btn" href="/">Späť na skupiny</Link>
         </div>
       ) : (
-        <div className="card empty" aria-busy="true"><p className="mu">Chvíľku…</p></div>
+        <div className="card empty" aria-busy="true">
+          <div className="coinbox"><LogoMark anim="load" tone="green" size={72} /></div>
+          <p className="mu">Chvíľku…</p>
+        </div>
       )}
     </main>
   );

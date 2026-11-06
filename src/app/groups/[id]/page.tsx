@@ -7,6 +7,7 @@ import { AuthorPicker } from "@/components/AuthorPicker";
 import { BubbleChart } from "@/components/BubbleChart";
 import { CategorySummary } from "@/components/CategorySummary";
 import { Icon } from "@/components/icons";
+import { LogoMark } from "@/components/Logo";
 import { Avatar, BottomNav, GroupCover, GroupPhoto, Header, Loading, TxRow } from "@/components/ui";
 import { fmt, fmtSigned, plural, today } from "@/lib/format";
 import { addMember, deleteTransaction, removeMember, saveTransaction, updateGroup } from "@/lib/store";
@@ -119,7 +120,7 @@ export default function GroupPage() {
               ))}
             </div>
           ) : (
-            <div className="card" style={{ padding: 14 }}><span className="mu">Nikto nikomu nič nedlží.</span></div>
+            <div className="card" style={{ padding: 14, display: "flex", alignItems: "center", gap: 12 }}><LogoMark anim="settled-once" tone="green" size={32} /><span className="mu">Nikto nikomu nič nedlží.</span></div>
           )}
 
           <CategorySummary txs={txs} currency={group.currency} name={group.name} tools={false} />

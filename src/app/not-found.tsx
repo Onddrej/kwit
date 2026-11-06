@@ -1,0 +1,15 @@
+import Link from "next/link";
+import { LogoMark } from "@/components/Logo";
+
+export default function NotFound() {
+  return (
+    <main className="screen loadscreen">
+      <div className="coinbox" style={{ gap: 14 }}>
+        <LogoMark anim="float" tone="green" size={96} />
+        <h1 className="h1" style={{ fontSize: 24 }}>Táto stránka sa stratila</h1>
+        <p className="mu">Odkaz je nesprávny alebo stránka už neexistuje.</p>
+        <Link href="/" className="btn">Späť na skupiny</Link>
+      </div>
+    </main>
+  );
+}

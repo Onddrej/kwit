@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
 import { Icon } from "./icons";
+import { LogoMark } from "./Logo";
 import { applyKey, Keypad } from "./Keypad";
 import { HistoryRow } from "./History";
 import { Avatar, Header } from "./ui";
@@ -54,6 +55,7 @@ export function TxForm({ group, tx, events = [] }: { group: Group; tx?: Transact
   const [title, setTitle] = useState(tx && tx.type === "expense" ? tx.title : "");
   const [note, setNote] = useState(tx?.note ?? "");
   const [date, setDate] = useState(tx?.date ?? today());
+  const [saved, setSaved] = useState(false);
   const [category, setCategory] = useState<CategoryId>(tx?.category && tx.category !== "settlement" ? tx.category : "other");
   const [expr, setExpr] = useState(tx ? fmt(tx.originalAmount ?? tx.amount) : "");
   // mena zadania: základná mena skupiny alebo cudzia (prepočíta sa kurzom na základnú)
@@ -151,7 +153,8 @@ export function TxForm({ group, tx, events = [] }: { group: Group; tx?: Transact
         payers: [{ memberId: from, amount }], splitMode: "exact", shares: [{ memberId: to, value: amount }],
       });
     }
-    router.replace(back);
+    setSaved(true);
+    setTimeout(() => router.replace(back), 900);
   };
 
   /** Pri prepnutí módu predvyplní hodnoty tak, aby delenie hneď sedelo (rovnaké diely). */
@@ -175,6 +178,12 @@ export function TxForm({ group, tx, events = [] }: { group: Group; tx?: Transact
 
   return (
     <main className="screen form">
+      {saved && (
+        <div className="saved-overlay" role="status">
+          <LogoMark anim="split" tone="green" size={96} />
+          <span>Uložené</span>
+        </div>
+      )}
       <Header
         left={<button className="icon-btn" onClick={() => router.back()} aria-label="Zavrieť"><Icon name="close" /></button>}
         title={tx ? (type === "expense" ? "Upraviť výdavok" : "Upraviť prevod") : type === "expense" ? "Nový výdavok" : "Nový prevod"}

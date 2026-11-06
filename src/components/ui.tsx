@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import type { ReactNode } from "react";
 import { Icon, type IconName } from "./icons";
+import { LogoMark } from "./Logo";
 import { useUser } from "@/lib/auth";
 import { fmt, fmtDate } from "@/lib/format";
 import { CATEGORIES, type Group, type Member, type Transaction } from "@/lib/types";
@@ -77,6 +78,10 @@ export function BottomNav({ active, plusHref }: { active: "groups" | "activity" 
   );
   return (
     <nav className="nav" aria-label="Hlavná navigácia">
+      <Link href="/" className="nav-logo lg-hoverbox" aria-label="Kwit, domov">
+        <LogoMark tile anim="hover" size={36} />
+        <span>kwit</span>
+      </Link>
       <div className="nav-label l1">Menu</div>
       {item("groups", "/", "home", "Skupiny")}
       {item("activity", "/activity", "act", "Aktivita")}
@@ -121,5 +126,9 @@ export function TxRow({ tx, members, href, extra }: { tx: Transaction; members: 
 }
 
 export function Loading() {
-  return <div className="screen" aria-busy="true" />;
+  return (
+    <div className="screen loadscreen" aria-busy="true">
+      <LogoMark anim="load" tone="green" size={64} />
+    </div>
+  );
 }
