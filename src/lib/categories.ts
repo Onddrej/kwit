@@ -36,6 +36,14 @@ export function totalsByCategory(txs: Transaction[]): CategoryTotal[] {
   return rows;
 }
 
+/** Podiel člena na jednom výdavku v centoch (prevody a výdavky bez neho dávajú 0). */
+export function myShareOf(tx: Transaction, memberId: string): Cents {
+  if (tx.type !== "expense") return 0;
+  const { amounts } = computeSplit(tx.amount, tx.splitMode, tx.shares);
+  const i = tx.shares.findIndex((s) => s.memberId === memberId);
+  return i < 0 ? 0 : amounts[i] ?? 0;
+}
+
 /**
  * Výdavky vo výške podielu jedného člena (to, čo reálne minul). Prevody a výdavky, na ktorých sa nepodieľa, sa vynechajú.
  * Výsledok sa dá použiť v totalsByCategory aj summaryTable.

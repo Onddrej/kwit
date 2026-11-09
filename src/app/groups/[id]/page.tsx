@@ -9,12 +9,14 @@ import { BubbleChart } from "@/components/BubbleChart";
 import { CategorySummary } from "@/components/CategorySummary";
 import { Icon } from "@/components/icons";
 import { LogoMark } from "@/components/Logo";
+import { MyBalanceCard, MyView, ScopePill, WhoAmICard } from "@/components/MyView";
 import { Avatar, BottomNav, GroupCover, GroupPhoto, Header, Loading, TxRow } from "@/components/ui";
 import { memberColor } from "@/lib/colors";
 import { LIMITS, memberNameProblem } from "@/lib/limits";
 import { fmt, fmtSigned, plural, today } from "@/lib/format";
 import { addMember, deleteTransaction, removeMember, saveTransaction, updateGroup } from "@/lib/store";
 import type { Payment } from "@/lib/types";
+import { useTripScope } from "@/lib/tripScope";
 import { useGroup } from "@/lib/useGroup";
 
 type Tab = "balances" | "transactions" | "members";
@@ -22,6 +24,7 @@ type Tab = "balances" | "transactions" | "members";
 export default function GroupPage() {
   const { id } = useParams<{ id: string }>();
   const view = useGroup(id);
+  const scope = useTripScope();
   const [tab, setTab] = useState<Tab>("balances");
   const [toast, setToast] = useState<{ text: string; undo?: () => void } | null>(null);
   const [memberFilter, setMemberFilter] = useState("");
@@ -47,6 +50,9 @@ export default function GroupPage() {
 
   const { group, txs, balances, payments } = view;
   const name = (mid: string) => group.members.find((m) => m.id === mid)?.name ?? "?";
+  // zjednodušený pohľad má zmysel len pri skupine s viac než jedným členom
+  const multi = group.members.length > 1;
+  const mine = multi && scope === "mine";
   const usedIds = new Set(txs.flatMap((t) => [...t.payers.map((p) => p.memberId), ...t.shares.map((s) => s.memberId)]));
 
   const record = (p: Payment) => {
@@ -101,137 +107,151 @@ export default function GroupPage() {
 
       {group.archived && <div className="banner info" style={{ marginBottom: 10 }}>Archivovaná skupina, len na čítanie.</div>}
 
-      <div className="seg" role="tablist">
-        {([["balances", "Zostatky"], ["transactions", "Transakcie"], ["members", "Členovia"]] as const).map(([k, l]) => (
-          <button key={k} role="tab" aria-selected={tab === k} className={tab === k ? "on" : ""} onClick={() => setTab(k)}>{l}</button>
-        ))}
-      </div>
-
-      {tab === "balances" && (
+      {multi && (
         <>
-          <div className="card" style={{ marginTop: 10, padding: "10px 10px 12px" }}>
-            <BubbleChart members={group.members} balances={balances} groupName={group.name} groupColor={group.color} />
-          </div>
+          {group.meId && <MyBalanceCard group={group} balance={balances.get(group.meId) ?? 0} />}
+          <ScopePill />
+          {!group.meId && <WhoAmICard group={group} />}
+        </>
+      )}
 
-          <div className="sec"><b>Navrhované vyrovnanie</b><span className="mu small">{payments.length ? plural(payments.length, "platba", "platby", "platieb") : ""}</span></div>
-          {payments.length ? (
-            <div className="card list">
-              {payments.map((p) => (
-                <div key={p.from + p.to} className="rowi pay-row">
-                  <Avatar name={name(p.from)} small color={memberColor(group, p.from)} />
-                  <div className="pay-main">
-                    <div className="pay-names"><b>{name(p.from)}</b><span className="mu">→</span><b>{name(p.to)}</b></div>
-                    <span className="amt pill pos">{fmt(p.amount)} €</span>
-                  </div>
-                  {!group.archived && <button className="btn sm" onClick={() => record(p)}>Zaznamenať</button>}
-                </div>
-              ))}
+      {mine && group.meId && <MyView group={group} txs={txs} payments={payments} archived={group.archived} onRecord={record} />}
+
+      {!mine && (
+        <>
+        <div className="seg" role="tablist">
+          {([["balances", "Zostatky"], ["transactions", "Transakcie"], ["members", "Členovia"]] as const).map(([k, l]) => (
+            <button key={k} role="tab" aria-selected={tab === k} className={tab === k ? "on" : ""} onClick={() => setTab(k)}>{l}</button>
+          ))}
+        </div>
+
+        {tab === "balances" && (
+          <>
+            <div className="card" style={{ marginTop: 10, padding: "10px 10px 12px" }}>
+              <BubbleChart members={group.members} balances={balances} groupName={group.name} groupColor={group.color} />
             </div>
-          ) : (
-            <div className="card" style={{ padding: 14, display: "flex", alignItems: "center", gap: 12 }}><LogoMark anim="settled-once" tone="green" size={32} /><span className="mu">Nikto nikomu nič nedlží.</span></div>
-          )}
 
-          <CategorySummary txs={txs} currency={group.currency} name={group.name} tools={false} />
+            <div className="sec"><b>Navrhované vyrovnanie</b><span className="mu small">{payments.length ? plural(payments.length, "platba", "platby", "platieb") : ""}</span></div>
+            {payments.length ? (
+              <div className="card list">
+                {payments.map((p) => (
+                  <div key={p.from + p.to} className="rowi pay-row">
+                    <Avatar name={name(p.from)} small color={memberColor(group, p.from)} />
+                    <div className="pay-main">
+                      <div className="pay-names"><b>{name(p.from)}</b><span className="mu">→</span><b>{name(p.to)}</b></div>
+                      <span className="amt pill pos">{fmt(p.amount)} €</span>
+                    </div>
+                    {!group.archived && <button className="btn sm" onClick={() => record(p)}>Zaznamenať</button>}
+                  </div>
+                ))}
+              </div>
+            ) : (
+              <div className="card" style={{ padding: 14, display: "flex", alignItems: "center", gap: 12 }}><LogoMark anim="settled-once" tone="green" size={32} /><span className="mu">Nikto nikomu nič nedlží.</span></div>
+            )}
 
-          <div className="sec"><b>Posledné transakcie</b>{txs.length > 5 && <button className="mu small" onClick={() => setTab("transactions")}>Všetky ({txs.length})</button>}</div>
-          {txs.length ? (
-            <>
-              <div className="card list">{txs.slice(0, 5).map((t) => <TxRow key={t.id} tx={t} members={group.members} href={`/groups/${group.id}/tx/${t.id}`} />)}</div>
-              {txs.length > 5 && <button className="btn soft block" style={{ marginTop: 10 }} onClick={() => setTab("transactions")}>Zobraziť všetky transakcie</button>}
-            </>
-          ) : (
-            <div className="card empty"><p className="mu">Zatiaľ žiadne výdavky. Pridaj prvý tlačidlom plus.</p></div>
-          )}
+            <CategorySummary txs={txs} currency={group.currency} name={group.name} tools={false} />
 
-          <div className="sec"><b>Členovia</b>{group.members.length > 3 && <button className="mu small" onClick={() => setTab("members")}>Všetci ({group.members.length})</button>}</div>
-          <div className="card list">
-            {[...group.members]
-              .sort((x, y) => Math.abs(balances.get(y.id) ?? 0) - Math.abs(balances.get(x.id) ?? 0))
-              .slice(0, 3)
-              .map((m) => {
+            <div className="sec"><b>Posledné transakcie</b>{txs.length > 5 && <button className="mu small" onClick={() => setTab("transactions")}>Všetky ({txs.length})</button>}</div>
+            {txs.length ? (
+              <>
+                <div className="card list">{txs.slice(0, 5).map((t) => <TxRow key={t.id} tx={t} members={group.members} href={`/groups/${group.id}/tx/${t.id}`} />)}</div>
+                {txs.length > 5 && <button className="btn soft block" style={{ marginTop: 10 }} onClick={() => setTab("transactions")}>Zobraziť všetky transakcie</button>}
+              </>
+            ) : (
+              <div className="card empty"><p className="mu">Zatiaľ žiadne výdavky. Pridaj prvý tlačidlom plus.</p></div>
+            )}
+
+            <div className="sec"><b>Členovia</b>{group.members.length > 3 && <button className="mu small" onClick={() => setTab("members")}>Všetci ({group.members.length})</button>}</div>
+            <div className="card list">
+              {[...group.members]
+                .sort((x, y) => Math.abs(balances.get(y.id) ?? 0) - Math.abs(balances.get(x.id) ?? 0))
+                .slice(0, 3)
+                .map((m) => {
+                  const b = balances.get(m.id) ?? 0;
+                  return (
+                    <button key={m.id} className="rowi" onClick={() => setTab("members")}>
+                      <Avatar name={m.name} color={memberColor(group, m.id)} />
+                      <div className="grow"><div className="tx-head"><b className="clamp2">{m.name}</b>{group.meId === m.id && <span className="tag">ty</span>}</div></div>
+                      <span className={`amt pill ${b > 0 ? "pos" : b < 0 ? "neg" : "mu"}`}>{fmtSigned(b)} €</span>
+                    </button>
+                  );
+                })}
+            </div>
+            {group.members.length > 3 && <button className="btn soft block" style={{ marginTop: 10 }} onClick={() => setTab("members")}>Zobraziť všetkých členov</button>}
+          </>
+        )}
+
+        {tab === "transactions" && (
+          <>
+            <div className="chips" style={{ margin: "10px 0 2px" }}>
+              <Select
+                ariaLabel="Filter podľa člena"
+                value={memberFilter}
+                onChange={setMemberFilter}
+                options={[{ value: "", label: "Všetci" }, ...group.members.map((m) => ({ value: m.id, label: m.name }))]}
+              />
+              <Select
+                ariaLabel="Filter podľa typu"
+                value={typeFilter}
+                onChange={(v) => setTypeFilter(v as typeof typeFilter)}
+                options={[{ value: "", label: "Výdavky aj prevody" }, { value: "expense", label: "Len výdavky" }, { value: "transfer", label: "Len prevody" }]}
+              />
+            </div>
+            <div className="sec"><b>{plural(filtered.length, "transakcia", "transakcie", "transakcií")}</b><span className="mu small">výdavky spolu {fmt(filteredSum)} €</span></div>
+            {filtered.length ? (
+              <div className="card list">{filtered.map((t) => <TxRow key={t.id} tx={t} members={group.members} href={`/groups/${group.id}/tx/${t.id}`} />)}</div>
+            ) : (
+              <div className="card empty"><p className="mu">Nič tu nie je.</p></div>
+            )}
+          </>
+        )}
+
+        {tab === "members" && (
+          <>
+            <div className="card list" style={{ marginTop: 10 }}>
+              {group.members.map((m) => {
                 const b = balances.get(m.id) ?? 0;
+                const isMe = group.meId === m.id;
+                const removable = b === 0 && !usedIds.has(m.id);
                 return (
-                  <button key={m.id} className="rowi" onClick={() => setTab("members")}>
+                  <div key={m.id} className="rowi">
                     <Avatar name={m.name} color={memberColor(group, m.id)} />
-                    <div className="grow"><div className="tx-head"><b className="clamp2">{m.name}</b>{group.meId === m.id && <span className="tag">ty</span>}</div></div>
-                    <span className={`amt pill ${b > 0 ? "pos" : b < 0 ? "neg" : "mu"}`}>{fmtSigned(b)} €</span>
-                  </button>
+                    <div className="grow">
+                      <div className="tx-head"><b className="clamp2">{m.name}</b>{isMe && <span className="tag">ty</span>}</div>
+                      <div className={`small tn ${b > 0 ? "pos" : b < 0 ? "neg" : "mu"}`} style={{ marginTop: 2 }}>{fmtSigned(b)} €</div>
+                    </div>
+                    {!isMe && <button className="btn sm soft" onClick={() => updateGroup(group.id, { meId: m.id })}>To som ja</button>}
+                    {removable ? (
+                      <button className="btn sm red" onClick={() => removeMember(group.id, m.id)}>Odstrániť</button>
+                    ) : (
+                      <span className="mu small" title={b !== 0 ? "Člen má nenulový zostatok" : "Člen má transakcie"} style={{ display: "flex", gap: 4, alignItems: "center" }}>
+                        <Icon name="lock" size={14} />
+                      </span>
+                    )}
+                  </div>
                 );
               })}
-          </div>
-          {group.members.length > 3 && <button className="btn soft block" style={{ marginTop: 10 }} onClick={() => setTab("members")}>Zobraziť všetkých členov</button>}
-        </>
-      )}
-
-      {tab === "transactions" && (
-        <>
-          <div className="chips" style={{ margin: "10px 0 2px" }}>
-            <Select
-              ariaLabel="Filter podľa člena"
-              value={memberFilter}
-              onChange={setMemberFilter}
-              options={[{ value: "", label: "Všetci" }, ...group.members.map((m) => ({ value: m.id, label: m.name }))]}
-            />
-            <Select
-              ariaLabel="Filter podľa typu"
-              value={typeFilter}
-              onChange={(v) => setTypeFilter(v as typeof typeFilter)}
-              options={[{ value: "", label: "Výdavky aj prevody" }, { value: "expense", label: "Len výdavky" }, { value: "transfer", label: "Len prevody" }]}
-            />
-          </div>
-          <div className="sec"><b>{plural(filtered.length, "transakcia", "transakcie", "transakcií")}</b><span className="mu small">výdavky spolu {fmt(filteredSum)} €</span></div>
-          {filtered.length ? (
-            <div className="card list">{filtered.map((t) => <TxRow key={t.id} tx={t} members={group.members} href={`/groups/${group.id}/tx/${t.id}`} />)}</div>
-          ) : (
-            <div className="card empty"><p className="mu">Nič tu nie je.</p></div>
-          )}
-        </>
-      )}
-
-      {tab === "members" && (
-        <>
-          <div className="card list" style={{ marginTop: 10 }}>
-            {group.members.map((m) => {
-              const b = balances.get(m.id) ?? 0;
-              const isMe = group.meId === m.id;
-              const removable = b === 0 && !usedIds.has(m.id);
-              return (
-                <div key={m.id} className="rowi">
-                  <Avatar name={m.name} color={memberColor(group, m.id)} />
-                  <div className="grow">
-                    <div className="tx-head"><b className="clamp2">{m.name}</b>{isMe && <span className="tag">ty</span>}</div>
-                    <div className={`small tn ${b > 0 ? "pos" : b < 0 ? "neg" : "mu"}`} style={{ marginTop: 2 }}>{fmtSigned(b)} €</div>
-                  </div>
-                  {!isMe && <button className="btn sm soft" onClick={() => updateGroup(group.id, { meId: m.id })}>To som ja</button>}
-                  {removable ? (
-                    <button className="btn sm red" onClick={() => removeMember(group.id, m.id)}>Odstrániť</button>
-                  ) : (
-                    <span className="mu small" title={b !== 0 ? "Člen má nenulový zostatok" : "Člen má transakcie"} style={{ display: "flex", gap: 4, alignItems: "center" }}>
-                      <Icon name="lock" size={14} />
-                    </span>
-                  )}
-                </div>
-              );
-            })}
-          </div>
-          <p className="mu small" style={{ margin: "8px 4px 0" }}>Člena so zostatkom alebo s transakciami nemožno odstrániť.</p>
-          <form
-            className="card field"
-            style={{ marginTop: 12 }}
-            onSubmit={(e) => {
-              e.preventDefault();
-              const p = group.members.length >= LIMITS.members ? `Skupina môže mať najviac ${LIMITS.members} členov.` : memberNameProblem(newMember, group.members.map((m) => m.name));
-              setMemberError(p);
-              if (p) return;
-              addMember(group.id, newMember);
-              setNewMember("");
-            }}
-          >
-            <label htmlFor="new-m">Nový člen</label>
-            <input id="new-m" value={newMember} maxLength={LIMITS.member} onChange={(e) => { setNewMember(e.target.value); setMemberError(""); }} placeholder="meno" enterKeyHint="done" aria-invalid={!!memberError} />
-            <button className="btn sm" type="submit" disabled={!newMember.trim()}>Pridať</button>
-          </form>
-          {memberError && <div className="banner warn" style={{ marginTop: 8 }} role="alert"><Icon name="alert" size={16} /> {memberError}</div>}
+            </div>
+            <p className="mu small" style={{ margin: "8px 4px 0" }}>Člena so zostatkom alebo s transakciami nemožno odstrániť.</p>
+            <form
+              className="card field"
+              style={{ marginTop: 12 }}
+              onSubmit={(e) => {
+                e.preventDefault();
+                const p = group.members.length >= LIMITS.members ? `Skupina môže mať najviac ${LIMITS.members} členov.` : memberNameProblem(newMember, group.members.map((m) => m.name));
+                setMemberError(p);
+                if (p) return;
+                addMember(group.id, newMember);
+                setNewMember("");
+              }}
+            >
+              <label htmlFor="new-m">Nový člen</label>
+              <input id="new-m" value={newMember} maxLength={LIMITS.member} onChange={(e) => { setNewMember(e.target.value); setMemberError(""); }} placeholder="meno" enterKeyHint="done" aria-invalid={!!memberError} />
+              <button className="btn sm" type="submit" disabled={!newMember.trim()}>Pridať</button>
+            </form>
+            {memberError && <div className="banner warn" style={{ marginTop: 8 }} role="alert"><Icon name="alert" size={16} /> {memberError}</div>}
+          </>
+        )}
         </>
       )}
 

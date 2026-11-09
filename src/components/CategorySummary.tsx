@@ -9,7 +9,7 @@ import { fmt } from "@/lib/format";
 import type { Transaction } from "@/lib/types";
 
 /** Súčty po kategóriách a kopírovanie tabuľky do Excelu / Google Sheets. */
-export function CategorySummary({ txs, currency, name, tools = true, autoDays, groupId }: { txs: Transaction[]; currency: string; name: string; tools?: boolean; autoDays?: number; groupId?: string }) {
+export function CategorySummary({ txs, currency, name, tools = true, autoDays, groupId, title = "Výdavky podľa kategórií" }: { txs: Transaction[]; currency: string; name: string; tools?: boolean; autoDays?: number; groupId?: string; title?: string }) {
   const auto = autoDays ?? tripDays(txs);
   const saved = useTripDaysMap();
   const [copied, setCopied] = useState<"ok" | "fail" | null>(null);
@@ -45,7 +45,7 @@ export function CategorySummary({ txs, currency, name, tools = true, autoDays, g
   return (
     <>
       <div className="sec">
-        <b>Výdavky podľa kategórií</b>
+        <b>{title}</b>
         <span className="mu small tn">{fmt(total)} {unit}</span>
       </div>
       <div className="card" style={{ padding: "6px 14px 14px" }}>

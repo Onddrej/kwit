@@ -143,3 +143,14 @@ describe("myShareTxs", () => {
     expect(myShareTxs(txs, "b").map((t) => t.amount)).toEqual([1000, 500]);
   });
 });
+
+import { myShareOf } from "./categories";
+
+describe("myShareOf", () => {
+  it("vráti podiel člena na výdavku a 0 pre prevod alebo cudzí výdavok", () => {
+    const e = tx({ amount: 1000, splitMode: "equal", shares: ["a", "b", "c"].map((memberId) => ({ memberId, value: 1 })) });
+    expect([myShareOf(e, "a"), myShareOf(e, "b"), myShareOf(e, "c")].reduce((x, y) => x + y, 0)).toBe(1000);
+    expect(myShareOf(e, "z")).toBe(0);
+    expect(myShareOf(tx({ type: "transfer", amount: 500, splitMode: "exact", shares: [{ memberId: "a", value: 500 }] }), "a")).toBe(0);
+  });
+});
