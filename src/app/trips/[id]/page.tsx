@@ -9,6 +9,7 @@ import { myShareTxs, totalsByCategory, tripDays } from "@/lib/categories";
 import { fmt, fmtDate, plural } from "@/lib/format";
 import { ScopeToggle } from "@/components/ScopeToggle";
 import { useTripScope } from "@/lib/tripScope";
+import { useTripDaysMap } from "@/lib/tripDays";
 import { useGroup } from "@/lib/useGroup";
 
 /** Detail výletu: koláč podľa kategórií, súčty a kopírovanie tabuľky do Excelu. */
@@ -16,6 +17,7 @@ export default function TripDetail() {
   const { id } = useParams<{ id: string }>();
   const view = useGroup(id);
   const scope = useTripScope();
+  const savedDays = useTripDaysMap();
   if (view.loading) return <Loading />;
   if (!view.group)
     return (
@@ -31,7 +33,7 @@ export default function TripDetail() {
   const allTotal = totalsByCategory(txs).reduce((a, t) => a + t.total, 0);
   const totals = totalsByCategory(scoped);
   const total = totals.reduce((a, t) => a + t.total, 0);
-  const days = tripDays(txs);
+  const days = savedDays[group.id] ?? tripDays(txs);
   const dates = txs.filter((t) => t.type === "expense").map((t) => t.date).sort();
 
   return (
@@ -64,7 +66,7 @@ export default function TripDetail() {
             </Donut>
             <Legend totals={totals} />
           </div>
-          <CategorySummary txs={scoped} currency={group.currency} name={group.name} autoDays={days} />
+          <CategorySummary txs={scoped} currency={group.currency} name={group.name} autoDays={tripDays(txs)} groupId={group.id} />
         </>
       ) : (
         <div className="card empty"><p className="mu">Zatiaľ žiadne výdavky.</p></div>

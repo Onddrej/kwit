@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { setTripDays, useTripDaysMap } from "@/lib/tripDays";
 import { CATEGORY_COLORS, summaryTable, totalsByCategory, tripDays } from "@/lib/categories";
 import { tint } from "@/lib/colors";
 import { Icon } from "./icons";
@@ -8,11 +9,12 @@ import { fmt } from "@/lib/format";
 import type { Transaction } from "@/lib/types";
 
 /** Súčty po kategóriách a kopírovanie tabuľky do Excelu / Google Sheets. */
-export function CategorySummary({ txs, currency, name, tools = true, autoDays }: { txs: Transaction[]; currency: string; name: string; tools?: boolean; autoDays?: number }) {
+export function CategorySummary({ txs, currency, name, tools = true, autoDays, groupId }: { txs: Transaction[]; currency: string; name: string; tools?: boolean; autoDays?: number; groupId?: string }) {
   const auto = autoDays ?? tripDays(txs);
-  const [days, setDays] = useState<number | null>(null);
+  const saved = useTripDaysMap();
   const [copied, setCopied] = useState<"ok" | "fail" | null>(null);
-  const d = days ?? auto;
+  const d = (groupId ? saved[groupId] : undefined) ?? auto;
+  const setDays = (n: number) => groupId && setTripDays(groupId, n);
   const rows = totalsByCategory(txs);
   const total = rows.reduce((a, r) => a + r.total, 0);
   const max = Math.max(...rows.map((r) => r.total), 1);
@@ -65,7 +67,7 @@ export function CategorySummary({ txs, currency, name, tools = true, autoDays }:
           <label className="mu small" htmlFor="trip-days">Dní výletu</label>
           <div className="stepper">
             <button aria-label="Menej dní" onClick={() => setDays(Math.max(1, d - 1))}>−</button>
-            <input id="trip-days" inputMode="numeric" value={d} onChange={(e) => setDays(Math.min(999, Math.max(1, parseInt(e.target.value, 10) || 1)))} />
+            <input id="trip-days" inputMode="numeric" value={d} onChange={(e) => setDays(parseInt(e.target.value, 10) || 1)} />
             <button aria-label="Viac dní" onClick={() => setDays(d + 1)}>+</button>
           </div>
           <span className="mu small tn">{fmt(Math.round(total / d))} {unit} / deň</span>

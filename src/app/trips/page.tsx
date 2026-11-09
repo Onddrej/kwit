@@ -8,12 +8,14 @@ import { groupBanner } from "@/lib/colors";
 import { fmt, fmtDate, plural } from "@/lib/format";
 import { ScopeToggle } from "@/components/ScopeToggle";
 import { useData } from "@/lib/store";
+import { useTripDaysMap } from "@/lib/tripDays";
 import { useTripScope } from "@/lib/tripScope";
 
 /** Prehľad výletov: súčet výdavkov a rozpad podľa kategórií pre každú skupinu. */
 export default function Trips() {
   const data = useData();
   const scope = useTripScope();
+  const savedDays = useTripDaysMap();
   if (!data) return <Loading />;
 
   const trips = data.groups
@@ -24,7 +26,7 @@ export default function Trips() {
       const totals = totalsByCategory(mine ? myShareTxs(txs, g.meId!) : txs);
       const total = totals.reduce((a, t) => a + t.total, 0);
       const dates = txs.filter((t) => t.type === "expense").map((t) => t.date).sort();
-      return { g, totals, total, allTotal, whole: scope === "mine" && !g.meId, days: tripDays(txs), from: dates[0], to: dates[dates.length - 1] };
+      return { g, totals, total, allTotal, whole: scope === "mine" && !g.meId, days: savedDays[g.id] ?? tripDays(txs), from: dates[0], to: dates[dates.length - 1] };
     })
     .filter((t) => t.allTotal > 0)
     .sort((a, b) => b.from.localeCompare(a.from));
