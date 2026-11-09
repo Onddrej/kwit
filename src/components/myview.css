@@ -20,3 +20,12 @@
 .who-m:hover { background: var(--su2); }
 .who-more { margin-top: 12px; color: var(--ac-dk); font-weight: 700; font-size: 13.5px; padding: 6px 2px; }
 .who .field { margin-top: 10px; padding-left: 0; padding-right: 0; }
+
+/* potvrdenie platby */
+.cp-row { display: flex; align-items: center; gap: 10px; margin: 14px 0 10px; }
+.cp-amt { margin-left: auto; font-family: var(--font-head), sans-serif; font-size: 22px; letter-spacing: -0.02em; }
+.cp-text { font-weight: 600; font-size: 15px; overflow-wrap: anywhere; }
+.cp-btns { display: flex; gap: 8px; margin-top: 16px; }
+.cp-btns .btn { flex: 1; }
+.cp-btns .btn:last-child { flex: 2; }
+@media (min-width: 600px) { .sheet-back:has(.cp-btns) { align-items: center; } .sheet-back:has(.cp-btns) .sheet { border-radius: 24px; max-width: 420px; } }

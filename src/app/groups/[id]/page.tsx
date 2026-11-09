@@ -9,6 +9,7 @@ import { BubbleChart } from "@/components/BubbleChart";
 import { CategorySummary } from "@/components/CategorySummary";
 import { Icon } from "@/components/icons";
 import { LogoMark } from "@/components/Logo";
+import { ConfirmPayment } from "@/components/ConfirmPayment";
 import { MyBalanceCard, MyView, ScopePill, WhoAmICard } from "@/components/MyView";
 import { Avatar, BottomNav, GroupCover, GroupPhoto, Header, Loading, TxRow } from "@/components/ui";
 import { memberColor } from "@/lib/colors";
@@ -32,6 +33,7 @@ export default function GroupPage() {
   const [newMember, setNewMember] = useState("");
   const [memberError, setMemberError] = useState("");
   const [askAuthor, setAskAuthor] = useState<Payment | null>(null);
+  const [confirm, setConfirm] = useState<Payment | null>(null);
 
   useEffect(() => {
     if (!toast) return;
@@ -115,7 +117,7 @@ export default function GroupPage() {
         </>
       )}
 
-      {mine && group.meId && <MyView group={group} txs={txs} payments={payments} archived={group.archived} onRecord={record} />}
+      {mine && group.meId && <MyView group={group} txs={txs} payments={payments} archived={group.archived} onRecord={setConfirm} />}
 
       {!mine && (
         <>
@@ -141,7 +143,7 @@ export default function GroupPage() {
                       <div className="pay-names"><b>{name(p.from)}</b><span className="mu">→</span><b>{name(p.to)}</b></div>
                       <span className="amt pill pos">{fmt(p.amount)} €</span>
                     </div>
-                    {!group.archived && <button className="btn sm" onClick={() => record(p)}>Zaznamenať</button>}
+                    {!group.archived && <button className="btn sm" onClick={() => setConfirm(p)}>Zaznamenať</button>}
                   </div>
                 ))}
               </div>
@@ -253,6 +255,19 @@ export default function GroupPage() {
           </>
         )}
         </>
+      )}
+
+      {confirm && (
+        <ConfirmPayment
+          group={group}
+          payment={confirm}
+          onCancel={() => setConfirm(null)}
+          onConfirm={() => {
+            const p = confirm;
+            setConfirm(null);
+            record(p);
+          }}
+        />
       )}
 
       {askAuthor && (
