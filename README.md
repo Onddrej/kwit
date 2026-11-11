@@ -2,19 +2,28 @@
 
 Webová aplikácia na zdieľanie skupinových výdavkov (inšpirovaná Settle Up). Zadanie je v [specifikacia.md](specifikacia.md), dizajn v [design-final.html](design-final.html).
 
-## Prvá verzia (prototyp)
+## Čo appka vie
 
-- skupiny s fotkou, členovia (aj bez účtu)
-- výdavky a prevody s kalkulačkou, viacerými platiteľmi a delením rovnomerne, sumami, percentami alebo váhami
-- zostatky v bublinovom grafe a navrhované vyrovnanie, ktoré sa dá jedným klikom zaznamenať ako prevod
-- dáta sa zatiaľ ukladajú len v prehliadači (`src/lib/store.ts`), Supabase a prihlásenie prídu neskôr
+- skupiny s fotkou a farbou, členovia bez účtu; základná mena sa volí pri založení skupiny a potom sa nemení
+- výdavky a prevody s kalkulačkou, viacerými platiteľmi a delením rovnomerne, sumami, percentami alebo váhami; výdavok v inej mene sa prepočíta na menu skupiny
+- zostatky v bublinovom grafe a navrhované vyrovnanie, ktoré sa dá zaznamenať ako prevod
+- história zmien (Aktivita), prehľad výletov po kategóriách, export do CSV a tabuľka pre Excel
+- prihlásenie správcu odkazom na e-mail, zdieľanie skupiny tajným odkazom, archivácia
+- inštalovateľná PWA, ktorá funguje aj bez internetu
+
+## Ako sú uložené dáta
+
+- Zdroj pravdy je Supabase. V prehliadači je lokálna kópia (`src/lib/store.ts`), z ktorej appka číta a do ktorej zapisuje ako prvej.
+- Každá zmena ide do fronty a odošle sa na server, len čo je spojenie. Pri výpadku siete alebo dočasnej chybe servera vo fronte čaká. Ak ju server odmietne, presunie sa medzi neuložené zmeny, ktoré používateľ vidí a môže poslať znova. Potichu sa nezahodí nič.
+- Appka sa každých 15 sekúnd jedným malým dopytom opýta na verzie skupín (`get_versions`) a celú skupinu sťahuje len po zmene.
+- Service worker (`public/sw.js`) si vopred uloží kostru každej obrazovky a jej súbory, takže offline sa otvorí aj obrazovka, ktorú používateľ ešte nevidel. Novú obrazovku treba pridať do zoznamu `ROUTES` v tomto súbore.
 
 ## Spustenie
 
 ```bash
 npm install
 npm run dev     # http://localhost:3000
-npm test        # testy logiky delenia, zostatkov a vyrovnania
+npm test        # testy logiky delenia, zostatkov, vyrovnania a pravidiel synchronizácie
 npm run build
 ```
 
@@ -23,6 +32,7 @@ Next.js 16 (App Router) + TypeScript.
 ## Nasadenie a databáza
 
 - Ostrá verzia: https://kwit-split.vercel.app (Vercel, osobný účet `onddrej`; `kwit.vercel.app` je cudzia stránka, nie táto appka). Každý push do `main` sa nasadí automaticky.
-- Databáza: Supabase projekt `kwit` (región Európa). SQL je v `supabase/` (`001_schema.sql`, `002_currency.sql`, `003_auth_history.sql`), spúšťa sa postupne v SQL editore.
+- Databáza: Supabase projekt `kwit` (región Európa). SQL je v `supabase/`, súbory `001` až `007` sa spúšťajú postupne v SQL editore. Tabuľky sú zamknuté (RLS bez politík), všetko ide cez funkcie, ktoré overia tajný odkaz skupiny.
+- Po pridaní nového súboru do `supabase/` ho treba v SQL editore spustiť ručne. Appka je napísaná tak, aby fungovala pred spustením `007_versions.sql` aj po ňom.
 - Premenné prostredia: `NEXT_PUBLIC_SUPABASE_URL` a `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` (lokálne v `.env.local`, na Vercele v nastaveniach projektu). Sú verejné, bezpečnosť zabezpečujú databázové funkcie.
 - Prihlásenie správcu: odkaz na e-mail (Supabase Auth). Adresy sú v Authentication → URL Configuration.
