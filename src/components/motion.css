@@ -1,0 +1,109 @@
+/* Pohyb v aplikácii: oslava novej skupiny a jemné prechody (samostatný súbor, len pridáva animácie k existujúcim triedam) */
+
+:root {
+  --ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --ease-spring: cubic-bezier(0.3, 1.5, 0.5, 1);
+}
+
+/* ── oslava novej skupiny ─────────────────────────────────────────── */
+.gc {
+  position: fixed; inset: 0; z-index: 90; color: #fff; cursor: pointer;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 24px; text-align: center;
+  /* farba sa rozleje od tlačidla Vytvoriť skupinu v spodnej časti obrazovky */
+  animation: gc-reveal 0.6s var(--ease-out) both;
+}
+@keyframes gc-reveal { from { clip-path: circle(0 at 50% 94%); } to { clip-path: circle(150% at 50% 94%); } }
+
+.gc-stage { position: relative; width: 112px; height: 112px; margin-bottom: 26px; }
+.gc-tile { position: relative; width: 112px; height: 112px; animation: gc-pop 0.6s var(--ease-spring) 0.25s both; }
+.gc-tile .gphoto { box-shadow: 0 0 0 4px rgba(255, 255, 255, 0.95), 0 18px 40px rgba(0, 0, 0, 0.25); }
+@keyframes gc-pop { from { transform: scale(0.3) rotate(-14deg); opacity: 0; } 55% { opacity: 1; } to { transform: none; opacity: 1; } }
+
+.gc-check { position: absolute; right: -10px; bottom: -10px; width: 38px; height: 38px; border-radius: 50%; background: #fff; display: grid; place-items: center; box-shadow: 0 6px 16px rgba(0, 0, 0, 0.22); animation: gc-badge 0.45s var(--ease-spring) 0.62s both; }
+.gc-check path { fill: none; stroke: var(--ac); stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 24; stroke-dashoffset: 24; animation: gc-draw 0.3s ease-out 0.85s forwards; }
+@keyframes gc-badge { from { transform: scale(0); } to { transform: none; } }
+@keyframes gc-draw { to { stroke-dashoffset: 0; } }
+
+.gc-ring { position: absolute; inset: 0; border-radius: 30%; border: 2px solid rgba(255, 255, 255, 0.6); opacity: 0; animation: gc-ring 1.1s ease-out 0.45s both; }
+.gc-ring.r2 { animation-delay: 0.65s; }
+@keyframes gc-ring { from { transform: scale(0.9); opacity: 0.8; } to { transform: scale(2.3); opacity: 0; } }
+
+.gc-bit { position: absolute; left: 50%; top: 50%; width: 9px; height: 14px; margin: -7px 0 0 -4.5px; border-radius: 3px; opacity: 0; animation: gc-bit 1.05s var(--ease-out) both; }
+.gc-bit.dot { width: 8px; height: 8px; margin: -4px 0 0 -4px; border-radius: 50%; }
+@keyframes gc-bit {
+  0% { transform: translate(0, 0) rotate(0) scale(0.4); opacity: 0; }
+  12% { opacity: 1; }
+  70% { opacity: 1; }
+  100% { transform: translate(var(--dx), calc(var(--dy) + 26px)) rotate(var(--rot)) scale(1); opacity: 0; }
+}
+
+.gc-eyebrow { font-size: 12px; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; opacity: 0.85; animation: rise-in 0.45s var(--ease-out) 0.55s both; }
+.gc-name { font-family: var(--font-head), sans-serif; font-size: 30px; font-weight: 800; letter-spacing: -0.03em; line-height: 1.15; margin-top: 4px; max-width: 100%; overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; animation: rise-in 0.45s var(--ease-out) 0.63s both; }
+.gc-members { display: flex; justify-content: center; margin-top: 18px; min-height: 38px; }
+.gc-members > span { margin-left: -8px; animation: gc-badge 0.4s var(--ease-spring) both; }
+.gc-members > span:first-child { margin-left: 0; }
+.gc-members .av { box-shadow: 0 0 0 2px #fff; }
+.gc-members .gc-more { background: rgba(255, 255, 255, 0.92); color: var(--tx); font-size: 12px; }
+.gc-sub { margin-top: 10px; font-size: 13px; opacity: 0.88; animation: rise-in 0.45s var(--ease-out) 1.1s both; }
+
+/* ── spoločné kľúčové snímky ──────────────────────────────────────── */
+@keyframes rise-in { from { opacity: 0; transform: translateY(10px); } }
+@keyframes fade-in { from { opacity: 0; } }
+@keyframes sheet-up { from { transform: translateY(100%); } }
+@keyframes pop-in { from { opacity: 0; transform: translateY(-6px) scale(0.97); } }
+@keyframes scale-in { from { transform: scale(0); } }
+@keyframes grow-x { from { transform: scaleX(0); } }
+
+/* ── obsah obrazovky: karty a nadpisy jemne vyplávajú, postupne zhora ── */
+/* fill-mode backwards: po skončení nezostane transform, takže okná s position: fixed vnútri kariet fungujú ako predtým */
+.screen > :is(.card, .sec, .seg, .sp, .mb, .cover, .chips, .act-day, .act-filters) { --i: 0; animation: rise-in 0.36s var(--ease-out) calc(var(--i) * 30ms) backwards; }
+.screen > :is(.card, .sec, .seg, .sp, .mb, .cover, .chips, .act-day, .act-filters):nth-child(2) { --i: 1; }
+.screen > :is(.card, .sec, .seg, .sp, .mb, .cover, .chips, .act-day, .act-filters):nth-child(3) { --i: 2; }
+.screen > :is(.card, .sec, .seg, .sp, .mb, .cover, .chips, .act-day, .act-filters):nth-child(4) { --i: 3; }
+.screen > :is(.card, .sec, .seg, .sp, .mb, .cover, .chips, .act-day, .act-filters):nth-child(5) { --i: 4; }
+.screen > :is(.card, .sec, .seg, .sp, .mb, .cover, .chips, .act-day, .act-filters):nth-child(6) { --i: 5; }
+.screen > :is(.card, .sec, .seg, .sp, .mb, .cover, .chips, .act-day, .act-filters):nth-child(n + 7) { --i: 6; }
+
+/* ── spodné panely, plávajúce okná, hlásenia ──────────────────────── */
+.sheet-back { animation: fade-in 0.2s ease-out; }
+.sheet { animation: sheet-up 0.32s var(--ease-out); }
+.pop-back { animation: fade-in 0.18s ease-out; }
+.pop { animation: pop-in 0.16s var(--ease-out); transform-origin: top; }
+@media (max-width: 600px) { .pop { animation: sheet-up 0.28s var(--ease-out); } }
+@media (min-width: 600px) { .sheet-back:has(.cp-btns) .sheet { animation: pop-in 0.2s var(--ease-out); } }
+.toast { animation: rise-in 0.3s var(--ease-spring); }
+.banner[role="alert"] { animation: rise-in 0.25s var(--ease-out); }
+
+/* ── grafy: bubliny vyskočia a pri zmene zostatkov sa plynulo presunú, pruhy narastú ── */
+.bub { animation: bub-in 0.5s var(--ease-spring) backwards; transition: left 0.4s var(--ease-out), top 0.4s var(--ease-out), width 0.4s var(--ease-out), height 0.4s var(--ease-out); }
+.bub:nth-child(2) { animation-delay: 0.05s; }
+.bub:nth-child(3) { animation-delay: 0.1s; }
+.bub:nth-child(4) { animation-delay: 0.15s; }
+.bub:nth-child(5) { animation-delay: 0.2s; }
+.bub:nth-child(n + 6) { animation-delay: 0.25s; }
+@keyframes bub-in { from { transform: translate(-50%, -50%) scale(0); opacity: 0; } }
+.cat-bar i, .stackbar i { transform-origin: left; animation: grow-x 0.6s var(--ease-out) 0.15s backwards; }
+
+/* ── ovládacie prvky: plynulé prepínanie a odozva na dotyk ────────── */
+.seg button, .sp button, .chip, .catchip { transition: background-color 0.18s ease, color 0.18s ease, box-shadow 0.18s ease; }
+.rowi, .icon-btn, .dd-opt, .am-act, .am-item, .who-m, .cal-d { transition: background-color 0.15s ease; }
+.icon-btn, .cover-btn, .nav .fab, .swatch, .chip, .catchip, .kp button { transition-property: transform, background-color, color, box-shadow; transition-duration: 0.15s; transition-timing-function: ease; }
+.icon-btn:active, .cover-btn:active, .chip:active, .catchip:active { transform: scale(0.94); }
+.nav .fab:active { transform: scale(0.93); }
+.swatch:active { transform: scale(0.9); }
+.swatch.on .ico, .ok-dot.on .ico, .mck .ico { animation: scale-in 0.25s var(--ease-spring); }
+.nav a .ico { transition: transform 0.2s var(--ease-spring); }
+.nav a.on .ico { transform: translateY(-1px) scale(1.08); }
+.f-box, .pick, .amtcard { transition: border-color 0.15s ease; }
+.chev { display: inline-flex; transition: transform 0.2s var(--ease-out); }
+.chev.up { transform: rotate(180deg); }
+
+/* nový riadok v zozname (pridaný člen) */
+.row-in { animation: rise-in 0.28s var(--ease-out); }
+
+@media (prefers-reduced-motion: reduce) {
+  .gc, .gc *, .screen > *, .sheet-back, .sheet, .pop-back, .pop, .toast, .banner, .bub, .cat-bar i, .stackbar i, .row-in, .ico { animation: none !important; transition: none !important; }
+  .gc { animation: fade-in 0.2s ease-out !important; }
+  .gc-bit, .gc-ring { display: none; }
+  .gc-check path { stroke-dashoffset: 0; }
+}

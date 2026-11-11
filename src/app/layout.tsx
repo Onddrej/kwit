@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { DM_Sans, Plus_Jakarta_Sans } from "next/font/google";
 import "./globals.css";
+import "@/components/motion.css";
 import { SyncProvider } from "@/components/SyncProvider";
 
 const dm = DM_Sans({ subsets: ["latin", "latin-ext"], variable: "--font-dm" });
