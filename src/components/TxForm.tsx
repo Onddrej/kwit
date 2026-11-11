@@ -16,12 +16,14 @@ import { CATEGORY_COLORS } from "@/lib/categories";
 import { memberColor } from "@/lib/colors";
 import { LIMITS } from "@/lib/limits";
 import { rememberGroup } from "@/lib/recentGroups";
-import { fmt, parseCents, today } from "@/lib/format";
+import { fmt, money, parseCents, today, unit } from "@/lib/format";
 import { allocate, computeSplit } from "@/lib/split";
 import { deleteTransaction, saveTransaction } from "@/lib/store";
+import { sameContent } from "@/lib/sync";
 import { CATEGORIES, type CategoryId, type Group, type HistoryEvent, type Share, type SplitMode, type Transaction } from "@/lib/types";
 
-const FOREIGN = ["MAD", "USD", "GBP", "CZK", "PLN", "HUF", "CHF", "TRY", "EGP", "AED", "JPY", "THB"];
+/** Meny, v ktorých sa dá zadať suma; základná mena skupiny je vždy prvá a ostatné sa na ňu prepočítajú kurzom. */
+const FOREIGN = ["EUR", "MAD", "USD", "GBP", "CZK", "PLN", "HUF", "CHF", "TRY", "EGP", "AED", "JPY", "THB"];
 const RATES_KEY = "kwit:rates";
 
 /** Kurz meny `from` voči `to` (open.er-api.com), s lokálnou zálohou pre prípad bez internetu. */
@@ -67,11 +69,17 @@ const amountFontSize = (len: number) => (len <= 8 ? 42 : len <= 12 ? 34 : len <=
 const normalizeExpr = (text: string) => [...text].reduce((e, ch) => (/^[0-9,+−×÷]$/.test(KEYMAP[ch] ?? ch) ? applyKey(e, KEYMAP[ch] ?? ch) : e), "");
 
 /** Jedna obrazovka na pridanie aj úpravu výdavku alebo prevodu (podľa návrhu Mint Fresh). */
-export function TxForm({ group, tx, events = [], initialType = "expense" }: { group: Group; tx?: Transaction; events?: HistoryEvent[]; initialType?: Transaction["type"] }) {
+export function TxForm({ group, tx, events = [], initialType = "expense", onReload }: { group: Group; tx?: Transaction; events?: HistoryEvent[]; initialType?: Transaction["type"]; onReload?: () => void }) {
   const router = useRouter();
   const back = `/groups/${group.id}`;
   const members = group.members;
   const defaultPayer = group.meId ?? members[0]?.id ?? "";
+  const u = unit(group.currency);
+  // verzia transakcie, z ktorej formulár vychádza: ak ju medzitým niekto zmení, upozorníme pred prepísaním
+  const [base] = useState(tx);
+  const savedRef = useRef(false);
+  const leaveTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
+  useEffect(() => () => clearTimeout(leaveTimer.current), []);
 
   const [type, setType] = useState<Transaction["type"]>(() => tx?.type ?? initialType);
   const [title, setTitle] = useState(tx && tx.type === "expense" ? tx.title : "");
@@ -170,19 +178,25 @@ export function TxForm({ group, tx, events = [], initialType = "expense" }: { gr
   else if (type === "expense") {
     if (!title.trim()) problem = "Zadaj názov výdavku.";
     else if (!payerIds.length) problem = "Vyber, kto platil.";
-    else if (multiPayer && payersDiff !== 0) problem = payersDiff < 0 ? `Platiteľom chýba ešte ${fmt(-payersDiff)} €.` : `Platitelia majú o ${fmt(payersDiff)} € viac.`;
+    else if (multiPayer && payersDiff !== 0) problem = payersDiff < 0 ? `Platiteľom chýba ešte ${money(-payersDiff, group.currency)}.` : `Platitelia majú o ${money(payersDiff, group.currency)} viac.`;
     else if (!split.valid) {
       if (mode === "percent") {
         const pct = shares.reduce((a, s) => a + s.value, 0) / 100;
         problem = `Percentá dávajú ${String(pct).replace(".", ",")} % namiesto 100 %.`;
-      } else if (split.diff < 0) problem = `Chýba ešte ${fmt(-split.diff)} €. Súčet je ${fmt(amount + split.diff)} € z ${fmt(amount)} €.`;
-      else if (split.diff > 0) problem = `O ${fmt(split.diff)} € viac. Súčet je ${fmt(amount + split.diff)} € z ${fmt(amount)} €.`;
+      } else if (split.diff < 0) problem = `Chýba ešte ${fmt(-split.diff)} ${u}. Súčet je ${fmt(amount + split.diff)} ${u} z ${fmt(amount)} ${u}.`;
+      else if (split.diff > 0) problem = `O ${fmt(split.diff)} ${u} viac. Súčet je ${fmt(amount + split.diff)} ${u} z ${fmt(amount)} ${u}.`;
       else problem = "Vyber, medzi koho sa výdavok delí.";
     }
   } else if (!from || !to || from === to) problem = "Vyber dvoch rôznych členov.";
 
+  const changedElsewhere = !!tx && !!base && !saved && !sameContent(tx, base);
+  const changedBy = changedElsewhere ? members.find((m) => m.id === tx?.updatedBy)?.name : undefined;
+
   const save = () => {
-    if (problem) return;
+    // savedRef: druhý Enter alebo dvojklik počas animácie „Uložené“ nesmie uložiť výdavok ešte raz
+    if (problem || savedRef.current) return;
+    if (changedElsewhere && !confirm(`Túto transakciu medzitým upravil(a) ${changedBy ?? "niekto iný"}. Ak ju uložíš, jeho/jej zmeny sa prepíšu. Uložiť aj tak?`)) return;
+    savedRef.current = true;
     const base = {
       id: tx?.id, groupId: group.id, note: note.trim() || undefined, date, amount,
       originalAmount: foreign ? typed : undefined, originalCurrency: foreign ? cur : undefined, exchangeRate: foreign ? rateNum : undefined,
@@ -197,7 +211,7 @@ export function TxForm({ group, tx, events = [], initialType = "expense" }: { gr
       });
     }
     setSaved(true);
-    setTimeout(() => router.replace(back), 900);
+    leaveTimer.current = setTimeout(() => router.replace(back), 900);
   };
 
   /** Pri prepnutí módu predvyplní hodnoty tak, aby delenie hneď sedelo (rovnaké diely). */
@@ -238,6 +252,14 @@ export function TxForm({ group, tx, events = [], initialType = "expense" }: { gr
           ) : undefined
         }
       />
+
+      {changedElsewhere && (
+        <div className="banner warn" role="alert" style={{ marginBottom: 10, flexWrap: "wrap" }}>
+          <Icon name="alert" size={16} />
+          <span style={{ flex: 1, minWidth: 180 }}>Túto transakciu medzitým upravil(a) {changedBy ?? "niekto iný"}. Uložením prepíšeš jeho/jej zmeny.</span>
+          {onReload && <button type="button" className="btn sm soft" onClick={onReload}>Načítať novú verziu</button>}
+        </div>
+      )}
 
       <div className="seg">
         <button className={type === "expense" ? "on" : ""} onClick={() => setType("expense")}>Výdavok</button>
@@ -322,13 +344,13 @@ export function TxForm({ group, tx, events = [], initialType = "expense" }: { gr
                 ariaLabel="Mena sumy"
                 value={cur}
                 onChange={changeCur}
-                options={[group.currency, ...FOREIGN.filter((c) => c !== group.currency)].map((c) => ({ value: c, label: c === "EUR" ? "€" : c }))}
+                options={[group.currency, ...FOREIGN.filter((c) => c !== group.currency)].map((c) => ({ value: c, label: unit(c) }))}
               />
             </div>
             <div className="amtsub tn" aria-live="polite">
               {exprInvalid
                 ? "Skontroluj výpočet"
-                : [hasOperator(expr) ? `= ${fmt(typed)} ${foreign ? cur : "€"}` : "", foreign && rateNum > 0 ? `≈ ${fmt(amount)} ${group.currency === "EUR" ? "€" : group.currency}` : ""].filter(Boolean).join("   ")}
+                : [hasOperator(expr) ? `= ${money(typed, cur)}` : "", foreign && rateNum > 0 ? `≈ ${money(amount, group.currency)}` : ""].filter(Boolean).join("   ")}
             </div>
           </div>
 
@@ -407,13 +429,13 @@ export function TxForm({ group, tx, events = [], initialType = "expense" }: { gr
             {problem ? (
               amount > 0 && <div className="banner warn"><Icon name="alert" size={16} /> {problem}</div>
             ) : (
-              <div className="small pos center" style={{ fontWeight: 600 }}>✓ {type === "expense" ? `Delenie sedí: ${fmt(amount)} € z ${fmt(amount)} €` : "Prevod je pripravený"}</div>
+              <div className="small pos center" style={{ fontWeight: 600 }}>✓ {type === "expense" ? `Delenie sedí: ${fmt(amount)} ${u} z ${fmt(amount)} ${u}` : "Prevod je pripravený"}</div>
             )}
           </div>
         </div>
       </div>
 
-      <button className="btn block lg" style={{ marginTop: 10 }} disabled={!!problem} onClick={save}>
+      <button className="btn block lg" style={{ marginTop: 10 }} disabled={!!problem || saved} onClick={save}>
         {tx ? "Uložiť zmeny" : type === "expense" ? "Uložiť výdavok" : "Uložiť prevod"}
       </button>
       {tx && (

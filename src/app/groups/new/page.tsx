@@ -73,6 +73,8 @@ function NewGroup() {
         </div>
       </div>
 
+      <p className="mu small" style={{ margin: "8px 4px 0" }}>Menu neskôr nezmeníš. Výdavky zadané v inej mene sa hneď prepočítajú na {currency}.</p>
+
       <div className="sec"><b>Farba skupiny</b></div>
       <GroupColorPicker name={name} value={color} onChange={setColor} />
 

@@ -9,7 +9,8 @@ import { Header, Loading } from "@/components/ui";
 import { computeBalances } from "@/lib/balances";
 import { downloadText, transactionsCsv } from "@/lib/export";
 import { cleanText, LIMITS } from "@/lib/limits";
-import { deleteGroup, forgetGroup, regenerateLink, setArchived, updateGroup, useData } from "@/lib/store";
+import { plural } from "@/lib/format";
+import { deleteGroup, forgetGroup, pendingCount, regenerateLink, setArchived, updateGroup, useData } from "@/lib/store";
 
 export default function GroupSettings() {
   const { id } = useParams<{ id: string }>();
@@ -72,6 +73,7 @@ export default function GroupSettings() {
           <b>{group.currency}</b>
         </div>
       </div>
+      <p className="mu small" style={{ margin: "8px 4px 0" }}>Mena skupiny sa po založení nemení. Výdavok zadaný v inej mene sa hneď prepočíta na {group.currency}.</p>
 
       <div className="sec"><b>Farba skupiny</b></div>
       <GroupColorPicker name={group.name} value={group.color} onChange={(color) => updateGroup(id, { color })} />
@@ -151,7 +153,11 @@ export default function GroupSettings() {
           className="btn red block"
           style={{ marginTop: 24 }}
           onClick={() => {
-            if (confirm("Odstrániť skupinu z tohto zariadenia? Vrátiš sa k nej cez odkaz.")) {
+            const n = pendingCount(id);
+            const text = n
+              ? `Na odoslanie ešte čaká ${plural(n, "zmena", "zmeny", "zmien")} v tejto skupine. Ak ju odstrániš teraz, stratia sa. Odstrániť aj tak?`
+              : "Odstrániť skupinu z tohto zariadenia? Vrátiš sa k nej cez odkaz.";
+            if (confirm(text)) {
               forgetGroup(id);
               router.replace("/");
             }

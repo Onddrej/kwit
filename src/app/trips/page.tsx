@@ -5,7 +5,7 @@ import { StackBar } from "@/components/CategoryViz";
 import { BottomNav, Header, Loading } from "@/components/ui";
 import { myShareTxs, totalsByCategory, tripDays } from "@/lib/categories";
 import { groupBanner } from "@/lib/colors";
-import { fmt, fmtDate, plural } from "@/lib/format";
+import { fmtDate, money, plural } from "@/lib/format";
 import { ScopeToggle } from "@/components/ScopeToggle";
 import { useData } from "@/lib/store";
 import { useTripDaysMap } from "@/lib/tripDays";
@@ -58,8 +58,8 @@ export default function Trips() {
                     </div>
                   </div>
                   <div style={{ textAlign: "right" }}>
-                    <b className="tn">{fmt(total)} €</b>
-                    <div className="mu small tn">{fmt(Math.round(total / days))} € / deň</div>
+                    <b className="tn">{money(total, g.currency)}</b>
+                    <div className="mu small tn">{money(Math.round(total / days), g.currency)} / deň</div>
                   </div>
                 </div>
                 <StackBar totals={totals} />

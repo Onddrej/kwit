@@ -14,7 +14,7 @@ import { MyBalanceCard, MyView, ScopePill, WhoAmICard } from "@/components/MyVie
 import { Avatar, BottomNav, GroupCover, GroupPhoto, Header, Loading, TxRow } from "@/components/ui";
 import { memberColor } from "@/lib/colors";
 import { LIMITS, memberNameProblem } from "@/lib/limits";
-import { fmt, fmtSigned, plural, today } from "@/lib/format";
+import { fmt, fmtSigned, plural, today, unit } from "@/lib/format";
 import { addMember, deleteTransaction, removeMember, saveTransaction, updateGroup } from "@/lib/store";
 import type { Payment } from "@/lib/types";
 import { useTripScope } from "@/lib/tripScope";
@@ -51,14 +51,16 @@ export default function GroupPage() {
     );
 
   const { group, txs, balances, payments } = view;
+  const u = unit(group.currency);
   const name = (mid: string) => group.members.find((m) => m.id === mid)?.name ?? "?";
   // zjednodušený pohľad má zmysel len pri skupine s viac než jedným členom
   const multi = group.members.length > 1;
   const mine = multi && scope === "mine";
   const usedIds = new Set(txs.flatMap((t) => [...t.payers.map((p) => p.memberId), ...t.shares.map((s) => s.memberId)]));
 
-  const record = (p: Payment) => {
-    if (!group.meId) {
+  // `picked`: práve vybraný člen z okna „Kto si?" (group.meId sa v tomto rendri ešte nestihlo zmeniť)
+  const record = (p: Payment, picked?: string) => {
+    if (!group.meId && !picked) {
       setAskAuthor(p);
       return;
     }
@@ -73,7 +75,7 @@ export default function GroupPage() {
       splitMode: "exact",
       shares: [{ memberId: p.to, value: p.amount }],
     });
-    setToast({ text: `Zaznamenaný prevod ${fmt(p.amount)} €`, undo: () => deleteTransaction(txId) });
+    setToast({ text: `Zaznamenaný prevod ${fmt(p.amount)} ${u}`, undo: () => deleteTransaction(txId) });
   };
 
   const filtered = txs.filter(
@@ -141,7 +143,7 @@ export default function GroupPage() {
                     <Avatar name={name(p.from)} small color={memberColor(group, p.from)} />
                     <div className="pay-main">
                       <div className="pay-names"><b>{name(p.from)}</b><span className="mu">→</span><b>{name(p.to)}</b></div>
-                      <span className="amt pill pos">{fmt(p.amount)} €</span>
+                      <span className="amt pill pos">{fmt(p.amount)} {u}</span>
                     </div>
                     {!group.archived && <button className="btn sm" onClick={() => setConfirm(p)}>Zaznamenať</button>}
                   </div>
@@ -156,7 +158,7 @@ export default function GroupPage() {
             <div className="sec"><b>Posledné transakcie</b>{txs.length > 5 && <button className="mu small" onClick={() => setTab("transactions")}>Všetky ({txs.length})</button>}</div>
             {txs.length ? (
               <>
-                <div className="card list">{txs.slice(0, 5).map((t) => <TxRow key={t.id} tx={t} members={group.members} href={`/groups/${group.id}/tx/${t.id}`} />)}</div>
+                <div className="card list">{txs.slice(0, 5).map((t) => <TxRow key={t.id} tx={t} members={group.members} currency={group.currency} href={`/groups/${group.id}/tx/${t.id}`} />)}</div>
                 {txs.length > 5 && <button className="btn soft block" style={{ marginTop: 10 }} onClick={() => setTab("transactions")}>Zobraziť všetky transakcie</button>}
               </>
             ) : (
@@ -174,7 +176,7 @@ export default function GroupPage() {
                     <button key={m.id} className="rowi" onClick={() => setTab("members")}>
                       <Avatar name={m.name} color={memberColor(group, m.id)} />
                       <div className="grow"><div className="tx-head"><b className="clamp2">{m.name}</b>{group.meId === m.id && <span className="tag">ty</span>}</div></div>
-                      <span className={`amt pill ${b > 0 ? "pos" : b < 0 ? "neg" : "mu"}`}>{fmtSigned(b)} €</span>
+                      <span className={`amt pill ${b > 0 ? "pos" : b < 0 ? "neg" : "mu"}`}>{fmtSigned(b)} {u}</span>
                     </button>
                   );
                 })}
@@ -199,9 +201,9 @@ export default function GroupPage() {
                 options={[{ value: "", label: "Výdavky aj prevody" }, { value: "expense", label: "Len výdavky" }, { value: "transfer", label: "Len prevody" }]}
               />
             </div>
-            <div className="sec"><b>{plural(filtered.length, "transakcia", "transakcie", "transakcií")}</b><span className="mu small">výdavky spolu {fmt(filteredSum)} €</span></div>
+            <div className="sec"><b>{plural(filtered.length, "transakcia", "transakcie", "transakcií")}</b><span className="mu small">výdavky spolu {fmt(filteredSum)} {u}</span></div>
             {filtered.length ? (
-              <div className="card list">{filtered.map((t) => <TxRow key={t.id} tx={t} members={group.members} href={`/groups/${group.id}/tx/${t.id}`} />)}</div>
+              <div className="card list">{filtered.map((t) => <TxRow key={t.id} tx={t} members={group.members} currency={group.currency} href={`/groups/${group.id}/tx/${t.id}`} />)}</div>
             ) : (
               <div className="card empty"><p className="mu">Nič tu nie je.</p></div>
             )}
@@ -220,7 +222,7 @@ export default function GroupPage() {
                     <Avatar name={m.name} color={memberColor(group, m.id)} />
                     <div className="grow">
                       <div className="tx-head"><b className="clamp2">{m.name}</b>{isMe && <span className="tag">ty</span>}</div>
-                      <div className={`small tn ${b > 0 ? "pos" : b < 0 ? "neg" : "mu"}`} style={{ marginTop: 2 }}>{fmtSigned(b)} €</div>
+                      <div className={`small tn ${b > 0 ? "pos" : b < 0 ? "neg" : "mu"}`} style={{ marginTop: 2 }}>{fmtSigned(b)} {u}</div>
                     </div>
                     {!isMe && <button className="btn sm soft" onClick={() => updateGroup(group.id, { meId: m.id })}>To som ja</button>}
                     {removable ? (
@@ -273,10 +275,10 @@ export default function GroupPage() {
       {askAuthor && (
         <AuthorPicker
           group={group}
-          onPick={() => {
+          onPick={(memberId) => {
             const p = askAuthor;
             setAskAuthor(null);
-            record(p);
+            record(p, memberId);
           }}
           onCancel={() => setAskAuthor(null)}
         />

@@ -5,7 +5,7 @@ import { Icon } from "./icons";
 import { Popover } from "./Popover";
 import { Avatar } from "./ui";
 import { memberColor } from "@/lib/colors";
-import { fmt, parseCents } from "@/lib/format";
+import { fmt, parseCents, unit as unitOf } from "@/lib/format";
 import { fold } from "@/lib/recentGroups";
 import type { Group, Share, SplitMode } from "@/lib/types";
 
@@ -111,6 +111,7 @@ export function SplitPicker({ group, mode, onMode, on, setOn, values, setValues,
   const [focus, setFocus] = useState<string | null>(null);
   const members = group.members;
   const n = members.length;
+  const u = unitOf(group.currency);
   const parts = members.filter((m, i) => (mode === "equal" ? on[m.id] : (shares[i]?.value ?? 0) > 0));
   const shown = members.filter((m) => !q.trim() || fold(m.name).includes(fold(q.trim())));
   const pctSum = shares.reduce((x, s) => x + s.value, 0) / 100;
@@ -119,10 +120,10 @@ export function SplitPicker({ group, mode, onMode, on, setOn, values, setValues,
 
   let sub = "";
   let bad = false;
-  if (mode === "equal") sub = parts.length ? `${fmt(amounts[members.indexOf(parts[0])] ?? 0)} € na osobu` : "Vyber aspoň jedného";
-  else if (mode === "exact") { sub = diff === 0 ? "Súčet sedí" : diff < 0 ? `Chýba ešte ${fmt(-diff)} €` : `O ${fmt(diff)} € viac`; bad = diff !== 0; }
+  if (mode === "equal") sub = parts.length ? `${fmt(amounts[members.indexOf(parts[0])] ?? 0)} ${u} na osobu` : "Vyber aspoň jedného";
+  else if (mode === "exact") { sub = diff === 0 ? "Súčet sedí" : diff < 0 ? `Chýba ešte ${fmt(-diff)} ${u}` : `O ${fmt(diff)} ${u} viac`; bad = diff !== 0; }
   else if (mode === "percent") { sub = pctSum === 100 ? "100 %" : pctSum < 100 ? `Chýba ${num(100 - pctSum)} %` : `O ${num(pctSum - 100)} % viac`; bad = pctSum !== 100; }
-  else { sub = weightSum > 0 ? `${num(weightSum)} dielov · ${fmt(Math.round(amount / weightSum))} € na diel` : "Zadaj diely"; bad = weightSum <= 0; }
+  else { sub = weightSum > 0 ? `${num(weightSum)} dielov · ${fmt(Math.round(amount / weightSum))} ${u} na diel` : "Zadaj diely"; bad = weightSum <= 0; }
   const title = mode === "equal" ? (parts.length === n ? `Všetci (${n})` : `${parts.length} z ${n}`) : `${parts.length} z ${n} ľudí`;
 
   const setVal = (id: string, v: string) => setValues({ ...values, [id]: v });
@@ -133,7 +134,7 @@ export function SplitPicker({ group, mode, onMode, on, setOn, values, setValues,
   const bulk = (k: "all" | "none" | "inv" | "me") =>
     setOn(Object.fromEntries(members.map((m) => [m.id, k === "all" ? true : k === "none" ? false : k === "me" ? m.id !== group.meId : !on[m.id]])));
   const close = () => { closeAnchor(); setQ(""); setFocus(null); };
-  const unit = mode === "exact" ? "€" : mode === "percent" ? "%" : "dielov";
+  const unit = mode === "exact" ? u : mode === "percent" ? "%" : "dielov";
   const rem = mode === "exact" ? -diff : mode === "percent" ? 100 - pctSum : 0;
 
   return (
@@ -180,7 +181,7 @@ export function SplitPicker({ group, mode, onMode, on, setOn, values, setValues,
                   <button key={m.id} type="button" className="am-item" role="checkbox" aria-checked={isOn} onClick={() => setOn({ ...on, [m.id]: !isOn })}>
                     <Avatar small name={m.name} color={col} />
                     <span className="grow ellip">{m.name}</span>
-                    <span className="amt small">{isOn ? `${fmt(amounts[i] ?? 0)} €` : ""}</span>
+                    <span className="amt small">{isOn ? `${fmt(amounts[i] ?? 0)} ${u}` : ""}</span>
                     <span className="mck" style={isOn ? { background: col, borderColor: col } : undefined}>{isOn && <Icon name="check" size={12} stroke={3} />}</span>
                   </button>
                 );
@@ -189,7 +190,7 @@ export function SplitPicker({ group, mode, onMode, on, setOn, values, setValues,
                 <div key={m.id} className="am-item am-row">
                   <Avatar small name={m.name} color={col} />
                   <span className="grow ellip">{m.name}</span>
-                  {mode !== "exact" && <span className="mu small tn">{amounts[i] ? `${fmt(amounts[i])} €` : ""}</span>}
+                  {mode !== "exact" && <span className="mu small tn">{amounts[i] ? `${fmt(amounts[i])} ${u}` : ""}</span>}
                   {focus === m.id && rem > 0 && <button type="button" className="am-fill" onClick={() => fill(m.id)}>+ zvyšok</button>}
                   <input
                     className="inp"

@@ -8,7 +8,7 @@ import { Avatar, TxRow } from "./ui";
 import "./myview.css";
 import { myShareOf, myShareTxs, totalsByCategory } from "@/lib/categories";
 import { memberColor } from "@/lib/colors";
-import { fmt, fmtSigned } from "@/lib/format";
+import { fmt, fmtSigned, unit } from "@/lib/format";
 import { LIMITS, memberNameProblem, sameName } from "@/lib/limits";
 import { addMember, updateGroup } from "@/lib/store";
 import { setTripScope, useTripScope } from "@/lib/tripScope";
@@ -33,11 +33,12 @@ export function ScopePill() {
 export function MyBalanceCard({ group, balance }: { group: Group; balance: Cents }) {
   const me = group.members.find((m) => m.id === group.meId);
   const cls = balance > 0 ? "" : balance < 0 ? " neg" : " zero";
+  const u = unit(group.currency);
   return (
     <div className={`mb${cls}`}>
       <div className="mb-lab ellip">{me ? `${me.name}, tvoj zostatok v skupine` : "Tvoj zostatok v skupine"}</div>
-      <div className="mb-amt tn">{fmtSigned(balance)} €</div>
-      <div className="mb-sub">{balance > 0 ? `Ostatní ti dlhujú spolu ${fmt(balance)} €` : balance < 0 ? `Zostáva ti zaplatiť ${fmt(-balance)} €` : "Si vyrovnaný"}</div>
+      <div className="mb-amt tn">{fmtSigned(balance)} {u}</div>
+      <div className="mb-sub">{balance > 0 ? `Ostatní ti dlhujú spolu ${fmt(balance)} ${u}` : balance < 0 ? `Zostáva ti zaplatiť ${fmt(-balance)} ${u}` : "Si vyrovnaný"}</div>
     </div>
   );
 }
@@ -92,6 +93,7 @@ const involved = (t: Transaction, id: string) => t.payers.some((p) => p.memberId
 /** Zjednodušený pohľad: moje vyrovnanie, moje výdavky podľa kategórií a moje transakcie s mojím podielom. */
 export function MyView({ group, txs, payments, archived, onRecord }: { group: Group; txs: Transaction[]; payments: Payment[]; archived?: boolean; onRecord: (p: Payment) => void }) {
   const me = group.meId!;
+  const u = unit(group.currency);
   const name = (id: string) => group.members.find((m) => m.id === id)?.name ?? "?";
   const [showAll, setShowAll] = useState(false);
   const mine = payments.filter((p) => p.from === me || p.to === me);
@@ -113,7 +115,7 @@ export function MyView({ group, txs, payments, archived, onRecord }: { group: Gr
                 <Avatar name={name(other)} small color={memberColor(group, other)} />
                 <div className="pay-main">
                   <div className="pay-names"><b>{out ? `Zaplať ${name(p.to)}` : `${name(p.from)} ti dlží`}</b></div>
-                  <span className={`amt pill ${out ? "neg" : "pos"}`}>{fmt(p.amount)} €</span>
+                  <span className={`amt pill ${out ? "neg" : "pos"}`}>{fmt(p.amount)} {u}</span>
                 </div>
                 {!archived && <button className="btn sm" onClick={() => onRecord(p)}>{out ? "Zaplatené" : "Prijaté"}</button>}
               </div>
@@ -140,8 +142,9 @@ export function MyView({ group, txs, payments, archived, onRecord }: { group: Gr
                   key={t.id}
                   tx={t}
                   members={group.members}
+                  currency={group.currency}
                   href={`/groups/${group.id}/tx/${t.id}`}
-                  extra={t.type === "expense" ? <span> · tvoj podiel {fmt(share)} €</span> : undefined}
+                  extra={t.type === "expense" ? <span> · tvoj podiel {fmt(share)} {u}</span> : undefined}
                 />
               );
             })}

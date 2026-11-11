@@ -1,13 +1,17 @@
 "use client";
 
+import { money } from "./format";
 import { cleanText, LIMITS } from "./limits";
 import { useSyncExternalStore } from "react";
 import { supabase } from "./supabase";
+import { errorKind, type RpcError } from "./sync";
 import type { CategoryId, Cents, Group, HistoryEvent, Member, Transaction } from "./types";
 
 /**
  * Dáta skupín: zdroj pravdy je Supabase, v prehliadači je lokálna kópia (rýchle načítanie, čítanie offline).
  * Zmeny sa zapíšu hneď lokálne a odošlú sa na server cez frontu, ktorá prežije aj výpadok siete.
+ * Zmena sa z fronty nikdy nezahodí potichu: pri dočasnej chybe čaká, pri odmietnutí serverom sa presunie
+ * medzi neuložené (`failed`), kde ju používateľ vidí a môže ju poslať znova.
  * Skupina bez `token` je lokálna ukážka a na server sa neposiela.
  */
 export interface Data {
@@ -17,14 +21,24 @@ export interface Data {
 }
 
 interface Op {
+  id: string;
   fn: string;
   groupId: string;
   args: Record<string, unknown>;
+  /** Popis zmeny pre používateľa (zobrazí sa, ak ju server odmietne). */
+  label: string;
+}
+
+/** Zmena, ktorú server odmietol. Ostáva uložená, kým ju používateľ nepošle znova alebo nezahodí. */
+export interface FailedOp extends Op {
+  error: string;
+  at: string;
 }
 
 interface Persisted {
   data: Data;
   outbox: Op[];
+  failed: FailedOp[];
 }
 
 const KEY = "kwit:v2";
@@ -32,25 +46,89 @@ const emptyData: Data = { groups: [], transactions: [], events: [] };
 let state: Persisted | null = null;
 const listeners = new Set<() => void>();
 
+const newId = () => crypto.randomUUID();
+
 function load(): Persisted {
   if (state) return state;
   try {
     const raw = localStorage.getItem(KEY);
-    const parsed = raw ? (JSON.parse(raw) as Persisted) : null;
-    state = parsed?.data ? { data: { ...emptyData, ...parsed.data }, outbox: parsed.outbox ?? [] } : { data: emptyData, outbox: [] };
+    const parsed = raw ? (JSON.parse(raw) as Partial<Persisted>) : null;
+    state = parsed?.data
+      ? {
+          data: { ...emptyData, ...parsed.data },
+          // staršie verzie ukladali operácie bez id a popisu
+          outbox: (parsed.outbox ?? []).map((o) => ({ ...o, id: o.id ?? newId(), label: o.label ?? "Zmena v skupine" })),
+          failed: parsed.failed ?? [],
+        }
+      : { data: emptyData, outbox: [], failed: [] };
   } catch {
-    state = { data: emptyData, outbox: [] };
+    state = { data: emptyData, outbox: [], failed: [] };
   }
+  state = { ...state, data: withPending(state.data, state.outbox) };
   return state;
+}
+
+/**
+ * Doplní do dát transakcie, ktoré čakajú vo fronte, ale v uloženej kópii chýbajú (kópia sa pri plnom úložisku
+ * ukladá bez transakcií). Čakajúci výdavok je tak po opätovnom otvorení appky stále viditeľný.
+ */
+function withPending(data: Data, outbox: Op[]): Data {
+  const have = new Set(data.transactions.map((t) => t.id));
+  const deleted = new Set(outbox.filter((o) => o.fn === "delete_transaction").map((o) => o.args.p_id as string));
+  const added = new Map<string, Transaction>();
+  for (const op of outbox) {
+    if (op.fn !== "save_transaction" || !data.groups.some((g) => g.id === op.groupId)) continue;
+    const t = op.args.p_tx as Record<string, unknown> & { id: string };
+    if (have.has(t.id) || deleted.has(t.id)) continue;
+    const author = (op.args.p_author as string | null) ?? undefined;
+    const at = new Date().toISOString();
+    const clean = Object.fromEntries(Object.entries(t).filter(([, v]) => v !== null));
+    added.set(t.id, { ...(clean as unknown as Transaction), groupId: op.groupId, createdBy: author, updatedBy: author, createdAt: at, updatedAt: at });
+  }
+  return added.size ? { ...data, transactions: [...data.transactions, ...added.values()] } : data;
+}
+
+/** Kópia bez toho, čo sa dá znova stiahnuť zo servera (fotky a história). Použije sa, keď je úložisko plné. */
+function slim(p: Persisted): Persisted {
+  return {
+    ...p,
+    data: {
+      ...p.data,
+      // bez verzie sa skupina pri najbližšej synchronizácii stiahne celá znova
+      groups: p.data.groups.map((g) => (g.token ? { ...g, photo: undefined, version: undefined } : g)),
+      events: [],
+    },
+  };
+}
+
+/** Najmenšia kópia: len skupiny a neodoslané zmeny. Transakcie sa po otvorení appky stiahnu zo servera znova. */
+function minimal(p: Persisted): Persisted {
+  const s = slim(p);
+  return { ...s, data: { ...s.data, transactions: s.data.transactions.filter((t) => !s.data.groups.find((g) => g.id === t.groupId)?.token) } };
+}
+
+/**
+ * Uloží stav do zariadenia. Keď je úložisko plné, skúša postupne menšie kópie, aby sa zachovali aspoň
+ * neodoslané zmeny. Vráti "ok", "low" (uložená len najmenšia kópia) alebo "none" (nepodarilo sa uložiť nič).
+ */
+function persist(next: Persisted): "ok" | "low" | "none" {
+  const tiers: [() => Persisted, "ok" | "low"][] = [[() => next, "ok"], [() => slim(next), "ok"], [() => minimal(next), "low"]];
+  for (const [make, result] of tiers) {
+    try {
+      localStorage.setItem(KEY, JSON.stringify(make()));
+      return result;
+    } catch {
+      /* plné úložisko alebo súkromné okno: skúsime menšiu kópiu */
+    }
+  }
+  return "none";
 }
 
 function commit(next: Persisted) {
   state = next;
-  try {
-    localStorage.setItem(KEY, JSON.stringify(next));
-  } catch {
-    /* plné úložisko alebo súkromné okno: dáta ostanú aspoň v pamäti */
-  }
+  const stored = persist(next);
+  // "none": dáta ostali len v pamäti, používateľ dostane výrazné upozornenie
+  setStatus({ storageFull: stored === "none", storageLow: stored === "low", pending: next.outbox.length, failed: next.failed.length });
   listeners.forEach((l) => l());
 }
 
@@ -59,18 +137,25 @@ const setData = (fn: (d: Data) => Data) => {
   commit({ ...s, data: fn(s.data) });
 };
 
+let storageHooked = false;
+/** Zmeny z iného okna appky: načítame ich z úložiska (ak toto okno nemá stav, ktorý sa nepodarilo uložiť). */
+function hookStorage() {
+  if (storageHooked) return;
+  storageHooked = true;
+  window.addEventListener("storage", (e) => {
+    if (e.key !== KEY || status.storageFull) return;
+    state = null;
+    const s = load();
+    setStatus({ pending: s.outbox.length, failed: s.failed.length });
+    listeners.forEach((l) => l());
+  });
+}
+
 function subscribe(l: () => void) {
+  hookStorage();
   listeners.add(l);
-  const onStorage = (e: StorageEvent) => {
-    if (e.key === KEY) {
-      state = null;
-      l();
-    }
-  };
-  window.addEventListener("storage", onStorage);
   return () => {
     listeners.delete(l);
-    window.removeEventListener("storage", onStorage);
   };
 }
 
@@ -81,23 +166,35 @@ export function useData(): Data | null {
   return useSyncExternalStore(subscribe, dataSnapshot, () => null);
 }
 
+const noFailed: FailedOp[] = [];
+/** Zmeny, ktoré server odmietol a čakajú na rozhodnutie používateľa. */
+export function useFailed(): FailedOp[] {
+  return useSyncExternalStore(subscribe, () => load().failed, () => noFailed);
+}
+
 /* ---------- stav synchronizácie ---------- */
 
 export interface SyncStatus {
   /** Počet zmien čakajúcich na odoslanie. */
   pending: number;
-  /** Server je nedostupný (bez siete). */
+  /** Server je nedostupný (bez siete alebo dočasná chyba servera). */
   offline: boolean;
+  /** Počet zmien, ktoré server odmietol. */
+  failed: number;
+  /** Úložisko zariadenia je plné: zmeny sú len v pamäti a po zatvorení appky by sa stratili. */
+  storageFull: boolean;
+  /** Úložisko je takmer plné: uložené sú len skupiny a neodoslané zmeny, ostatné sa stiahne zo servera. */
+  storageLow: boolean;
 }
-let status: SyncStatus = { pending: 0, offline: false };
+let status: SyncStatus = { pending: 0, offline: false, failed: 0, storageFull: false, storageLow: false };
 const statusListeners = new Set<() => void>();
-const setStatus = (patch: Partial<SyncStatus>) => {
+function setStatus(patch: Partial<SyncStatus>) {
   const next = { ...status, ...patch };
-  if (next.pending === status.pending && next.offline === status.offline) return;
+  if (next.pending === status.pending && next.offline === status.offline && next.failed === status.failed && next.storageFull === status.storageFull && next.storageLow === status.storageLow) return;
   status = next;
   statusListeners.forEach((l) => l());
-};
-const serverStatus: SyncStatus = { pending: 0, offline: false };
+}
+const serverStatus: SyncStatus = { pending: 0, offline: false, failed: 0, storageFull: false, storageLow: false };
 export function useSyncStatus(): SyncStatus {
   return useSyncExternalStore(
     (l) => {
@@ -111,52 +208,95 @@ export function useSyncStatus(): SyncStatus {
 
 /* ---------- komunikácia so serverom ---------- */
 
-type RpcResult = { data: unknown; error: { message: string; code?: string } | null };
+type RpcResult = { data: unknown; error: RpcError | null };
 const call = async (fn: string, args: Record<string, unknown>): Promise<RpcResult> => {
   try {
-    const { data, error } = await supabase.rpc(fn, args);
-    return { data, error };
+    const { data, error, status: http } = await supabase.rpc(fn, args);
+    return { data, error: error ? { message: error.message, code: error.code, status: http } : null };
   } catch (e) {
     return { data: null, error: { message: String(e) } };
   }
 };
-/** Chyba bez kódu databázy = server sa nepodarilo zastihnúť. */
-const isNetworkError = (e: { code?: string } | null) => !!e && !e.code;
 
 let flushing = false;
+
+/** Odošle frontu po jednej zmene. Vráti skupiny, v ktorých server nejakú zmenu odmietol. */
+async function drain(): Promise<Set<string>> {
+  const rejected = new Set<string>();
+  for (;;) {
+    const op = load().outbox[0];
+    if (!op) break;
+    const { error } = await call(op.fn, op.args);
+    if (error && errorKind(error) !== "permanent") {
+      // server je nedostupný alebo má dočasnú chybu: zmena ostáva vo fronte a skúsi sa neskôr
+      setStatus({ offline: true });
+      break;
+    }
+    setStatus({ offline: false });
+    const s = load();
+    // zmenu vyraďujeme podľa id, nie podľa poradia (frontu mohlo medzitým zmeniť iné okno)
+    const outbox = s.outbox.filter((o) => o.id !== op.id);
+    if (error) {
+      rejected.add(op.groupId);
+      commit({ ...s, outbox, failed: [...s.failed.filter((f) => f.id !== op.id), { ...op, error: error.message, at: now() }] });
+    } else commit({ ...s, outbox });
+  }
+  return rejected;
+}
 
 async function flush() {
   if (flushing) return;
   flushing = true;
+  let rejected = new Set<string>();
   try {
-    for (;;) {
-      const op = load().outbox[0];
-      if (!op) break;
-      const { error } = await call(op.fn, op.args);
-      if (error && isNetworkError(error)) {
-        setStatus({ offline: true });
-        return;
-      }
-      // úspech alebo trvalá chyba (napr. neplatný odkaz): operáciu vyradíme
-      const s = load();
-      commit({ ...s, outbox: s.outbox.slice(1) });
-      setStatus({ offline: false, pending: load().outbox.length });
-      if (error) void refreshGroup(op.groupId);
-    }
+    const locks = typeof navigator !== "undefined" ? navigator.locks : undefined;
+    if (locks?.request) {
+      // frontu odosiela vždy len jedno okno appky, inak by sa zmeny posielali dvakrát
+      const got = await locks.request("kwit:flush", { ifAvailable: true }, async (lock) => {
+        if (!lock) return false;
+        rejected = await drain();
+        return true;
+      });
+      if (!got && load().outbox.length) setTimeout(() => void sync(), 2000);
+    } else rejected = await drain();
   } finally {
     flushing = false;
-    setStatus({ pending: load().outbox.length });
   }
+  // po odmietnutí sa lokálny stav skupiny vráti k tomu, čo je naozaj na serveri
+  await Promise.all([...rejected].map((gid) => refreshGroup(gid)));
+}
+
+/** Odošle čakajúce zmeny a potom načíta, čo sa zmenilo na serveri. */
+async function sync() {
+  await flush();
   await refreshAll();
 }
 
-function enqueue(groupId: string, fn: string, args: Record<string, unknown>) {
+function enqueue(groupId: string, fn: string, args: Record<string, unknown>, label: string) {
   const g = load().data.groups.find((x) => x.id === groupId);
   if (!g?.token) return; // lokálna ukážka
   const s = load();
-  commit({ ...s, outbox: [...s.outbox, { fn, groupId, args: { p_token: g.token, ...args } }] });
-  setStatus({ pending: load().outbox.length });
-  void flush();
+  commit({ ...s, outbox: [...s.outbox, { id: newId(), fn, groupId, args: { p_token: g.token, ...args }, label: `${label} · ${g.name}` }] });
+  void sync();
+}
+
+/** Pošle odmietnutú zmenu znova (s aktuálnym odkazom skupiny, ak sa medzitým zmenil). */
+export function retryFailed(opId: string) {
+  const s = load();
+  const op = s.failed.find((f) => f.id === opId);
+  if (!op) return;
+  const token = s.data.groups.find((g) => g.id === op.groupId)?.token;
+  const { error: _error, at: _at, ...rest } = op;
+  void _error;
+  void _at;
+  commit({ ...s, failed: s.failed.filter((f) => f.id !== opId), outbox: [...s.outbox, { ...rest, args: token ? { ...op.args, p_token: token } : op.args }] });
+  void sync();
+}
+
+/** Natrvalo zahodí odmietnutú zmenu. */
+export function discardFailed(opId: string) {
+  const s = load();
+  commit({ ...s, failed: s.failed.filter((f) => f.id !== opId) });
 }
 
 /* ---------- načítanie zo servera ---------- */
@@ -179,6 +319,7 @@ function fromServer(token: string, srv: Srv, prev?: Group): { group: Group; txs:
     archived: g.archived,
     isOwner: g.isOwner,
     createdAt: g.createdAt,
+    version: nz(g.version),
   };
   const txs: Transaction[] = (srv.transactions as Srv[]).map((t) => ({
     id: t.id,
@@ -215,13 +356,24 @@ function fromServer(token: string, srv: Srv, prev?: Group): { group: Group; txs:
 
 const hasPending = (groupId: string) => load().outbox.some((o) => o.groupId === groupId);
 
+const refreshing = new Map<string, Promise<boolean>>();
+
 /** Načíta aktuálny stav skupiny zo servera; ak má lokálne neodoslané zmeny, počká na ne. */
-export async function refreshGroup(groupId: string): Promise<boolean> {
+export function refreshGroup(groupId: string): Promise<boolean> {
+  // súbežné volania pre tú istú skupinu zdieľajú jednu požiadavku
+  const running = refreshing.get(groupId);
+  if (running) return running;
+  const p = fetchGroup(groupId).finally(() => refreshing.delete(groupId));
+  refreshing.set(groupId, p);
+  return p;
+}
+
+async function fetchGroup(groupId: string): Promise<boolean> {
   const g = load().data.groups.find((x) => x.id === groupId);
   if (!g?.token || hasPending(groupId)) return true;
   const { data, error } = await call("get_group", { p_token: g.token });
   if (error) {
-    if (isNetworkError(error)) setStatus({ offline: true });
+    if (errorKind(error) !== "permanent") setStatus({ offline: true });
     return true;
   }
   setStatus({ offline: false });
@@ -235,7 +387,11 @@ export async function refreshGroup(groupId: string): Promise<boolean> {
     }));
     return false;
   }
-  const next = fromServer(g.token, data as Srv, g);
+  const cur = load().data.groups.find((x) => x.id === groupId);
+  if (!cur) return true; // skupina bola medzitým odstránená zo zariadenia
+  const next = fromServer(g.token, data as Srv, cur);
+  // staršia odpoveď, ktorá dorazila neskoro, nesmie prepísať novší stav
+  if (typeof cur.version === "number" && typeof next.group.version === "number" && next.group.version < cur.version) return true;
   setData((d) => ({
     groups: d.groups.map((x) => (x.id === groupId ? next.group : x)),
     transactions: [...d.transactions.filter((t) => t.groupId !== groupId), ...next.txs],
@@ -244,8 +400,45 @@ export async function refreshGroup(groupId: string): Promise<boolean> {
   return true;
 }
 
-export async function refreshAll() {
-  await Promise.all(load().data.groups.filter((g) => g.token).map((g) => refreshGroup(g.id)));
+/** Vie server povedať len verzie skupín (migrácia 007)? null = ešte nevieme. */
+let versionsSupported: boolean | null = null;
+let refreshingAll: Promise<void> | null = null;
+
+/**
+ * Načíta zo servera skupiny, ktoré sa zmenili. Jedným malým dopytom zistí verzie všetkých skupín
+ * a celú skupinu (transakcie, fotku, históriu) sťahuje len vtedy, keď sa jej verzia líši od lokálnej.
+ * `force` stiahne všetky skupiny bez ohľadu na verziu (napr. po prihlásení, keď sa mení, kto je správca).
+ */
+export function refreshAll(force = false): Promise<void> {
+  if (refreshingAll && !force) return refreshingAll;
+  const p = doRefreshAll(force).finally(() => {
+    if (refreshingAll === p) refreshingAll = null;
+  });
+  refreshingAll = p;
+  return p;
+}
+
+async function doRefreshAll(force: boolean) {
+  const groups = load().data.groups.filter((g) => g.token);
+  if (!groups.length) return;
+  let changed = groups;
+  if (!force && versionsSupported !== false) {
+    const { data, error } = await call("get_versions", { p_tokens: groups.map((g) => g.token) });
+    if (error) {
+      if (errorKind(error) !== "permanent") {
+        setStatus({ offline: true });
+        return;
+      }
+      versionsSupported = false; // server funkciu ešte nemá: sťahujeme celé skupiny ako doteraz
+    } else if (data && typeof data === "object") {
+      versionsSupported = true;
+      setStatus({ offline: false });
+      const versions = data as Record<string, number>;
+      // skupina, ktorá vo výsledku chýba, má neplatný odkaz: overí sa plným načítaním
+      changed = groups.filter((g) => versions[g.token!] === undefined || versions[g.token!] !== g.version);
+    }
+  }
+  await Promise.all(changed.map((g) => refreshGroup(g.id)));
 }
 
 /** Pripojí skupinu podľa odkazu a vráti jej id (alebo null, ak odkaz neplatí). */
@@ -263,18 +456,32 @@ export async function joinGroup(token: string): Promise<string | null> {
   return next.group.id;
 }
 
-/** Správcove skupiny z účtu (po prihlásení sa objavia aj v inom zariadení). */
-export async function syncOwned() {
-  const { data, error } = await call("list_my_groups", {});
-  if (error || !Array.isArray(data)) return;
-  for (const row of data as { id: string; token: string }[]) {
-    const known = load().data.groups.find((g) => g.id === row.id);
-    if (!known) await joinGroup(row.token);
-    else if (known.token !== row.token) {
-      setData((d) => ({ ...d, groups: d.groups.map((g) => (g.id === row.id ? { ...g, token: row.token } : g)) }));
+let ownedFor: string | null = null;
+let ownedAt = 0;
+
+/**
+ * Správcove skupiny z účtu (po prihlásení sa objavia aj v inom zariadení). `userId` je prihlásený správca
+ * alebo null po odhlásení. Volá sa pri každej zmene prihlásenia, preto sa opakované volania obmedzujú.
+ */
+export async function syncOwned(userId: string | null) {
+  const userChanged = userId !== ownedFor;
+  if (!userChanged && Date.now() - ownedAt < 60_000) return;
+  ownedFor = userId;
+  ownedAt = Date.now();
+  if (userId) {
+    const { data, error } = await call("list_my_groups", {});
+    if (!error && Array.isArray(data)) {
+      for (const row of data as { id: string; token: string }[]) {
+        const known = load().data.groups.find((g) => g.id === row.id);
+        if (!known) await joinGroup(row.token);
+        else if (known.token !== row.token) {
+          setData((d) => ({ ...d, groups: d.groups.map((g) => (g.id === row.id ? { ...g, token: row.token } : g)) }));
+        }
+      }
     }
   }
-  await refreshAll();
+  // kto je správca, sa vo verzii skupiny neprejaví: po zmene prihlásenia načítame všetko znova
+  await refreshAll(userChanged);
 }
 
 let started = false;
@@ -282,30 +489,32 @@ let started = false;
 export function startSync() {
   if (started) return () => {};
   started = true;
-  load();
-  setStatus({ pending: load().outbox.length });
-  void flush();
-  void refreshAll();
+  hookStorage();
+  const s = load();
+  setStatus({ pending: s.outbox.length, failed: s.failed.length, offline: !navigator.onLine });
+  // požiadame prehliadač, aby dáta appky nemazal pri nedostatku miesta (nainštalovaná appka to dostane automaticky)
+  void navigator.storage?.persist?.().catch(() => {});
+  void sync();
   const tick = () => {
-    if (document.visibilityState === "visible") {
-      void flush();
-      void refreshAll();
-    }
+    if (document.visibilityState === "visible") void sync();
   };
+  const offline = () => setStatus({ offline: true });
   const timer = setInterval(tick, 15000);
   document.addEventListener("visibilitychange", tick);
   window.addEventListener("online", tick);
+  window.addEventListener("offline", offline);
   return () => {
     started = false;
     clearInterval(timer);
     document.removeEventListener("visibilitychange", tick);
     window.removeEventListener("online", tick);
+    window.removeEventListener("offline", offline);
   };
 }
 
 /* ---------- zmeny ---------- */
 
-const id = () => crypto.randomUUID();
+const id = newId;
 const now = () => new Date().toISOString();
 const byId = (groupId: string) => load().data.groups.find((g) => g.id === groupId);
 
@@ -318,14 +527,15 @@ export async function createGroup(input: { name: string; currency: string; photo
     p_photo: input.photo ?? null,
     p_members: members,
   });
-  if (error || !data) throw new Error(isNetworkError(error) ? "Server je nedostupný. Skús to znova s pripojením na internet." : "Skupinu sa nepodarilo vytvoriť. Si prihlásený?");
+  if (error || !data) throw new Error(error && errorKind(error) !== "permanent" ? "Server je nedostupný. Skús to znova s pripojením na internet." : "Skupinu sa nepodarilo vytvoriť. Si prihlásený?");
   const { id: gid, token } = data as { id: string; token: string };
   await joinGroup(token);
   updateGroup(gid, { meId: members[input.meIndex]?.id, ...(input.color !== undefined ? { color: input.color } : {}) });
   return gid;
 }
 
-export function updateGroup(groupId: string, patch: Partial<Pick<Group, "name" | "currency" | "photo" | "color" | "meId">>) {
+/** Mena skupiny sa po založení nemení, preto tu chýba. */
+export function updateGroup(groupId: string, patch: Partial<Pick<Group, "name" | "photo" | "color" | "meId">>) {
   if (typeof patch.name === "string") {
     const n = cleanText(patch.name).slice(0, LIMITS.group);
     if (!n) return;
@@ -333,34 +543,39 @@ export function updateGroup(groupId: string, patch: Partial<Pick<Group, "name" |
   }
   setData((d) => ({ ...d, groups: d.groups.map((g) => (g.id === groupId ? { ...g, ...patch } : g)) }));
   const g = byId(groupId);
-  if (g && ("name" in patch || "currency" in patch || "photo" in patch)) {
-    enqueue(groupId, "update_group", { p_name: g.name, p_currency: g.currency, p_photo: g.photo ?? null });
+  if (g && ("name" in patch || "photo" in patch)) {
+    enqueue(groupId, "update_group", { p_name: g.name, p_currency: g.currency, p_photo: g.photo ?? null }, "photo" in patch ? "Fotka skupiny" : "Názov skupiny");
   }
-  if (g && typeof patch.color === "number") enqueue(groupId, "set_group_color", { p_color: patch.color });
+  if (g && typeof patch.color === "number") enqueue(groupId, "set_group_color", { p_color: patch.color }, "Farba skupiny");
 }
 
 export function addMember(groupId: string, name: string): string {
   const m: Member = { id: id(), name: cleanText(name).slice(0, LIMITS.member) };
   setData((d) => ({ ...d, groups: d.groups.map((g) => (g.id === groupId ? { ...g, members: [...g.members, m] } : g)) }));
-  enqueue(groupId, "add_member", { p_id: m.id, p_name: m.name });
+  enqueue(groupId, "add_member", { p_id: m.id, p_name: m.name }, `Nový člen ${m.name}`);
   return m.id;
 }
 
 /** Volajúci musí overiť, že člen má nulový zostatok a žiadne transakcie. */
 export function removeMember(groupId: string, memberId: string) {
+  const name = byId(groupId)?.members.find((m) => m.id === memberId)?.name ?? "";
   setData((d) => ({
     ...d,
     groups: d.groups.map((g) =>
       g.id === groupId ? { ...g, members: g.members.filter((m) => m.id !== memberId), meId: g.meId === memberId ? undefined : g.meId } : g,
     ),
   }));
-  enqueue(groupId, "remove_member", { p_id: memberId });
+  enqueue(groupId, "remove_member", { p_id: memberId }, `Odstránenie člena ${name}`);
 }
+
+/** Počet zmien skupiny, ktoré ešte neboli odoslané na server (odstránením skupiny zo zariadenia by sa stratili). */
+export const pendingCount = (groupId?: string) => load().outbox.filter((o) => !groupId || o.groupId === groupId).length;
 
 /** Odstráni skupinu z tohto zariadenia (údaje na serveri ostávajú, vrátiť sa dá odkazom). */
 export function forgetGroup(groupId: string) {
   const s = load();
   commit({
+    ...s,
     data: {
       groups: s.data.groups.filter((g) => g.id !== groupId),
       transactions: s.data.transactions.filter((t) => t.groupId !== groupId),
@@ -368,7 +583,6 @@ export function forgetGroup(groupId: string) {
     },
     outbox: s.outbox.filter((o) => o.groupId !== groupId),
   });
-  setStatus({ pending: load().outbox.length });
 }
 
 /** Správca: natrvalo zmaže skupinu na serveri aj v tomto zariadení. */
@@ -392,7 +606,13 @@ export async function setArchived(groupId: string, archived: boolean) {
 export async function regenerateLink(groupId: string): Promise<string> {
   const { data, error } = await call("regenerate_token", { p_group_id: groupId });
   if (error || typeof data !== "string") throw new Error("Odkaz sa nepodarilo vymeniť.");
-  setData((d) => ({ ...d, groups: d.groups.map((g) => (g.id === groupId ? { ...g, token: data } : g)) }));
+  const s = load();
+  commit({
+    ...s,
+    data: { ...s.data, groups: s.data.groups.map((g) => (g.id === groupId ? { ...g, token: data } : g)) },
+    // zmeny čakajúce vo fronte musia ísť už s novým odkazom, starý server odmietne
+    outbox: s.outbox.map((o) => (o.groupId === groupId ? { ...o, args: { ...o.args, p_token: data } } : o)),
+  });
   return data;
 }
 
@@ -426,7 +646,7 @@ export function saveTransaction(input: NewTx): string {
     ...d,
     transactions: existing ? d.transactions.map((x) => (x.id === tx.id ? tx : x)) : [...d.transactions, tx],
   }));
-  enqueue(t.groupId, "save_transaction", { p_tx: txPayload(tx), p_author: author ?? null });
+  enqueue(t.groupId, "save_transaction", { p_tx: txPayload(tx), p_author: author ?? null }, `${tx.type === "expense" ? "Výdavok" : "Prevod"} „${tx.title}“ · ${money(tx.amount, g?.currency ?? "EUR")}`);
   return tx.id;
 }
 
@@ -434,13 +654,12 @@ export function deleteTransaction(txId: string) {
   const tx = load().data.transactions.find((t) => t.id === txId);
   if (!tx) return;
   setData((d) => ({ ...d, transactions: d.transactions.filter((t) => t.id !== txId) }));
-  enqueue(tx.groupId, "delete_transaction", { p_id: txId, p_author: byId(tx.groupId)?.meId ?? null });
+  enqueue(tx.groupId, "delete_transaction", { p_id: txId, p_author: byId(tx.groupId)?.meId ?? null }, `Zmazanie „${tx.title}“`);
 }
 
 /** Vymaže všetky lokálne dáta tohto zariadenia (na serveri nič nemení). */
 export function resetAll() {
-  commit({ data: emptyData, outbox: [] });
-  setStatus({ pending: 0 });
+  commit({ data: emptyData, outbox: [], failed: [] });
 }
 
 /** Lokálne ukážkové skupiny (bez servera), aby sa dala appka hneď vyskúšať. Vráti id skupiny Maroko. */

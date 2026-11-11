@@ -12,6 +12,15 @@ export function fmtSigned(c: Cents): string {
   return c > 0 ? `+${fmt(c)}` : fmt(c);
 }
 
+/** Značka meny: "€" pre EUR, inak kód meny (napr. "CZK"). */
+export const unit = (currency: string) => (currency === "EUR" ? "€" : currency);
+
+/** 4850, "EUR" → "48,50 €"; 4850, "CZK" → "48,50 CZK" */
+export const money = (c: Cents, currency: string) => `${fmt(c)} ${unit(currency)}`;
+
+/** 4850, "EUR" → "+48,50 €" */
+export const moneySigned = (c: Cents, currency: string) => `${fmtSigned(c)} ${unit(currency)}`;
+
 /** "48,50" alebo "48.5" → 4850; neplatné → null */
 export function parseCents(s: string): Cents | null {
   const t = s.trim().replace(",", ".");

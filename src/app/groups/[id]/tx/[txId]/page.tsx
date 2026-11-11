@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
+import { useState } from "react";
 import { RequireAuthor } from "@/components/AuthorPicker";
 import { TxForm } from "@/components/TxForm";
 import { Header, Loading } from "@/components/ui";
@@ -12,6 +13,8 @@ export default function EditTransaction() {
   const data = useData();
   const router = useRouter();
   const { bfcacheId } = router;
+  // zvýšením sa formulár načíta nanovo z aktuálnej verzie (po upozornení, že transakciu medzitým niekto upravil)
+  const [rev, setRev] = useState(0);
   if (!data) return <Loading />;
   const group = data.groups.find((g) => g.id === id);
   const tx = data.transactions.find((t) => t.id === txId && t.groupId === id);
@@ -27,7 +30,7 @@ export default function EditTransaction() {
   // key: pri každom novom otvorení formulár načíta aktuálnu verziu transakcie
   return (
     <RequireAuthor group={group} onCancel={() => router.back()}>
-      <TxForm key={`${tx.id}:${bfcacheId}`} group={group} tx={tx} events={events} />
+      <TxForm key={`${tx.id}:${bfcacheId}:${rev}`} group={group} tx={tx} events={events} onReload={() => setRev((r) => r + 1)} />
     </RequireAuthor>
   );
 }
