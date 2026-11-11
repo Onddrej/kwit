@@ -54,6 +54,11 @@
 @keyframes scale-in { from { transform: scale(0); } }
 @keyframes grow-x { from { transform: scaleX(0); } }
 
+/* ── úplné načítanie stránky: celá stránka sa jemne zjaví ─────────── */
+/* Animácia na body sa spustí len pri novom načítaní dokumentu, nie pri prepnutí obrazovky v appke (body ostáva).
+   Offline sa prepnutie obrazovky mení na úplné načítanie, a tak namiesto bliknutia obsah plynulo naskočí. */
+body { animation: fade-in 0.22s ease-out; }
+
 /* ── obsah obrazovky: karty a nadpisy jemne vyplávajú, postupne zhora ── */
 /* fill-mode backwards: po skončení nezostane transform, takže okná s position: fixed vnútri kariet fungujú ako predtým */
 .screen > :is(.card, .sec, .seg, .sp, .mb, .cover, .chips, .act-day, .act-filters) { --i: 0; animation: rise-in 0.36s var(--ease-out) calc(var(--i) * 30ms) backwards; }
@@ -102,7 +107,7 @@
 .row-in { animation: rise-in 0.28s var(--ease-out); }
 
 @media (prefers-reduced-motion: reduce) {
-  .gc, .gc *, .screen > *, .sheet-back, .sheet, .pop-back, .pop, .toast, .banner, .bub, .cat-bar i, .stackbar i, .row-in, .ico { animation: none !important; transition: none !important; }
+  body, .gc, .gc *, .screen > *, .sheet-back, .sheet, .pop-back, .pop, .toast, .banner, .bub, .cat-bar i, .stackbar i, .row-in, .ico { animation: none !important; transition: none !important; }
   .gc { animation: fade-in 0.2s ease-out !important; }
   .gc-bit, .gc-ring { display: none; }
   .gc-check path { stroke-dashoffset: 0; }
