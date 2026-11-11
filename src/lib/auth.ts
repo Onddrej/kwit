@@ -15,7 +15,7 @@ export function useUser(): { user: User | null; loading: boolean } {
     });
     const { data: sub } = supabase.auth.onAuthStateChange((_event, session) => {
       if (live) setState({ user: session?.user ?? null, loading: false });
-      if (session) void syncOwned();
+      void syncOwned(session?.user.id ?? null);
     });
     return () => {
       live = false;

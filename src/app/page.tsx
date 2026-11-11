@@ -6,7 +6,7 @@ import { Icon } from "@/components/icons";
 import { LogoMark } from "@/components/Logo";
 import { BottomNav, GroupPhoto, Loading } from "@/components/ui";
 import { computeBalances } from "@/lib/balances";
-import { fmt, fmtSigned, plural } from "@/lib/format";
+import { money, moneySigned, plural } from "@/lib/format";
 import { seedDemo, useData } from "@/lib/store";
 import type { Group } from "@/lib/types";
 
@@ -21,7 +21,7 @@ function GroupRow({ g, mine, count }: { g: Group; mine: number | null; count: nu
       {mine !== null && (
         <div className="amtcol">
           <small>{mine > 0 ? "v pluse" : mine < 0 ? "dlžíš" : "stav"}</small>
-          <div className={`amt pill ${mine > 0 ? "pos" : mine < 0 ? "neg" : "mu"}`}>{mine === 0 ? "Vyrovnané" : `${fmtSigned(mine)} €`}</div>
+          <div className={`amt pill ${mine > 0 ? "pos" : mine < 0 ? "neg" : "mu"}`}>{mine === 0 ? "Vyrovnané" : moneySigned(mine, g.currency)}</div>
         </div>
       )}
     </Link>
@@ -40,9 +40,16 @@ export default function Home() {
   });
   const rows = allRows.filter((r) => !r.g.archived);
   const archivedRows = allRows.filter((r) => r.g.archived);
-  const owed = rows.reduce((a, r) => a + Math.max(0, r.mine ?? 0), 0);
-  const owe = rows.reduce((a, r) => a + Math.max(0, -(r.mine ?? 0)), 0);
-  const total = owed - owe;
+  // sumy v rôznych menách sa nesčítavajú: každá mena má vlastný zostatok (najprv mena s najviac skupinami)
+  const byCurrency = new Map<string, { owed: number; owe: number; groups: number }>();
+  for (const r of rows) {
+    const t = byCurrency.get(r.g.currency) ?? { owed: 0, owe: 0, groups: 0 };
+    t.owed += Math.max(0, r.mine ?? 0);
+    t.owe += Math.max(0, -(r.mine ?? 0));
+    t.groups += 1;
+    byCurrency.set(r.g.currency, t);
+  }
+  const totals = [...byCurrency].map(([currency, t]) => ({ currency, ...t, total: t.owed - t.owe })).sort((a, b) => b.groups - a.groups);
 
   return (
     <main className="screen">
@@ -67,13 +74,17 @@ export default function Home() {
         <>
           <div className="card hero" style={{ padding: "20px 20px 18px" }}>
             <div className="mu small">Tvoj celkový zostatok</div>
-            <div className={`big tn ${total > 0 ? "pos" : total < 0 ? "neg" : ""}`} style={{ fontSize: 38, margin: "4px 0 12px" }}>
-              {fmtSigned(total)} €
-            </div>
-            <div className="row">
-              <div><div className="mu small">Dlhujú ti</div><div className="amt pos">{fmt(owed)} €</div></div>
-              <div><div className="mu small">Ty dlžíš</div><div className="amt neg">{fmt(owe)} €</div></div>
-            </div>
+            {totals.map(({ currency, total, owed, owe }, i) => (
+              <div key={currency} style={i ? { marginTop: 14, paddingTop: 12, borderTop: "1px solid rgba(255, 255, 255, 0.2)" } : undefined}>
+                <div className={`big tn ${total > 0 ? "pos" : total < 0 ? "neg" : ""}`} style={{ fontSize: totals.length > 1 ? 30 : 38, margin: "4px 0 12px" }}>
+                  {moneySigned(total, currency)}
+                </div>
+                <div className="row">
+                  <div><div className="mu small">Dlhujú ti</div><div className="amt pos">{money(owed, currency)}</div></div>
+                  <div><div className="mu small">Ty dlžíš</div><div className="amt neg">{money(owe, currency)}</div></div>
+                </div>
+              </div>
+            ))}
           </div>
 
           <div className="sec"><b>Skupiny</b><span className="mu small">{rows.length}</span></div>

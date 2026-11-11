@@ -25,6 +25,8 @@ export interface Group {
   /** Som správca skupiny (prihlásený vlastník). */
   isOwner?: boolean;
   createdAt: string;
+  /** Verzia skupiny na serveri pri poslednom načítaní; podľa nej sa zisťuje, či treba skupinu stiahnuť znova. */
+  version?: number;
 }
 
 export interface Share {
@@ -64,9 +66,9 @@ export interface Transaction {
   note?: string;
   /** Dátum vo formáte YYYY-MM-DD. */
   date: string;
-  /** Suma v mene skupiny (eurá). */
+  /** Suma v základnej mene skupiny. */
   amount: Cents;
-  /** Pri výdavku zadanom v cudzej mene: pôvodná suma, mena a kurz (eurá = pôvodná × kurz). */
+  /** Pri výdavku zadanom v inej mene: pôvodná suma, mena a kurz (suma v mene skupiny = pôvodná × kurz). */
   originalAmount?: Cents;
   originalCurrency?: string;
   exchangeRate?: number;
@@ -78,6 +80,8 @@ export interface Transaction {
   updatedBy?: string;
   createdAt: string;
   updatedAt: string;
+  /** Pridané v tomto zariadení a ešte neodoslané na server (len lokálny príznak). */
+  pending?: boolean;
 }
 
 export interface Payment {

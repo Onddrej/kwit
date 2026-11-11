@@ -10,7 +10,7 @@ import { useUser } from "@/lib/auth";
 import { CATEGORY_COLORS } from "@/lib/categories";
 import { groupBanner, groupTile, tint } from "@/lib/colors";
 import { useData } from "@/lib/store";
-import { fmt, fmtDate } from "@/lib/format";
+import { fmt, fmtDate, unit } from "@/lib/format";
 import { getRecentGroups } from "@/lib/recentGroups";
 import { CATEGORIES, type Group, type Member, type Transaction } from "@/lib/types";
 
@@ -127,7 +127,8 @@ export function BottomNav({ active, groupId }: { active: "groups" | "activity" |
   );
 }
 
-export function TxRow({ tx, members, href, extra }: { tx: Transaction; members: Member[]; href: string; extra?: ReactNode }) {
+export function TxRow({ tx, members, currency, href, extra }: { tx: Transaction; members: Member[]; currency: string; href: string; extra?: ReactNode }) {
+  const u = unit(currency);
   const name = (id: string) => members.find((m) => m.id === id)?.name ?? "?";
   const isTransfer = tx.type === "transfer";
   const payers = tx.payers.map((p) => name(p.memberId)).join(", ");
@@ -142,14 +143,14 @@ export function TxRow({ tx, members, href, extra }: { tx: Transaction; members: 
         {isSettlement ? <Icon name="check2" size={19} /> : isTransfer ? <Icon name="swap" size={18} /> : <Icon name={cat?.icon ?? "box"} size={18} />}
       </div>
       <div className="grow">
-        <div className="tx-head"><b className="clamp2">{tx.title}</b></div>
+        <div className="tx-head"><b className="clamp2">{tx.title}</b>{tx.pending && <span className="tag wait">čaká na odoslanie</span>}</div>
         <div className="mu small clamp2">
           {isSettlement ? "Vyrovnanie" : isTransfer ? "Prevod" : `${cat?.label} · platil ${payers}`} · {fmtDate(tx.date)}
           {extra}
         </div>
         {tx.note && <span className="note">{tx.note}</span>}
       </div>
-      <div className="amt">{fmt(tx.amount)} €</div>
+      <div className="amt">{fmt(tx.amount)} {u}</div>
     </Link>
   );
 }

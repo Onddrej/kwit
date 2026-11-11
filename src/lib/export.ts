@@ -9,7 +9,7 @@ const money = (c: number) => `${Math.floor(c / 100)},${String(c % 100).padStart(
 /** Všetky transakcie skupiny ako CSV so stredníkmi (slovenský Excel ho otvorí do stĺpcov). */
 export function transactionsCsv(group: Group, txs: Transaction[]): string {
   const name = (id?: string) => group.members.find((m) => m.id === id)?.name ?? "";
-  const rows = [["Dátum", "Typ", "Kategória", "Názov", "Poznámka", "Suma (EUR)", "Pôvodná suma", "Pôvodná mena", "Kurz", "Platil", "Pridal"]];
+  const rows = [["Dátum", "Typ", "Kategória", "Názov", "Poznámka", `Suma (${group.currency})`, "Pôvodná suma", "Pôvodná mena", "Kurz", "Platil", "Pridal"]];
   for (const t of [...txs].sort((a, b) => a.date.localeCompare(b.date))) {
     rows.push([
       t.date,

@@ -8,9 +8,9 @@ import { Avatar, TxRow } from "./ui";
 import "./myview.css";
 import { myShareOf, myShareTxs, totalsByCategory } from "@/lib/categories";
 import { memberColor } from "@/lib/colors";
-import { fmt, fmtSigned } from "@/lib/format";
+import { fmt, fmtSigned, unit } from "@/lib/format";
 import { LIMITS, memberNameProblem, sameName } from "@/lib/limits";
-import { addMember, updateGroup } from "@/lib/store";
+import { addMember, setMe } from "@/lib/store";
 import { setTripScope, useTripScope } from "@/lib/tripScope";
 import type { Cents, Group, Payment, Transaction } from "@/lib/types";
 
@@ -33,11 +33,12 @@ export function ScopePill() {
 export function MyBalanceCard({ group, balance }: { group: Group; balance: Cents }) {
   const me = group.members.find((m) => m.id === group.meId);
   const cls = balance > 0 ? "" : balance < 0 ? " neg" : " zero";
+  const u = unit(group.currency);
   return (
     <div className={`mb${cls}`}>
       <div className="mb-lab ellip">{me ? `${me.name}, tvoj zostatok v skupine` : "Tvoj zostatok v skupine"}</div>
-      <div className="mb-amt tn">{fmtSigned(balance)} €</div>
-      <div className="mb-sub">{balance > 0 ? `Ostatní ti dlhujú spolu ${fmt(balance)} €` : balance < 0 ? `Zostáva ti zaplatiť ${fmt(-balance)} €` : "Si vyrovnaný"}</div>
+      <div className="mb-amt tn">{fmtSigned(balance)} {u}</div>
+      <div className="mb-sub">{balance > 0 ? `Ostatní ti dlhujú spolu ${fmt(balance)} ${u}` : balance < 0 ? `Zostáva ti zaplatiť ${fmt(-balance)} ${u}` : "Si vyrovnaný"}</div>
     </div>
   );
 }
@@ -47,7 +48,18 @@ export function WhoAmICard({ group }: { group: Group }) {
   const [adding, setAdding] = useState(false);
   const [name, setName] = useState("");
   const [problem, setProblem] = useState("");
-  const pick = (id: string) => updateGroup(group.id, { meId: id });
+  const [busy, setBusy] = useState(false);
+  const pick = (id: string) => setMe(group.id, id);
+  /** Nový člen sa dá pridať len s pripojením. */
+  const add = async () => {
+    setBusy(true);
+    try {
+      pick(await addMember(group.id, name));
+    } catch (e) {
+      setProblem(e instanceof Error ? e.message : "Člena sa nepodarilo pridať.");
+    }
+    setBusy(false);
+  };
 
   return (
     <div className="who card">
@@ -71,12 +83,12 @@ export function WhoAmICard({ group }: { group: Group }) {
               if (existing) return pick(existing.id);
               const p = group.members.length >= LIMITS.members ? `Skupina môže mať najviac ${LIMITS.members} členov.` : memberNameProblem(name, group.members.map((m) => m.name));
               setProblem(p);
-              if (!p) pick(addMember(group.id, name));
+              if (!p) void add();
             }}
           >
             <label htmlFor="who-name">Meno</label>
             <input id="who-name" value={name} maxLength={LIMITS.member} onChange={(e) => { setName(e.target.value); setProblem(""); }} autoFocus placeholder="tvoje meno" />
-            <button className="btn sm" type="submit" disabled={!name.trim()}>Pridať</button>
+            <button className="btn sm" type="submit" disabled={!name.trim() || busy}>{busy ? "Pridávam…" : "Pridať"}</button>
           </form>
           {problem && <div className="banner warn" style={{ marginTop: 8 }} role="alert"><Icon name="alert" size={16} /> {problem}</div>}
         </>
@@ -92,6 +104,7 @@ const involved = (t: Transaction, id: string) => t.payers.some((p) => p.memberId
 /** Zjednodušený pohľad: moje vyrovnanie, moje výdavky podľa kategórií a moje transakcie s mojím podielom. */
 export function MyView({ group, txs, payments, archived, onRecord }: { group: Group; txs: Transaction[]; payments: Payment[]; archived?: boolean; onRecord: (p: Payment) => void }) {
   const me = group.meId!;
+  const u = unit(group.currency);
   const name = (id: string) => group.members.find((m) => m.id === id)?.name ?? "?";
   const [showAll, setShowAll] = useState(false);
   const mine = payments.filter((p) => p.from === me || p.to === me);
@@ -113,7 +126,7 @@ export function MyView({ group, txs, payments, archived, onRecord }: { group: Gr
                 <Avatar name={name(other)} small color={memberColor(group, other)} />
                 <div className="pay-main">
                   <div className="pay-names"><b>{out ? `Zaplať ${name(p.to)}` : `${name(p.from)} ti dlží`}</b></div>
-                  <span className={`amt pill ${out ? "neg" : "pos"}`}>{fmt(p.amount)} €</span>
+                  <span className={`amt pill ${out ? "neg" : "pos"}`}>{fmt(p.amount)} {u}</span>
                 </div>
                 {!archived && <button className="btn sm" onClick={() => onRecord(p)}>{out ? "Zaplatené" : "Prijaté"}</button>}
               </div>
@@ -140,8 +153,9 @@ export function MyView({ group, txs, payments, archived, onRecord }: { group: Gr
                   key={t.id}
                   tx={t}
                   members={group.members}
+                  currency={group.currency}
                   href={`/groups/${group.id}/tx/${t.id}`}
-                  extra={t.type === "expense" ? <span> · tvoj podiel {fmt(share)} €</span> : undefined}
+                  extra={t.type === "expense" ? <span> · tvoj podiel {fmt(share)} {u}</span> : undefined}
                 />
               );
             })}

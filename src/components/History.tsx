@@ -3,18 +3,18 @@ import { Icon, type IconName } from "./icons";
 import { CATEGORY_COLORS } from "@/lib/categories";
 import { GROUP_TONES, tint, toneIndex } from "@/lib/colors";
 import { CATEGORIES, type CategoryId, type Group, type HistoryEvent } from "@/lib/types";
-import { fmt, fmtDate, fmtDateTime, fmtWhen } from "@/lib/format";
+import { fmt, fmtDate, fmtDateTime, fmtWhen, unit } from "@/lib/format";
 
 const catLabel = (id?: string | null) => CATEGORIES.find((c) => c.id === id)?.label ?? "Iné";
 
 /** Čo sa pri úprave zmenilo (pred → po). */
-function diffs(e: HistoryEvent): string[] {
+function diffs(e: HistoryEvent, u: string): string[] {
   if (e.action !== "updated" || !e.before || !e.after) return [];
   const b = e.before;
   const a = e.after;
   const out: string[] = [];
   if (b.title !== a.title) out.push(`Názov: ${b.title} → ${a.title}`);
-  if (b.amount !== a.amount) out.push(`Suma: ${fmt(b.amount ?? 0)} € → ${fmt(a.amount ?? 0)} €`);
+  if (b.amount !== a.amount) out.push(`Suma: ${fmt(b.amount ?? 0)} ${u} → ${fmt(a.amount ?? 0)} ${u}`);
   if (b.date !== a.date) out.push(`Dátum: ${fmtDate(b.date ?? "")} → ${fmtDate(a.date ?? "")}`);
   if ((b.category ?? "other") !== (a.category ?? "other") && a.type === "expense") out.push(`Kategória: ${catLabel(b.category)} → ${catLabel(a.category)}`);
   if ((b.note ?? "") !== (a.note ?? "")) out.push("Poznámka upravená");
@@ -24,11 +24,12 @@ function diffs(e: HistoryEvent): string[] {
 /** Jedna veta o udalosti, napr. „Jana pridala výdavok Večera · 48,50 €“. */
 export function eventText(e: HistoryEvent, group: Group): string {
   const who = group.members.find((m) => m.id === e.author)?.name;
+  const u = unit(group.currency);
   const subject = who ?? "Niekto";
   const snap = e.after ?? e.before;
   const label = snap?.category === "settlement" ? "vyrovnanie" : snap?.type === "transfer" ? "prevod" : "výdavok";
   const what = snap?.title ? `${label} ${snap.title}` : label;
-  const amount = snap?.amount ? ` · ${fmt(snap.amount)} €` : "";
+  const amount = snap?.amount ? ` · ${fmt(snap.amount)} ${u}` : "";
   switch (e.action) {
     case "created": return `${subject} pridal(a) ${what}${amount}`;
     case "updated": return `${subject} upravil(a) ${what}${amount}`;
@@ -61,7 +62,8 @@ export function ActivityRow({ event: e, group, href, now }: { event: HistoryEven
     ? `Člen ${snap?.name ?? ""}`.trim()
     : snap?.title || (isSettlement ? "Vyrovnanie" : isTransfer ? "Prevod" : "Výdavok");
   const action = isMember ? null : ACTION[e.action as keyof typeof ACTION];
-  const lines = diffs(e);
+  const u = unit(group.currency);
+  const lines = diffs(e, u);
 
   let tile: { cls: string; style?: { background: string; color: string }; icon: IconName; size: number };
   if (isMember) tile = { cls: "e", icon: e.action === "member_added" ? "userplus" : "userminus", size: 18 };
@@ -84,14 +86,14 @@ export function ActivityRow({ event: e, group, href, now }: { event: HistoryEven
         </div>
         {lines.map((l) => <div key={l} className="act-df">{l}</div>)}
       </div>
-      {snap?.amount ? <div className="amt">{fmt(snap.amount)} €</div> : null}
+      {snap?.amount ? <div className="amt">{fmt(snap.amount)} {u}</div> : null}
     </>
   );
   return href ? <Link href={href} className={cls}>{body}</Link> : <div className={cls}>{body}</div>;
 }
 
 export function HistoryRow({ event, group, extra }: { event: HistoryEvent; group: Group; extra?: string }) {
-  const lines = diffs(event);
+  const lines = diffs(event, unit(group.currency));
   return (
     <div className="hist">
       <div>{eventText(event, group)}</div>

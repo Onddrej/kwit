@@ -39,6 +39,3 @@ begin
   where public.transactions.group_id = gid;
   return tid;
 end $$;
-
--- zmazanie testovacej skupiny z overovania schémy
-delete from public.groups where name = 'test';

@@ -7,7 +7,8 @@ import { InstallCard } from "@/components/InstallCard";
 import { LogoMark } from "@/components/Logo";
 import { BottomNav, Header, Loading } from "@/components/ui";
 import { sendLoginLink, signOut, useUser } from "@/lib/auth";
-import { resetAll, useData } from "@/lib/store";
+import { plural } from "@/lib/format";
+import { pendingCount, resetAll, useData } from "@/lib/store";
 
 export default function Profile() {
   const data = useData();
@@ -70,7 +71,11 @@ export default function Profile() {
         className="btn red block"
         style={{ marginTop: 16 }}
         onClick={() => {
-          if (confirm("Odstrániť skupiny z tohto zariadenia? Na serveri ostanú a vrátiš sa k nim odkazom.")) {
+          const n = pendingCount();
+          const text = n
+            ? `Na odoslanie ešte čaká ${plural(n, "zmena", "zmeny", "zmien")}. Ak dáta odstrániš teraz, tieto zmeny sa stratia. Odstrániť aj tak?`
+            : "Odstrániť skupiny z tohto zariadenia? Na serveri ostanú a vrátiš sa k nim odkazom.";
+          if (confirm(text)) {
             resetAll();
             router.push("/");
           }

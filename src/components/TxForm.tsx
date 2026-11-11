@@ -16,12 +16,14 @@ import { CATEGORY_COLORS } from "@/lib/categories";
 import { memberColor } from "@/lib/colors";
 import { LIMITS } from "@/lib/limits";
 import { rememberGroup } from "@/lib/recentGroups";
-import { fmt, parseCents, today } from "@/lib/format";
+import { fmt, money, parseCents, today, unit } from "@/lib/format";
 import { allocate, computeSplit } from "@/lib/split";
-import { deleteTransaction, saveTransaction } from "@/lib/store";
+import { deleteTransaction, saveTransaction, updateTransaction, useSyncStatus } from "@/lib/store";
+import { sameContent } from "@/lib/sync";
 import { CATEGORIES, type CategoryId, type Group, type HistoryEvent, type Share, type SplitMode, type Transaction } from "@/lib/types";
 
-const FOREIGN = ["MAD", "USD", "GBP", "CZK", "PLN", "HUF", "CHF", "TRY", "EGP", "AED", "JPY", "THB"];
+/** Meny, v ktorých sa dá zadať suma; základná mena skupiny je vždy prvá a ostatné sa na ňu prepočítajú kurzom. */
+const FOREIGN = ["EUR", "MAD", "USD", "GBP", "CZK", "PLN", "HUF", "CHF", "TRY", "EGP", "AED", "JPY", "THB"];
 const RATES_KEY = "kwit:rates";
 
 /** Kurz meny `from` voči `to` (open.er-api.com), s lokálnou zálohou pre prípad bez internetu. */
@@ -67,17 +69,30 @@ const amountFontSize = (len: number) => (len <= 8 ? 42 : len <= 12 ? 34 : len <=
 const normalizeExpr = (text: string) => [...text].reduce((e, ch) => (/^[0-9,+−×÷]$/.test(KEYMAP[ch] ?? ch) ? applyKey(e, KEYMAP[ch] ?? ch) : e), "");
 
 /** Jedna obrazovka na pridanie aj úpravu výdavku alebo prevodu (podľa návrhu Mint Fresh). */
-export function TxForm({ group, tx, events = [], initialType = "expense" }: { group: Group; tx?: Transaction; events?: HistoryEvent[]; initialType?: Transaction["type"] }) {
+export function TxForm({ group, tx, events = [], initialType = "expense", onReload }: { group: Group; tx?: Transaction; events?: HistoryEvent[]; initialType?: Transaction["type"]; onReload?: () => void }) {
   const router = useRouter();
   const back = `/groups/${group.id}`;
   const members = group.members;
   const defaultPayer = group.meId ?? members[0]?.id ?? "";
+  const u = unit(group.currency);
+  // verzia transakcie, z ktorej formulár vychádza: ak ju medzitým niekto zmení, upozorníme pred prepísaním
+  const [base] = useState(tx);
+  const savedRef = useRef(false);
+  const leaveTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
+  useEffect(() => () => clearTimeout(leaveTimer.current), []);
 
   const [type, setType] = useState<Transaction["type"]>(() => tx?.type ?? initialType);
   const [title, setTitle] = useState(tx && tx.type === "expense" ? tx.title : "");
   const [note, setNote] = useState(tx?.note ?? "");
   const [date, setDate] = useState(tx?.date ?? today());
   const [saved, setSaved] = useState(false);
+  // úprava a zmazanie čakajú na potvrdenie servera (idú len s pripojením)
+  const [busy, setBusy] = useState(false);
+  const [saveError, setSaveError] = useState("");
+  const [savedOffline, setSavedOffline] = useState(false);
+  const { offline } = useSyncStatus();
+  // existujúcu transakciu možno meniť len online; nový výdavok a vlastný ešte neodoslaný aj offline
+  const needsOnline = !!tx && !tx.pending && !!group.token;
   const [category, setCategory] = useState<CategoryId>(tx?.category && tx.category !== "settlement" ? tx.category : "other");
   const [expr, setExpr] = useState(tx ? fmt(tx.originalAmount ?? tx.amount) : "");
   // mena zadania: základná mena skupiny alebo cudzia (prepočíta sa kurzom na základnú)
@@ -170,34 +185,70 @@ export function TxForm({ group, tx, events = [], initialType = "expense" }: { gr
   else if (type === "expense") {
     if (!title.trim()) problem = "Zadaj názov výdavku.";
     else if (!payerIds.length) problem = "Vyber, kto platil.";
-    else if (multiPayer && payersDiff !== 0) problem = payersDiff < 0 ? `Platiteľom chýba ešte ${fmt(-payersDiff)} €.` : `Platitelia majú o ${fmt(payersDiff)} € viac.`;
+    else if (multiPayer && payersDiff !== 0) problem = payersDiff < 0 ? `Platiteľom chýba ešte ${money(-payersDiff, group.currency)}.` : `Platitelia majú o ${money(payersDiff, group.currency)} viac.`;
     else if (!split.valid) {
       if (mode === "percent") {
         const pct = shares.reduce((a, s) => a + s.value, 0) / 100;
         problem = `Percentá dávajú ${String(pct).replace(".", ",")} % namiesto 100 %.`;
-      } else if (split.diff < 0) problem = `Chýba ešte ${fmt(-split.diff)} €. Súčet je ${fmt(amount + split.diff)} € z ${fmt(amount)} €.`;
-      else if (split.diff > 0) problem = `O ${fmt(split.diff)} € viac. Súčet je ${fmt(amount + split.diff)} € z ${fmt(amount)} €.`;
+      } else if (split.diff < 0) problem = `Chýba ešte ${fmt(-split.diff)} ${u}. Súčet je ${fmt(amount + split.diff)} ${u} z ${fmt(amount)} ${u}.`;
+      else if (split.diff > 0) problem = `O ${fmt(split.diff)} ${u} viac. Súčet je ${fmt(amount + split.diff)} ${u} z ${fmt(amount)} ${u}.`;
       else problem = "Vyber, medzi koho sa výdavok delí.";
     }
   } else if (!from || !to || from === to) problem = "Vyber dvoch rôznych členov.";
 
+  const changedElsewhere = !!tx && !!base && !saved && !busy && !sameContent(tx, base);
+  const changedBy = changedElsewhere ? members.find((m) => m.id === tx?.updatedBy)?.name : undefined;
+
   const save = () => {
-    if (problem) return;
-    const base = {
-      id: tx?.id, groupId: group.id, note: note.trim() || undefined, date, amount,
+    // savedRef: druhý Enter alebo dvojklik počas animácie „Uložené“ nesmie uložiť výdavok ešte raz
+    if (problem || savedRef.current) return;
+    if (changedElsewhere && !confirm(`Túto transakciu medzitým upravil(a) ${changedBy ?? "niekto iný"}. Ak ju uložíš, jeho/jej zmeny sa prepíšu. Uložiť aj tak?`)) return;
+    savedRef.current = true;
+    const common = {
+      groupId: group.id, note: note.trim() || undefined, date, amount,
       originalAmount: foreign ? typed : undefined, originalCurrency: foreign ? cur : undefined, exchangeRate: foreign ? rateNum : undefined,
     };
-    if (type === "expense") {
-      saveTransaction({ ...base, type, category, title: title.trim(), payers, splitMode: mode, shares });
-    } else {
-      const name = (id: string) => members.find((m) => m.id === id)?.name ?? "?";
-      saveTransaction({
-        ...base, type, category: tx?.category === "settlement" ? ("settlement" as const) : undefined, title: `${name(from)} → ${name(to)}`,
-        payers: [{ memberId: from, amount }], splitMode: "exact", shares: [{ memberId: to, value: amount }],
-      });
+    const name = (id: string) => members.find((m) => m.id === id)?.name ?? "?";
+    const data = type === "expense"
+      ? { ...common, type, category, title: title.trim(), payers, splitMode: mode, shares }
+      : {
+          ...common, type, category: tx?.category === "settlement" ? ("settlement" as const) : undefined, title: `${name(from)} → ${name(to)}`,
+          payers: [{ memberId: from, amount }], splitMode: "exact" as const, shares: [{ memberId: to, value: amount }],
+        };
+    const done = (waiting: boolean) => {
+      setSavedOffline(waiting);
+      setSaved(true);
+      // správa o uložení len do telefónu ostane dlhšie, aby si ju človek stihol prečítať
+      leaveTimer.current = setTimeout(() => router.replace(back), waiting ? 2600 : 900);
+    };
+    if (!tx) {
+      saveTransaction(data);
+      done(offline && !!group.token);
+      return;
     }
-    setSaved(true);
-    setTimeout(() => router.replace(back), 900);
+    setSaveError("");
+    setBusy(true);
+    updateTransaction(tx.id, data).then(
+      () => done(!!tx.pending && offline),
+      (e) => {
+        savedRef.current = false;
+        setBusy(false);
+        setSaveError(e instanceof Error ? e.message : "Zmenu sa nepodarilo uložiť.");
+      },
+    );
+  };
+
+  const remove = () => {
+    if (!tx || busy || !confirm("Naozaj zmazať túto transakciu?")) return;
+    setSaveError("");
+    setBusy(true);
+    deleteTransaction(tx.id).then(
+      () => router.replace(back),
+      (e) => {
+        setBusy(false);
+        setSaveError(e instanceof Error ? e.message : "Transakciu sa nepodarilo zmazať.");
+      },
+    );
   };
 
   /** Pri prepnutí módu predvyplní hodnoty tak, aby delenie hneď sedelo (rovnaké diely). */
@@ -224,7 +275,8 @@ export function TxForm({ group, tx, events = [], initialType = "expense" }: { gr
       {saved && (
         <div className="saved-overlay" role="status">
           <LogoMark anim="split" tone="green" size={96} />
-          <span>Uložené</span>
+          <span>{savedOffline ? "Uložené len v tomto telefóne" : "Uložené"}</span>
+          {savedOffline && <small className="mu" style={{ fontWeight: 500, maxWidth: 280, textAlign: "center" }}>Si offline. Ostatní ho uvidia, až keď appku otvoríš s internetom.</small>}
         </div>
       )}
       <Header
@@ -232,12 +284,30 @@ export function TxForm({ group, tx, events = [], initialType = "expense" }: { gr
         title={tx ? (type === "expense" ? "Upraviť výdavok" : "Upraviť prevod") : type === "expense" ? "Nový výdavok" : "Nový prevod"}
         right={
           tx ? (
-            <button className="icon-btn" style={{ color: "var(--neg)" }} aria-label="Zmazať" onClick={() => { if (confirm("Naozaj zmazať túto transakciu?")) { deleteTransaction(tx.id); router.replace(back); } }}>
+            <button className="icon-btn" style={{ color: "var(--neg)" }} aria-label="Zmazať" disabled={busy} onClick={remove}>
               <Icon name="trash" />
             </button>
           ) : undefined
         }
       />
+
+      {offline && !!group.token && (
+        <div className={`banner ${needsOnline ? "warn" : "info"}`} role="status" style={{ marginBottom: 10 }}>
+          <Icon name="alert" size={16} />
+          <span>
+            {needsOnline
+              ? "Si offline. Úprava a zmazanie sa dajú uložiť len s pripojením, aby sa neprepísali zmeny ostatných."
+              : "Si offline. Uloží sa to do tohto telefónu a odošle sa, keď appku otvoríš s internetom."}
+          </span>
+        </div>
+      )}
+      {changedElsewhere && (
+        <div className="banner warn" role="alert" style={{ marginBottom: 10, flexWrap: "wrap" }}>
+          <Icon name="alert" size={16} />
+          <span style={{ flex: 1, minWidth: 180 }}>Túto transakciu medzitým upravil(a) {changedBy ?? "niekto iný"}. Uložením prepíšeš jeho/jej zmeny.</span>
+          {onReload && <button type="button" className="btn sm soft" onClick={onReload}>Načítať novú verziu</button>}
+        </div>
+      )}
 
       <div className="seg">
         <button className={type === "expense" ? "on" : ""} onClick={() => setType("expense")}>Výdavok</button>
@@ -322,13 +392,13 @@ export function TxForm({ group, tx, events = [], initialType = "expense" }: { gr
                 ariaLabel="Mena sumy"
                 value={cur}
                 onChange={changeCur}
-                options={[group.currency, ...FOREIGN.filter((c) => c !== group.currency)].map((c) => ({ value: c, label: c === "EUR" ? "€" : c }))}
+                options={[group.currency, ...FOREIGN.filter((c) => c !== group.currency)].map((c) => ({ value: c, label: unit(c) }))}
               />
             </div>
             <div className="amtsub tn" aria-live="polite">
               {exprInvalid
                 ? "Skontroluj výpočet"
-                : [hasOperator(expr) ? `= ${fmt(typed)} ${foreign ? cur : "€"}` : "", foreign && rateNum > 0 ? `≈ ${fmt(amount)} ${group.currency === "EUR" ? "€" : group.currency}` : ""].filter(Boolean).join("   ")}
+                : [hasOperator(expr) ? `= ${money(typed, cur)}` : "", foreign && rateNum > 0 ? `≈ ${money(amount, group.currency)}` : ""].filter(Boolean).join("   ")}
             </div>
           </div>
 
@@ -407,14 +477,15 @@ export function TxForm({ group, tx, events = [], initialType = "expense" }: { gr
             {problem ? (
               amount > 0 && <div className="banner warn"><Icon name="alert" size={16} /> {problem}</div>
             ) : (
-              <div className="small pos center" style={{ fontWeight: 600 }}>✓ {type === "expense" ? `Delenie sedí: ${fmt(amount)} € z ${fmt(amount)} €` : "Prevod je pripravený"}</div>
+              <div className="small pos center" style={{ fontWeight: 600 }}>✓ {type === "expense" ? `Delenie sedí: ${fmt(amount)} ${u} z ${fmt(amount)} ${u}` : "Prevod je pripravený"}</div>
             )}
           </div>
         </div>
       </div>
 
-      <button className="btn block lg" style={{ marginTop: 10 }} disabled={!!problem} onClick={save}>
-        {tx ? "Uložiť zmeny" : type === "expense" ? "Uložiť výdavok" : "Uložiť prevod"}
+      {saveError && <div className="banner warn" role="alert" style={{ marginTop: 10 }}><Icon name="alert" size={16} /> {saveError}</div>}
+      <button className="btn block lg" style={{ marginTop: 10 }} disabled={!!problem || saved || busy} onClick={save}>
+        {busy ? "Ukladám…" : tx ? "Uložiť zmeny" : type === "expense" ? "Uložiť výdavok" : "Uložiť prevod"}
       </button>
       {tx && (
         <>

@@ -31,7 +31,8 @@ Webová aplikácia na zdieľanie skupinových výdavkov, inšpirovaná Settle Up
 
 ## Skupiny a členovia
 
-* Skupina má názov, jednu menu a voliteľnú profilovú fotku, ktorá sa zobrazuje v zozname skupín aj v hlavičke skupiny
+* Skupina má názov, jednu základnú menu a voliteľnú profilovú fotku, ktorá sa zobrazuje v zozname skupín aj v hlavičke skupiny
+* Základná mena sa volí pri založení skupiny (EUR, CZK, USD, GBP, PLN, HUF, CHF) a potom sa už nedá zmeniť; všetky sumy, zostatky a vyrovnanie skupiny sú v nej
 * Správca môže pridať člena bez účtu, ktorého možno neskôr prepojiť so skutočným používateľom
 * Člena s nenulovým zostatkom nemožno odstrániť
 * Správca môže skupinu archivovať; archivovaná skupina je len na čítanie
@@ -47,8 +48,8 @@ Webová aplikácia na zdieľanie skupinových výdavkov, inšpirovaná Settle Up
 * Pri delení, ktoré nevychádza na centy (napr. 10 € na 3), dostane zvyšný cent prvý účastník
 * Každý výdavok má jednu z 7 kategórií: Letenky, Ubytovanie, Doprava, Jedlo, Atrakcie, Pitie, Iné (predvolená je Iné); prevody kategóriu nemajú
 * Transakcie možno upravovať a mazať; každá zmena sa zobrazí v histórii aktivity
-* Základná mena skupiny je zatiaľ vždy EUR; výber inej základnej meny až neskôr
-* Výdavok možno zadať aj v inej mene (napr. marocký dirham): suma sa hneď prepočíta na eurá podľa aktuálneho kurzu a ukladá sa v eurách; spolu s ňou sa uloží pôvodná suma, mena a použitý kurz, ktorý sa dá ručne upraviť; zostatky sa počítajú len z eur a kurz sa po zadaní už nemení
+* Výdavok možno zadať aj v inej mene, než je základná mena skupiny (napr. marocký dirham): suma sa hneď prepočíta na základnú menu podľa aktuálneho kurzu a v nej sa aj ukladá; spolu s ňou sa uloží pôvodná suma, mena a použitý kurz, ktorý sa dá ručne upraviť; zostatky sa počítajú len zo súm v základnej mene a kurz sa po zadaní už nemení
+* Ak transakciu počas úpravy medzitým zmenil niekto iný, formulár na to upozorní a ponúkne načítanie novej verzie; uloženie cudzie zmeny prepíše až po potvrdení
 
 ## Zostatky a vyrovnanie
 
@@ -58,7 +59,7 @@ Webová aplikácia na zdieľanie skupinových výdavkov, inšpirovaná Settle Up
 
 ## Prehľad a export
 
-* Hlavná stránka zobrazuje skupiny používateľa a jeho celkový zostatok
+* Hlavná stránka zobrazuje skupiny používateľa a jeho celkový zostatok; sumy v rôznych menách sa nesčítavajú, každá mena má vlastný zostatok
 * Transakcie možno filtrovať podľa člena a typu
 * Transakcie skupiny možno exportovať do CSV
 * Skupina ukazuje súčet výdavkov po kategóriách (záznam z výletu, ktorý si používateľ doteraz robil v Exceli)
@@ -75,12 +76,29 @@ Webová aplikácia na zdieľanie skupinových výdavkov, inšpirovaná Settle Up
 ## PWA
 
 * Aplikáciu možno nainštalovať z prehliadača
-* Offline úpravy nie sú súčasťou rozsahu; aplikácia zrozumiteľne zobrazí, že je offline
+* Appka sa dá otvoriť a prezerať aj bez internetu: otvorí sa každá obrazovka, aj taká, ktorú používateľ ešte nikdy neotvoril
+* Bez internetu sa dá len pridávať: nový výdavok alebo prevod (vrátane zaznamenania navrhovanej platby). Uloží sa do zariadenia, v zozname má značku „čaká na odoslanie" a odošle sa, keď používateľ appku otvorí s internetom. Pri ukladaní appka výslovne povie, že výdavok je zatiaľ len v tomto telefóne
+* Všetko, čo mení alebo maže existujúce veci, ide len s pripojením: úprava a zmazanie transakcie, pridanie a odstránenie člena, názov, fotka a farba skupiny. Dôvod: webová appka na pozadí nič neodošle, takže stará úprava by mohla doraziť o týždeň a prepísať, čo medzitým urobili ostatní. Bez pripojenia appka takúto zmenu neuloží a povie prečo
+* Výnimka: vlastný výdavok, ktorý ešte čaká na odoslanie, sa dá upraviť aj zmazať offline, lebo ho nikto iný nemá
+* Pripojenie novej skupiny odkazom, založenie skupiny a prihlásenie vyžadujú internet
+
+## Synchronizácia a bezpečnosť dát
+
+* Nový výdavok alebo prevod sa zapíše hneď v zariadení a odošle sa na server, len čo je spojenie; uložený výdavok sa nikdy nestratí potichu
+* Pri výpadku siete alebo dočasnej chybe servera nový výdavok čaká vo fronte a skúša sa znova
+* Úprava, zmazanie a zmeny členov či skupiny sa v zariadení zapíšu až po potvrdení servera; pri neúspechu ostane formulár otvorený s vyplnenými údajmi
+* Ak server zmenu odmietne (napr. odkaz medzičasom prestal platiť), zmena ostane uložená medzi neuloženými; používateľ ju vidí v červenom pruhu a môže ju poslať znova alebo zahodiť
+* Ak je úložisko zariadenia plné, appka na to výrazne upozorní
+* Appka sa servera pýta len na to, či sa skupina zmenila, a celú ju sťahuje iba po zmene
 
 ## Prvý prototyp
 
 * Obsahuje: skupiny, členovia, výdavky so sprievodcom, zostatky s bublinami a navrhované vyrovnanie
 * Neskôr: prihlásenie správcu, zdieľaný odkaz, export CSV, archivácia a PWA
+
+## Čo robiť nebudeme
+
+* QR platba (PAY by square) pri vyrovnaní, teda uložený IBAN člena a kód na naskenovanie v bankovej appke
 
 ## Nerozhodnuté
 

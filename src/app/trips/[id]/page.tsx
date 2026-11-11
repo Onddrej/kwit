@@ -6,7 +6,7 @@ import { CategorySummary } from "@/components/CategorySummary";
 import { Donut, Legend } from "@/components/CategoryViz";
 import { BottomNav, GroupPhoto, Header, Loading } from "@/components/ui";
 import { myShareTxs, totalsByCategory, tripDays } from "@/lib/categories";
-import { fmt, fmtDate, plural } from "@/lib/format";
+import { fmt, fmtDate, plural, unit } from "@/lib/format";
 import { ScopeToggle } from "@/components/ScopeToggle";
 import { useTripScope } from "@/lib/tripScope";
 import { useTripDaysMap } from "@/lib/tripDays";
@@ -28,6 +28,7 @@ export default function TripDetail() {
     );
 
   const { group, txs } = view;
+  const u = unit(group.currency);
   const mine = scope === "mine" && !!group.meId;
   const scoped = mine ? myShareTxs(txs, group.meId!) : txs;
   const allTotal = totalsByCategory(txs).reduce((a, t) => a + t.total, 0);
@@ -60,8 +61,8 @@ export default function TripDetail() {
             <Donut totals={totals}>
               <div>
                 <div className="mu small">{mine ? "Moje výdavky" : "Spolu"}</div>
-                <div className="big tn" style={{ fontSize: 24 }}>{fmt(total)} €</div>
-                <div className="mu small tn">{fmt(Math.round(total / days))} € / deň</div>
+                <div className="big tn" style={{ fontSize: 24 }}>{fmt(total)} {u}</div>
+                <div className="mu small tn">{fmt(Math.round(total / days))} {u} / deň</div>
               </div>
             </Donut>
             <Legend totals={totals} />
