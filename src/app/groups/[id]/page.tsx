@@ -285,7 +285,7 @@ export default function GroupPage() {
       )}
 
       {toast && (
-        <div className="banner ok" role="status" style={{ position: "fixed", left: 16, right: 16, bottom: 100, maxWidth: 448, margin: "0 auto", boxShadow: "var(--sh)", zIndex: 30 }}>
+        <div className="banner ok toast" role="status" style={{ position: "fixed", left: 16, right: 16, bottom: 100, maxWidth: 448, margin: "0 auto", boxShadow: "var(--sh)", zIndex: 30 }}>
           <Icon name="check" size={18} /> <span style={{ flex: 1 }}>{toast.text}</span>
           {toast.undo && <button style={{ fontWeight: 700, color: "var(--ac-dk)" }} onClick={() => { toast.undo?.(); setToast(null); }}>Späť</button>}
         </div>

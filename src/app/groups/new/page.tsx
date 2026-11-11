@@ -1,10 +1,11 @@
 "use client";
 
+import { GroupCreated } from "@/components/GroupCreated";
 import { GroupColorPicker } from "@/components/GroupColorPicker";
 import { Select } from "@/components/Select";
 import { cleanText, LIMITS, memberNameProblem, sameName } from "@/lib/limits";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useCallback, useState } from "react";
 import { Icon } from "@/components/icons";
 import { PhotoPicker } from "@/components/PhotoPicker";
 import { Avatar, Header } from "@/components/ui";
@@ -44,6 +45,9 @@ function NewGroup() {
   const [draft, setDraft] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  // po vytvorení sa ukáže krátka oslava a až potom sa otvorí nová skupina
+  const [createdId, setCreatedId] = useState<string>();
+  const openCreated = useCallback(() => { if (createdId) router.replace(`/groups/${createdId}`); }, [createdId, router]);
 
   const used = [me, ...others];
   const addOther = () => {
@@ -85,7 +89,7 @@ function NewGroup() {
           <input id="g-me" value={me} maxLength={LIMITS.member} onChange={(e) => setMe(e.target.value)} placeholder="tvoje meno" />
         </div>
         {others.map((o, i) => (
-          <div className="rowi" key={i}>
+          <div className="rowi row-in" key={i}>
             <Avatar name={o} />
             <b className="grow">{o}</b>
             <button className="icon-btn" aria-label={`Odobrať ${o}`} onClick={() => setOthers(others.filter((_, j) => j !== i))}><Icon name="close" size={18} /></button>
@@ -109,7 +113,8 @@ function NewGroup() {
           setError("");
           try {
             const id = await createGroup({ name: cleanText(name), currency, photo, color, members: [cleanText(me), ...others], meIndex: 0 });
-            router.replace(`/groups/${id}`);
+            router.prefetch(`/groups/${id}`);
+            setCreatedId(id);
           } catch (e) {
             setError(e instanceof Error ? e.message : "Nepodarilo sa vytvoriť skupinu.");
             setBusy(false);
@@ -118,6 +123,7 @@ function NewGroup() {
       >
         {busy ? "Vytváram…" : "Vytvoriť skupinu"}
       </button>
+      {createdId && <GroupCreated group={{ name: cleanText(name), photo, color }} members={[cleanText(me), ...others]} currency={currency} onDone={openCreated} />}
     </main>
   );
 }

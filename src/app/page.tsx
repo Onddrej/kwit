@@ -99,7 +99,7 @@ export default function Home() {
             <>
               <button className="sec" style={{ width: "100%", alignItems: "center" }} aria-expanded={showArchive} onClick={() => setShowArchive((v) => !v)}>
                 <b>Archív <span className="mu small">· {archivedRows.length}</span></b>
-                <span className="mu" style={{ display: "inline-flex", transform: showArchive ? "rotate(180deg)" : undefined }}><Icon name="chevd" size={18} /></span>
+                <span className={`mu chev${showArchive ? " up" : ""}`}><Icon name="chevd" size={18} /></span>
               </button>
               {showArchive && <div className="card list" style={{ opacity: 0.8 }}>{archivedRows.map((r) => <GroupRow key={r.g.id} {...r} />)}</div>}
             </>
