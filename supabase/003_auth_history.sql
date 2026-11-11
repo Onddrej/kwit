@@ -160,5 +160,3 @@ revoke all on function public.list_my_groups(), public.regenerate_token(uuid), p
 grant execute on function public.list_my_groups(), public.regenerate_token(uuid), public.set_archived(uuid, boolean), public.delete_group(uuid)
   to authenticated;
 grant execute on function public.delete_transaction(text, uuid, uuid) to anon, authenticated;
-
-delete from public.groups where name = 'verify';
