@@ -4,12 +4,15 @@ import { money } from "./format";
 import { cleanText, LIMITS } from "./limits";
 import { useSyncExternalStore } from "react";
 import { supabase } from "./supabase";
-import { errorKind, type RpcError } from "./sync";
+import { errorKind, failureReason, type RpcError } from "./sync";
 import type { CategoryId, Cents, Group, HistoryEvent, Member, Transaction } from "./types";
 
 /**
  * Dáta skupín: zdroj pravdy je Supabase, v prehliadači je lokálna kópia (rýchle načítanie, čítanie offline).
- * Zmeny sa zapíšu hneď lokálne a odošlú sa na server cez frontu, ktorá prežije aj výpadok siete.
+ * Bez pripojenia sa dá len pridávať (nový výdavok alebo prevod): zapíše sa hneď lokálne a odošle sa cez frontu,
+ * ktorá prežije aj výpadok siete. Všetko, čo mení alebo maže existujúce veci (úprava a zmazanie transakcie,
+ * členovia, nastavenia skupiny), ide na server priamo a lokálne sa zapíše až po jeho potvrdení. Vo fronte tak
+ * nikdy neleží stará úprava, ktorá by po týždni prepísala, čo medzitým urobili ostatní.
  * Zmena sa z fronty nikdy nezahodí potichu: pri dočasnej chybe čaká, pri odmietnutí serverom sa presunie
  * medzi neuložené (`failed`), kde ju používateľ vidí a môže ju poslať znova.
  * Skupina bez `token` je lokálna ukážka a na server sa neposiela.
@@ -83,7 +86,7 @@ function withPending(data: Data, outbox: Op[]): Data {
     const author = (op.args.p_author as string | null) ?? undefined;
     const at = new Date().toISOString();
     const clean = Object.fromEntries(Object.entries(t).filter(([, v]) => v !== null));
-    added.set(t.id, { ...(clean as unknown as Transaction), groupId: op.groupId, createdBy: author, updatedBy: author, createdAt: at, updatedAt: at });
+    added.set(t.id, { ...(clean as unknown as Transaction), groupId: op.groupId, createdBy: author, updatedBy: author, createdAt: at, updatedAt: at, pending: true });
   }
   return added.size ? { ...data, transactions: [...data.transactions, ...added.values()] } : data;
 }
@@ -209,14 +212,38 @@ export function useSyncStatus(): SyncStatus {
 /* ---------- komunikácia so serverom ---------- */
 
 type RpcResult = { data: unknown; error: RpcError | null };
-const call = async (fn: string, args: Record<string, unknown>): Promise<RpcResult> => {
+/** Dopyt na server s časovým limitom, aby zaseknuté spojenie neblokovalo frontu ani tlačidlo Uložiť. */
+const call = async (fn: string, args: Record<string, unknown>, timeoutMs = 30000): Promise<RpcResult> => {
+  const abort = new AbortController();
+  const timer = setTimeout(() => abort.abort(), timeoutMs);
   try {
-    const { data, error, status: http } = await supabase.rpc(fn, args);
+    const { data, error, status: http } = await supabase.rpc(fn, args).abortSignal(abort.signal);
     return { data, error: error ? { message: error.message, code: error.code, status: http } : null };
   } catch (e) {
     return { data: null, error: { message: String(e) } };
+  } finally {
+    clearTimeout(timer);
   }
 };
+
+const isSaveOf = (txId: string) => (o: Op) => o.fn === "save_transaction" && (o.args.p_tx as { id: string }).id === txId;
+
+/**
+ * Zmena, ktorá sa smie urobiť len s pripojením: pošle sa hneď a čaká sa na potvrdenie servera.
+ * Pri neúspechu vyhodí chybu so zrozumiteľnou správou a volajúci lokálne nič nezapíše.
+ */
+async function online(groupId: string, fn: string, args: Record<string, unknown>): Promise<void> {
+  const g = load().data.groups.find((x) => x.id === groupId);
+  if (!g?.token) return; // lokálna ukážka: server sa nepoužíva
+  const { error } = await call(fn, { p_token: g.token, ...args }, 15000);
+  if (!error) {
+    setStatus({ offline: false });
+    return;
+  }
+  if (errorKind(error) === "permanent") throw new Error(failureReason(error.message));
+  setStatus({ offline: true });
+  throw new Error("Bez pripojenia sa táto zmena nedá uložiť. Skús to znova, keď budeš online.");
+}
 
 let flushing = false;
 
@@ -239,7 +266,12 @@ async function drain(): Promise<Set<string>> {
     if (error) {
       rejected.add(op.groupId);
       commit({ ...s, outbox, failed: [...s.failed.filter((f) => f.id !== op.id), { ...op, error: error.message, at: now() }] });
-    } else commit({ ...s, outbox });
+    } else {
+      // odoslaný výdavok už nie je „čakajúci" (ak vo fronte nečaká ešte jeho novšia verzia)
+      const sentId = op.fn === "save_transaction" ? (op.args.p_tx as { id: string }).id : null;
+      const data = sentId && !outbox.some(isSaveOf(sentId)) ? { ...s.data, transactions: s.data.transactions.map((t) => (t.id === sentId ? { ...t, pending: undefined } : t)) } : s.data;
+      commit({ ...s, data, outbox });
+    }
   }
   return rejected;
 }
@@ -530,42 +562,52 @@ export async function createGroup(input: { name: string; currency: string; photo
   if (error || !data) throw new Error(error && errorKind(error) !== "permanent" ? "Server je nedostupný. Skús to znova s pripojením na internet." : "Skupinu sa nepodarilo vytvoriť. Si prihlásený?");
   const { id: gid, token } = data as { id: string; token: string };
   await joinGroup(token);
-  updateGroup(gid, { meId: members[input.meIndex]?.id, ...(input.color !== undefined ? { color: input.color } : {}) });
+  setMe(gid, members[input.meIndex]?.id);
+  // farba je len ozdoba: ak sa ju nepodarí uložiť, skupina je aj tak založená
+  if (input.color !== undefined) await updateGroup(gid, { color: input.color }).catch(() => {});
   return gid;
 }
 
-/** Mena skupiny sa po založení nemení, preto tu chýba. */
-export function updateGroup(groupId: string, patch: Partial<Pick<Group, "name" | "photo" | "color" | "meId">>) {
+/** Ktorý člen som ja v tomto zariadení. Ukladá sa len lokálne, preto funguje aj bez pripojenia. */
+export function setMe(groupId: string, memberId: string | undefined) {
+  setData((d) => ({ ...d, groups: d.groups.map((g) => (g.id === groupId ? { ...g, meId: memberId } : g)) }));
+}
+
+/** Zmení názov, fotku alebo farbu skupiny. Len s pripojením. Mena sa po založení nemení, preto tu chýba. */
+export async function updateGroup(groupId: string, patch: Partial<Pick<Group, "name" | "photo" | "color">>) {
+  const g = byId(groupId);
+  if (!g) return;
   if (typeof patch.name === "string") {
     const n = cleanText(patch.name).slice(0, LIMITS.group);
     if (!n) return;
     patch = { ...patch, name: n };
   }
-  setData((d) => ({ ...d, groups: d.groups.map((g) => (g.id === groupId ? { ...g, ...patch } : g)) }));
-  const g = byId(groupId);
-  if (g && ("name" in patch || "photo" in patch)) {
-    enqueue(groupId, "update_group", { p_name: g.name, p_currency: g.currency, p_photo: g.photo ?? null }, "photo" in patch ? "Fotka skupiny" : "Názov skupiny");
-  }
-  if (g && typeof patch.color === "number") enqueue(groupId, "set_group_color", { p_color: patch.color }, "Farba skupiny");
+  const next = { ...g, ...patch };
+  if ("name" in patch || "photo" in patch) await online(groupId, "update_group", { p_name: next.name, p_currency: g.currency, p_photo: next.photo ?? null });
+  if (typeof patch.color === "number") await online(groupId, "set_group_color", { p_color: patch.color });
+  setData((d) => ({ ...d, groups: d.groups.map((x) => (x.id === groupId ? { ...x, ...patch } : x)) }));
+  void sync();
 }
 
-export function addMember(groupId: string, name: string): string {
+/** Pridá člena. Len s pripojením. Vráti jeho id. */
+export async function addMember(groupId: string, name: string): Promise<string> {
   const m: Member = { id: id(), name: cleanText(name).slice(0, LIMITS.member) };
-  setData((d) => ({ ...d, groups: d.groups.map((g) => (g.id === groupId ? { ...g, members: [...g.members, m] } : g)) }));
-  enqueue(groupId, "add_member", { p_id: m.id, p_name: m.name }, `Nový člen ${m.name}`);
+  await online(groupId, "add_member", { p_id: m.id, p_name: m.name });
+  setData((d) => ({ ...d, groups: d.groups.map((g) => (g.id === groupId && !g.members.some((x) => x.id === m.id) ? { ...g, members: [...g.members, m] } : g)) }));
+  void sync();
   return m.id;
 }
 
-/** Volajúci musí overiť, že člen má nulový zostatok a žiadne transakcie. */
-export function removeMember(groupId: string, memberId: string) {
-  const name = byId(groupId)?.members.find((m) => m.id === memberId)?.name ?? "";
+/** Odstráni člena. Len s pripojením. Volajúci musí overiť, že člen má nulový zostatok a žiadne transakcie. */
+export async function removeMember(groupId: string, memberId: string) {
+  await online(groupId, "remove_member", { p_id: memberId });
   setData((d) => ({
     ...d,
     groups: d.groups.map((g) =>
       g.id === groupId ? { ...g, members: g.members.filter((m) => m.id !== memberId), meId: g.meId === memberId ? undefined : g.meId } : g,
     ),
   }));
-  enqueue(groupId, "remove_member", { p_id: memberId }, `Odstránenie člena ${name}`);
+  void sync();
 }
 
 /** Počet zmien skupiny, ktoré ešte neboli odoslané na server (odstránením skupiny zo zariadenia by sa stratili). */
@@ -616,7 +658,7 @@ export async function regenerateLink(groupId: string): Promise<string> {
   return data;
 }
 
-type NewTx = Omit<Transaction, "id" | "createdAt" | "updatedAt" | "createdBy" | "updatedBy"> & { id?: string };
+type NewTx = Omit<Transaction, "id" | "createdAt" | "updatedAt" | "createdBy" | "updatedBy" | "pending">;
 
 const txPayload = (t: Transaction) => ({
   id: t.id,
@@ -634,27 +676,62 @@ const txPayload = (t: Transaction) => ({
   shares: t.shares,
 });
 
+const cleanTx = (input: NewTx): NewTx => ({ ...input, title: cleanText(input.title).slice(0, LIMITS.title), note: cleanText(input.note ?? "").slice(0, LIMITS.note) || undefined });
+const txLabel = (tx: Transaction, g?: Group) => `${tx.type === "expense" ? "Výdavok" : "Prevod"} „${tx.title}“ · ${money(tx.amount, g?.currency ?? "EUR")}`;
+
+/**
+ * Pridá nový výdavok alebo prevod. Funguje aj bez pripojenia: zapíše sa hneď do zariadenia a na server
+ * sa odošle cez frontu. Kým nie je odoslaný, má príznak `pending`. Vráti id transakcie.
+ */
 export function saveTransaction(input: NewTx): string {
-  const t: NewTx = { ...input, title: cleanText(input.title).slice(0, LIMITS.title), note: cleanText(input.note ?? "").slice(0, LIMITS.note) || undefined };
+  const t = cleanTx(input);
   const g = byId(t.groupId);
   const author = g?.meId;
-  const existing = t.id ? load().data.transactions.find((x) => x.id === t.id) : undefined;
-  const tx: Transaction = existing
-    ? { ...existing, ...t, id: existing.id, updatedBy: author, updatedAt: now() }
-    : { ...t, id: id(), createdBy: author, updatedBy: author, createdAt: now(), updatedAt: now() };
-  setData((d) => ({
-    ...d,
-    transactions: existing ? d.transactions.map((x) => (x.id === tx.id ? tx : x)) : [...d.transactions, tx],
-  }));
-  enqueue(t.groupId, "save_transaction", { p_tx: txPayload(tx), p_author: author ?? null }, `${tx.type === "expense" ? "Výdavok" : "Prevod"} „${tx.title}“ · ${money(tx.amount, g?.currency ?? "EUR")}`);
+  const tx: Transaction = { ...t, id: id(), createdBy: author, updatedBy: author, createdAt: now(), updatedAt: now(), ...(g?.token ? { pending: true } : {}) };
+  setData((d) => ({ ...d, transactions: [...d.transactions, tx] }));
+  enqueue(t.groupId, "save_transaction", { p_tx: txPayload(tx), p_author: author ?? null }, txLabel(tx, g));
   return tx.id;
 }
 
-export function deleteTransaction(txId: string) {
+/**
+ * Upraví existujúcu transakciu. Len s pripojením: lokálne sa zapíše až po potvrdení servera.
+ * Výnimka je vlastný výdavok, ktorý ešte čaká na odoslanie: nikto iný ho nemá, preto sa dá upraviť aj offline.
+ */
+export async function updateTransaction(txId: string, input: NewTx): Promise<void> {
+  const existing = load().data.transactions.find((x) => x.id === txId);
+  if (!existing) throw new Error("Táto transakcia už neexistuje.");
+  const g = byId(existing.groupId);
+  const author = g?.meId;
+  const tx: Transaction = { ...existing, ...cleanTx(input), id: existing.id, groupId: existing.groupId, updatedBy: author, updatedAt: now() };
+  const put = (d: Data): Data => ({ ...d, transactions: d.transactions.some((x) => x.id === tx.id) ? d.transactions.map((x) => (x.id === tx.id ? tx : x)) : [...d.transactions, tx] });
+  if (existing.pending) {
+    // staršia čakajúca verzia sa vo fronte nahradí novou (odstraňuje sa podľa id, takže to neprekáža ani práve odosielanej)
+    const s = load();
+    commit({ ...s, data: put(s.data), outbox: s.outbox.filter((o) => !isSaveOf(tx.id)(o)) });
+    enqueue(tx.groupId, "save_transaction", { p_tx: txPayload(tx), p_author: author ?? null }, txLabel(tx, g));
+    return;
+  }
+  await online(tx.groupId, "save_transaction", { p_tx: txPayload(tx), p_author: author ?? null });
+  setData(put);
+  void sync();
+}
+
+/** Zmaže transakciu. Len s pripojením, okrem vlastného výdavku, ktorý ešte čaká na odoslanie. */
+export async function deleteTransaction(txId: string): Promise<void> {
   const tx = load().data.transactions.find((t) => t.id === txId);
   if (!tx) return;
-  setData((d) => ({ ...d, transactions: d.transactions.filter((t) => t.id !== txId) }));
-  enqueue(tx.groupId, "delete_transaction", { p_id: txId, p_author: byId(tx.groupId)?.meId ?? null }, `Zmazanie „${tx.title}“`);
+  const args = { p_id: txId, p_author: byId(tx.groupId)?.meId ?? null };
+  const drop = (d: Data): Data => ({ ...d, transactions: d.transactions.filter((t) => t.id !== txId) });
+  if (tx.pending) {
+    const s = load();
+    commit({ ...s, data: drop(s.data), outbox: s.outbox.filter((o) => !isSaveOf(txId)(o)) });
+    // výdavok sa mohol práve odosielať a na serveri už byť: pošleme aj zmazanie (ak tam nie je, nič sa nestane)
+    enqueue(tx.groupId, "delete_transaction", args, `Zmazanie „${tx.title}“`);
+    return;
+  }
+  await online(tx.groupId, "delete_transaction", args);
+  setData(drop);
+  void sync();
 }
 
 /** Vymaže všetky lokálne dáta tohto zariadenia (na serveri nič nemení). */

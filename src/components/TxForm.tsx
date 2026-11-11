@@ -18,7 +18,7 @@ import { LIMITS } from "@/lib/limits";
 import { rememberGroup } from "@/lib/recentGroups";
 import { fmt, money, parseCents, today, unit } from "@/lib/format";
 import { allocate, computeSplit } from "@/lib/split";
-import { deleteTransaction, saveTransaction } from "@/lib/store";
+import { deleteTransaction, saveTransaction, updateTransaction, useSyncStatus } from "@/lib/store";
 import { sameContent } from "@/lib/sync";
 import { CATEGORIES, type CategoryId, type Group, type HistoryEvent, type Share, type SplitMode, type Transaction } from "@/lib/types";
 
@@ -86,6 +86,13 @@ export function TxForm({ group, tx, events = [], initialType = "expense", onRelo
   const [note, setNote] = useState(tx?.note ?? "");
   const [date, setDate] = useState(tx?.date ?? today());
   const [saved, setSaved] = useState(false);
+  // úprava a zmazanie čakajú na potvrdenie servera (idú len s pripojením)
+  const [busy, setBusy] = useState(false);
+  const [saveError, setSaveError] = useState("");
+  const [savedOffline, setSavedOffline] = useState(false);
+  const { offline } = useSyncStatus();
+  // existujúcu transakciu možno meniť len online; nový výdavok a vlastný ešte neodoslaný aj offline
+  const needsOnline = !!tx && !tx.pending && !!group.token;
   const [category, setCategory] = useState<CategoryId>(tx?.category && tx.category !== "settlement" ? tx.category : "other");
   const [expr, setExpr] = useState(tx ? fmt(tx.originalAmount ?? tx.amount) : "");
   // mena zadania: základná mena skupiny alebo cudzia (prepočíta sa kurzom na základnú)
@@ -189,7 +196,7 @@ export function TxForm({ group, tx, events = [], initialType = "expense", onRelo
     }
   } else if (!from || !to || from === to) problem = "Vyber dvoch rôznych členov.";
 
-  const changedElsewhere = !!tx && !!base && !saved && !sameContent(tx, base);
+  const changedElsewhere = !!tx && !!base && !saved && !busy && !sameContent(tx, base);
   const changedBy = changedElsewhere ? members.find((m) => m.id === tx?.updatedBy)?.name : undefined;
 
   const save = () => {
@@ -197,21 +204,51 @@ export function TxForm({ group, tx, events = [], initialType = "expense", onRelo
     if (problem || savedRef.current) return;
     if (changedElsewhere && !confirm(`Túto transakciu medzitým upravil(a) ${changedBy ?? "niekto iný"}. Ak ju uložíš, jeho/jej zmeny sa prepíšu. Uložiť aj tak?`)) return;
     savedRef.current = true;
-    const base = {
-      id: tx?.id, groupId: group.id, note: note.trim() || undefined, date, amount,
+    const common = {
+      groupId: group.id, note: note.trim() || undefined, date, amount,
       originalAmount: foreign ? typed : undefined, originalCurrency: foreign ? cur : undefined, exchangeRate: foreign ? rateNum : undefined,
     };
-    if (type === "expense") {
-      saveTransaction({ ...base, type, category, title: title.trim(), payers, splitMode: mode, shares });
-    } else {
-      const name = (id: string) => members.find((m) => m.id === id)?.name ?? "?";
-      saveTransaction({
-        ...base, type, category: tx?.category === "settlement" ? ("settlement" as const) : undefined, title: `${name(from)} → ${name(to)}`,
-        payers: [{ memberId: from, amount }], splitMode: "exact", shares: [{ memberId: to, value: amount }],
-      });
+    const name = (id: string) => members.find((m) => m.id === id)?.name ?? "?";
+    const data = type === "expense"
+      ? { ...common, type, category, title: title.trim(), payers, splitMode: mode, shares }
+      : {
+          ...common, type, category: tx?.category === "settlement" ? ("settlement" as const) : undefined, title: `${name(from)} → ${name(to)}`,
+          payers: [{ memberId: from, amount }], splitMode: "exact" as const, shares: [{ memberId: to, value: amount }],
+        };
+    const done = (waiting: boolean) => {
+      setSavedOffline(waiting);
+      setSaved(true);
+      // správa o uložení len do telefónu ostane dlhšie, aby si ju človek stihol prečítať
+      leaveTimer.current = setTimeout(() => router.replace(back), waiting ? 2600 : 900);
+    };
+    if (!tx) {
+      saveTransaction(data);
+      done(offline && !!group.token);
+      return;
     }
-    setSaved(true);
-    leaveTimer.current = setTimeout(() => router.replace(back), 900);
+    setSaveError("");
+    setBusy(true);
+    updateTransaction(tx.id, data).then(
+      () => done(!!tx.pending && offline),
+      (e) => {
+        savedRef.current = false;
+        setBusy(false);
+        setSaveError(e instanceof Error ? e.message : "Zmenu sa nepodarilo uložiť.");
+      },
+    );
+  };
+
+  const remove = () => {
+    if (!tx || busy || !confirm("Naozaj zmazať túto transakciu?")) return;
+    setSaveError("");
+    setBusy(true);
+    deleteTransaction(tx.id).then(
+      () => router.replace(back),
+      (e) => {
+        setBusy(false);
+        setSaveError(e instanceof Error ? e.message : "Transakciu sa nepodarilo zmazať.");
+      },
+    );
   };
 
   /** Pri prepnutí módu predvyplní hodnoty tak, aby delenie hneď sedelo (rovnaké diely). */
@@ -238,7 +275,8 @@ export function TxForm({ group, tx, events = [], initialType = "expense", onRelo
       {saved && (
         <div className="saved-overlay" role="status">
           <LogoMark anim="split" tone="green" size={96} />
-          <span>Uložené</span>
+          <span>{savedOffline ? "Uložené len v tomto telefóne" : "Uložené"}</span>
+          {savedOffline && <small className="mu" style={{ fontWeight: 500, maxWidth: 280, textAlign: "center" }}>Si offline. Ostatní ho uvidia, až keď appku otvoríš s internetom.</small>}
         </div>
       )}
       <Header
@@ -246,13 +284,23 @@ export function TxForm({ group, tx, events = [], initialType = "expense", onRelo
         title={tx ? (type === "expense" ? "Upraviť výdavok" : "Upraviť prevod") : type === "expense" ? "Nový výdavok" : "Nový prevod"}
         right={
           tx ? (
-            <button className="icon-btn" style={{ color: "var(--neg)" }} aria-label="Zmazať" onClick={() => { if (confirm("Naozaj zmazať túto transakciu?")) { deleteTransaction(tx.id); router.replace(back); } }}>
+            <button className="icon-btn" style={{ color: "var(--neg)" }} aria-label="Zmazať" disabled={busy} onClick={remove}>
               <Icon name="trash" />
             </button>
           ) : undefined
         }
       />
 
+      {offline && !!group.token && (
+        <div className={`banner ${needsOnline ? "warn" : "info"}`} role="status" style={{ marginBottom: 10 }}>
+          <Icon name="alert" size={16} />
+          <span>
+            {needsOnline
+              ? "Si offline. Úprava a zmazanie sa dajú uložiť len s pripojením, aby sa neprepísali zmeny ostatných."
+              : "Si offline. Uloží sa to do tohto telefónu a odošle sa, keď appku otvoríš s internetom."}
+          </span>
+        </div>
+      )}
       {changedElsewhere && (
         <div className="banner warn" role="alert" style={{ marginBottom: 10, flexWrap: "wrap" }}>
           <Icon name="alert" size={16} />
@@ -435,8 +483,9 @@ export function TxForm({ group, tx, events = [], initialType = "expense", onRelo
         </div>
       </div>
 
-      <button className="btn block lg" style={{ marginTop: 10 }} disabled={!!problem || saved} onClick={save}>
-        {tx ? "Uložiť zmeny" : type === "expense" ? "Uložiť výdavok" : "Uložiť prevod"}
+      {saveError && <div className="banner warn" role="alert" style={{ marginTop: 10 }}><Icon name="alert" size={16} /> {saveError}</div>}
+      <button className="btn block lg" style={{ marginTop: 10 }} disabled={!!problem || saved || busy} onClick={save}>
+        {busy ? "Ukladám…" : tx ? "Uložiť zmeny" : type === "expense" ? "Uložiť výdavok" : "Uložiť prevod"}
       </button>
       {tx && (
         <>

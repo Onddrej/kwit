@@ -5,7 +5,7 @@ import { Icon } from "./icons";
 import { memberColor } from "@/lib/colors";
 import { LIMITS, memberNameProblem, sameName } from "@/lib/limits";
 import { Avatar } from "./ui";
-import { addMember, updateGroup } from "@/lib/store";
+import { addMember, setMe } from "@/lib/store";
 import type { Group } from "@/lib/types";
 
 /** Okno „Kto si?“: výber člena skupiny, ktorý je používateľ, alebo pridanie nového člena. */
@@ -13,10 +13,21 @@ export function AuthorPicker({ group, onPick, onCancel }: { group: Group; onPick
   const [adding, setAdding] = useState(false);
   const [name, setName] = useState("");
   const [problem, setProblem] = useState("");
+  const [busy, setBusy] = useState(false);
 
   const pick = (id: string) => {
-    updateGroup(group.id, { meId: id });
+    setMe(group.id, id);
     onPick(id);
+  };
+  /** Nový člen sa dá pridať len s pripojením; pri neúspechu ostane okno otvorené s vysvetlením. */
+  const add = async () => {
+    setBusy(true);
+    try {
+      pick(await addMember(group.id, name));
+    } catch (e) {
+      setProblem(e instanceof Error ? e.message : "Člena sa nepodarilo pridať.");
+      setBusy(false);
+    }
   };
 
   return (
@@ -45,12 +56,12 @@ export function AuthorPicker({ group, onPick, onCancel }: { group: Group; onPick
                 if (existing) return pick(existing.id);
                 const p = group.members.length >= LIMITS.members ? `Skupina môže mať najviac ${LIMITS.members} členov.` : memberNameProblem(name, group.members.map((m) => m.name));
                 setProblem(p);
-                if (!p) pick(addMember(group.id, name));
+                if (!p) void add();
               }}
             >
               <label htmlFor="ap-name">Meno</label>
               <input id="ap-name" value={name} maxLength={LIMITS.member} onChange={(e) => { setName(e.target.value); setProblem(""); }} autoFocus placeholder="tvoje meno" />
-              <button className="btn sm" type="submit" disabled={!name.trim()}>Pridať</button>
+              <button className="btn sm" type="submit" disabled={!name.trim() || busy}>{busy ? "Pridávam…" : "Pridať"}</button>
             </form>
             {problem && <div className="banner warn" style={{ marginTop: 8 }} role="alert"><Icon name="alert" size={16} /> {problem}</div>}
           </>

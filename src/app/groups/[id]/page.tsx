@@ -15,7 +15,7 @@ import { Avatar, BottomNav, GroupCover, GroupPhoto, Header, Loading, TxRow } fro
 import { memberColor } from "@/lib/colors";
 import { LIMITS, memberNameProblem } from "@/lib/limits";
 import { fmt, fmtSigned, plural, today, unit } from "@/lib/format";
-import { addMember, deleteTransaction, removeMember, saveTransaction, updateGroup } from "@/lib/store";
+import { addMember, deleteTransaction, removeMember, saveTransaction, setMe } from "@/lib/store";
 import type { Payment } from "@/lib/types";
 import { useTripScope } from "@/lib/tripScope";
 import { useGroup } from "@/lib/useGroup";
@@ -27,7 +27,10 @@ export default function GroupPage() {
   const view = useGroup(id);
   const scope = useTripScope();
   const [tab, setTab] = useState<Tab>("balances");
-  const [toast, setToast] = useState<{ text: string; undo?: () => void } | null>(null);
+  const [toast, setToast] = useState<{ text: string; undo?: () => void; bad?: boolean } | null>(null);
+  const [adding, setAdding] = useState(false);
+  /** Zmeny členov a mazanie idú len s pripojením: neúspech sa ukáže ako upozornenie. */
+  const failed = (e: unknown) => setToast({ text: e instanceof Error ? e.message : "Zmenu sa nepodarilo uložiť.", bad: true });
   const [memberFilter, setMemberFilter] = useState("");
   const [typeFilter, setTypeFilter] = useState<"" | "expense" | "transfer">("");
   const [newMember, setNewMember] = useState("");
@@ -75,7 +78,7 @@ export default function GroupPage() {
       splitMode: "exact",
       shares: [{ memberId: p.to, value: p.amount }],
     });
-    setToast({ text: `Zaznamenaný prevod ${fmt(p.amount)} ${u}`, undo: () => deleteTransaction(txId) });
+    setToast({ text: `Zaznamenaný prevod ${fmt(p.amount)} ${u}`, undo: () => void deleteTransaction(txId).catch(failed) });
   };
 
   const filtered = txs.filter(
@@ -224,9 +227,9 @@ export default function GroupPage() {
                       <div className="tx-head"><b className="clamp2">{m.name}</b>{isMe && <span className="tag">ty</span>}</div>
                       <div className={`small tn ${b > 0 ? "pos" : b < 0 ? "neg" : "mu"}`} style={{ marginTop: 2 }}>{fmtSigned(b)} {u}</div>
                     </div>
-                    {!isMe && <button className="btn sm soft" onClick={() => updateGroup(group.id, { meId: m.id })}>To som ja</button>}
+                    {!isMe && <button className="btn sm soft" onClick={() => setMe(group.id, m.id)}>To som ja</button>}
                     {removable ? (
-                      <button className="btn sm red" onClick={() => removeMember(group.id, m.id)}>Odstrániť</button>
+                      <button className="btn sm red" onClick={() => void removeMember(group.id, m.id).catch(failed)}>Odstrániť</button>
                     ) : (
                       <span className="mu small" title={b !== 0 ? "Člen má nenulový zostatok" : "Člen má transakcie"} style={{ display: "flex", gap: 4, alignItems: "center" }}>
                         <Icon name="lock" size={14} />
@@ -245,13 +248,16 @@ export default function GroupPage() {
                 const p = group.members.length >= LIMITS.members ? `Skupina môže mať najviac ${LIMITS.members} členov.` : memberNameProblem(newMember, group.members.map((m) => m.name));
                 setMemberError(p);
                 if (p) return;
-                addMember(group.id, newMember);
-                setNewMember("");
+                setAdding(true);
+                void addMember(group.id, newMember)
+                  .then(() => setNewMember(""))
+                  .catch((err) => setMemberError(err instanceof Error ? err.message : "Člena sa nepodarilo pridať."))
+                  .finally(() => setAdding(false));
               }}
             >
               <label htmlFor="new-m">Nový člen</label>
               <input id="new-m" value={newMember} maxLength={LIMITS.member} onChange={(e) => { setNewMember(e.target.value); setMemberError(""); }} placeholder="meno" enterKeyHint="done" aria-invalid={!!memberError} />
-              <button className="btn sm" type="submit" disabled={!newMember.trim()}>Pridať</button>
+              <button className="btn sm" type="submit" disabled={!newMember.trim() || adding}>{adding ? "Pridávam…" : "Pridať"}</button>
             </form>
             {memberError && <div className="banner warn" style={{ marginTop: 8 }} role="alert"><Icon name="alert" size={16} /> {memberError}</div>}
           </>
@@ -285,8 +291,8 @@ export default function GroupPage() {
       )}
 
       {toast && (
-        <div className="banner ok toast" role="status" style={{ position: "fixed", left: 16, right: 16, bottom: 100, maxWidth: 448, margin: "0 auto", boxShadow: "var(--sh)", zIndex: 30 }}>
-          <Icon name="check" size={18} /> <span style={{ flex: 1 }}>{toast.text}</span>
+        <div className={`banner ${toast.bad ? "warn" : "ok"} toast`} role="status" style={{ position: "fixed", left: 16, right: 16, bottom: 100, maxWidth: 448, margin: "0 auto", boxShadow: "var(--sh)", zIndex: 30 }}>
+          <Icon name={toast.bad ? "alert" : "check"} size={18} /> <span style={{ flex: 1 }}>{toast.text}</span>
           {toast.undo && <button style={{ fontWeight: 700, color: "var(--ac-dk)" }} onClick={() => { toast.undo?.(); setToast(null); }}>Späť</button>}
         </div>
       )}

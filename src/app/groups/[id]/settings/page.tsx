@@ -53,7 +53,7 @@ export default function GroupSettings() {
   return (
     <main className="screen form">
       <Header back={`/groups/${id}`} title="Nastavenia skupiny" />
-      <PhotoPicker value={group.photo} name={group.name} onChange={(photo) => updateGroup(id, { photo })} />
+      <PhotoPicker value={group.photo} name={group.name} onChange={(photo) => void run(() => updateGroup(id, { photo }))} />
       <div className="card">
         <div className="field">
           <label htmlFor="s-name">Názov</label>
@@ -62,9 +62,18 @@ export default function GroupSettings() {
             defaultValue={group.name}
             maxLength={LIMITS.group}
             onBlur={(e) => {
-              const n = cleanText(e.target.value);
-              if (n) updateGroup(id, { name: n });
-              else e.target.value = group.name;
+              const el = e.target;
+              const n = cleanText(el.value);
+              if (!n || n === group.name) {
+                el.value = group.name;
+                return;
+              }
+              setMsg("");
+              // názov sa mení len s pripojením: pri neúspechu sa pole vráti k pôvodnému názvu
+              void updateGroup(id, { name: n }).catch((err) => {
+                el.value = group.name;
+                setMsg(err instanceof Error ? err.message : "Názov sa nepodarilo zmeniť.");
+              });
             }}
           />
         </div>
@@ -76,7 +85,9 @@ export default function GroupSettings() {
       <p className="mu small" style={{ margin: "8px 4px 0" }}>Mena skupiny sa po založení nemení. Výdavok zadaný v inej mene sa hneď prepočíta na {group.currency}.</p>
 
       <div className="sec"><b>Farba skupiny</b></div>
-      <GroupColorPicker name={group.name} value={group.color} onChange={(color) => updateGroup(id, { color })} />
+      <GroupColorPicker name={group.name} value={group.color} onChange={(color) => void run(() => updateGroup(id, { color }))} />
+
+      {msg && <div className="banner warn" style={{ marginTop: 12 }} role="alert"><Icon name="alert" size={16} /> {msg}</div>}
 
       {link && (
         <>
@@ -107,8 +118,6 @@ export default function GroupSettings() {
       >
         Stiahnuť transakcie ako CSV
       </button>
-
-      {msg && <div className="banner warn" style={{ marginTop: 12 }}><Icon name="alert" size={16} /> {msg}</div>}
 
       {group.isOwner ? (
         <>

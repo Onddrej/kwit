@@ -80,6 +80,8 @@ export interface Transaction {
   updatedBy?: string;
   createdAt: string;
   updatedAt: string;
+  /** Pridané v tomto zariadení a ešte neodoslané na server (len lokálny príznak). */
+  pending?: boolean;
 }
 
 export interface Payment {

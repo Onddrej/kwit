@@ -10,7 +10,7 @@ import { myShareOf, myShareTxs, totalsByCategory } from "@/lib/categories";
 import { memberColor } from "@/lib/colors";
 import { fmt, fmtSigned, unit } from "@/lib/format";
 import { LIMITS, memberNameProblem, sameName } from "@/lib/limits";
-import { addMember, updateGroup } from "@/lib/store";
+import { addMember, setMe } from "@/lib/store";
 import { setTripScope, useTripScope } from "@/lib/tripScope";
 import type { Cents, Group, Payment, Transaction } from "@/lib/types";
 
@@ -48,7 +48,18 @@ export function WhoAmICard({ group }: { group: Group }) {
   const [adding, setAdding] = useState(false);
   const [name, setName] = useState("");
   const [problem, setProblem] = useState("");
-  const pick = (id: string) => updateGroup(group.id, { meId: id });
+  const [busy, setBusy] = useState(false);
+  const pick = (id: string) => setMe(group.id, id);
+  /** Nový člen sa dá pridať len s pripojením. */
+  const add = async () => {
+    setBusy(true);
+    try {
+      pick(await addMember(group.id, name));
+    } catch (e) {
+      setProblem(e instanceof Error ? e.message : "Člena sa nepodarilo pridať.");
+    }
+    setBusy(false);
+  };
 
   return (
     <div className="who card">
@@ -72,12 +83,12 @@ export function WhoAmICard({ group }: { group: Group }) {
               if (existing) return pick(existing.id);
               const p = group.members.length >= LIMITS.members ? `Skupina môže mať najviac ${LIMITS.members} členov.` : memberNameProblem(name, group.members.map((m) => m.name));
               setProblem(p);
-              if (!p) pick(addMember(group.id, name));
+              if (!p) void add();
             }}
           >
             <label htmlFor="who-name">Meno</label>
             <input id="who-name" value={name} maxLength={LIMITS.member} onChange={(e) => { setName(e.target.value); setProblem(""); }} autoFocus placeholder="tvoje meno" />
-            <button className="btn sm" type="submit" disabled={!name.trim()}>Pridať</button>
+            <button className="btn sm" type="submit" disabled={!name.trim() || busy}>{busy ? "Pridávam…" : "Pridať"}</button>
           </form>
           {problem && <div className="banner warn" style={{ marginTop: 8 }} role="alert"><Icon name="alert" size={16} /> {problem}</div>}
         </>

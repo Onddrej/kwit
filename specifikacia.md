@@ -76,13 +76,17 @@ Webová aplikácia na zdieľanie skupinových výdavkov, inšpirovaná Settle Up
 ## PWA
 
 * Aplikáciu možno nainštalovať z prehliadača
-* Appka sa dá používať aj bez internetu: otvorí sa každá obrazovka (aj taká, ktorú používateľ ešte nikdy neotvoril) a výdavky sa dajú pridávať aj upravovať; appka zrozumiteľne zobrazí, že je offline a koľko zmien čaká na odoslanie
+* Appka sa dá otvoriť a prezerať aj bez internetu: otvorí sa každá obrazovka, aj taká, ktorú používateľ ešte nikdy neotvoril
+* Bez internetu sa dá len pridávať: nový výdavok alebo prevod (vrátane zaznamenania navrhovanej platby). Uloží sa do zariadenia, v zozname má značku „čaká na odoslanie" a odošle sa, keď používateľ appku otvorí s internetom. Pri ukladaní appka výslovne povie, že výdavok je zatiaľ len v tomto telefóne
+* Všetko, čo mení alebo maže existujúce veci, ide len s pripojením: úprava a zmazanie transakcie, pridanie a odstránenie člena, názov, fotka a farba skupiny. Dôvod: webová appka na pozadí nič neodošle, takže stará úprava by mohla doraziť o týždeň a prepísať, čo medzitým urobili ostatní. Bez pripojenia appka takúto zmenu neuloží a povie prečo
+* Výnimka: vlastný výdavok, ktorý ešte čaká na odoslanie, sa dá upraviť aj zmazať offline, lebo ho nikto iný nemá
 * Pripojenie novej skupiny odkazom, založenie skupiny a prihlásenie vyžadujú internet
 
 ## Synchronizácia a bezpečnosť dát
 
-* Zmena sa zapíše hneď v zariadení a odošle sa na server, len čo je spojenie; uložená zmena sa nikdy nestratí potichu
-* Pri výpadku siete alebo dočasnej chybe servera zmena čaká vo fronte a skúša sa znova
+* Nový výdavok alebo prevod sa zapíše hneď v zariadení a odošle sa na server, len čo je spojenie; uložený výdavok sa nikdy nestratí potichu
+* Pri výpadku siete alebo dočasnej chybe servera nový výdavok čaká vo fronte a skúša sa znova
+* Úprava, zmazanie a zmeny členov či skupiny sa v zariadení zapíšu až po potvrdení servera; pri neúspechu ostane formulár otvorený s vyplnenými údajmi
 * Ak server zmenu odmietne (napr. odkaz medzičasom prestal platiť), zmena ostane uložená medzi neuloženými; používateľ ju vidí v červenom pruhu a môže ju poslať znova alebo zahodiť
 * Ak je úložisko zariadenia plné, appka na to výrazne upozorní
 * Appka sa servera pýta len na to, či sa skupina zmenila, a celú ju sťahuje iba po zmene

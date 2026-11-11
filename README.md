@@ -14,7 +14,8 @@ Webová aplikácia na zdieľanie skupinových výdavkov (inšpirovaná Settle Up
 ## Ako sú uložené dáta
 
 - Zdroj pravdy je Supabase. V prehliadači je lokálna kópia (`src/lib/store.ts`), z ktorej appka číta a do ktorej zapisuje ako prvej.
-- Každá zmena ide do fronty a odošle sa na server, len čo je spojenie. Pri výpadku siete alebo dočasnej chybe servera vo fronte čaká. Ak ju server odmietne, presunie sa medzi neuložené zmeny, ktoré používateľ vidí a môže poslať znova. Potichu sa nezahodí nič.
+- Bez pripojenia sa dá len pridávať. Nový výdavok alebo prevod ide do fronty a odošle sa na server, len čo je spojenie. Pri výpadku siete alebo dočasnej chybe servera vo fronte čaká. Ak ho server odmietne, presunie sa medzi neuložené zmeny, ktoré používateľ vidí a môže poslať znova. Potichu sa nezahodí nič.
+- Úprava a zmazanie transakcie, členovia a nastavenia skupiny idú na server priamo a lokálne sa zapíšu až po jeho potvrdení (funkcia `online` v `store.ts`). Vo fronte tak nikdy neleží stará úprava, ktorá by neskôr prepísala zmeny ostatných.
 - Appka sa každých 15 sekúnd jedným malým dopytom opýta na verzie skupín (`get_versions`) a celú skupinu sťahuje len po zmene.
 - Service worker (`public/sw.js`) si vopred uloží kostru každej obrazovky a jej súbory, takže offline sa otvorí aj obrazovka, ktorú používateľ ešte nevidel. Novú obrazovku treba pridať do zoznamu `ROUTES` v tomto súbore.
 
