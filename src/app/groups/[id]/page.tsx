@@ -118,7 +118,7 @@ export default function GroupPage() {
         <>
           {group.meId && <MyBalanceCard group={group} balance={balances.get(group.meId) ?? 0} />}
           <ScopePill />
-          {!group.meId && <WhoAmICard group={group} />}
+          {!group.meId && mine && <WhoAmICard group={group} />}
         </>
       )}
 

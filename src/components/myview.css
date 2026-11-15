@@ -12,7 +12,7 @@
 .mb-amt { font-family: var(--font-head), sans-serif; font-weight: 800; font-size: 32px; letter-spacing: -0.03em; margin: 2px 0; }
 .mb-sub { font-size: 13px; opacity: 0.92; overflow-wrap: anywhere; }
 
-.who { margin-top: 12px; padding: 16px; }
+.who { margin: 12px 0 16px; padding: 16px; }
 .who h3 { font-size: 18px; }
 .who p { margin: 3px 0 12px; }
 .who-list { display: flex; flex-wrap: wrap; gap: 8px; }
