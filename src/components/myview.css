@@ -28,4 +28,42 @@
 .cp-btns { display: flex; gap: 8px; margin-top: 16px; }
 .cp-btns .btn { flex: 1; }
 .cp-btns .btn:last-child { flex: 2; }
+
+/* vysvetlenie „Prečo práve…?" pri platbe */
+.whylink { color: var(--ac-dk); font-weight: 700; font-size: 12px; text-decoration: underline; text-underline-offset: 2px; padding: 4px 0; text-align: left; overflow-wrap: anywhere; }
+.why-p { color: #4b5a52; font-size: 13.5px; line-height: 1.4; margin-top: 8px; overflow-wrap: anywhere; }
+.why-calc { margin-top: 14px; border-radius: 16px; background: var(--bg); padding: 4px 14px; }
+.why-calc div { display: flex; justify-content: space-between; gap: 12px; padding: 9px 0; }
+.why-calc div + div { border-top: 1px solid var(--ln); }
+.why-calc span:last-child { white-space: nowrap; }
+.why-calc div:last-child { font-weight: 700; }
+.why-calc div:last-child span:last-child { color: #b23a32; }
+.why-tip { margin-top: 14px; padding: 12px 14px; border-radius: 16px; background: var(--su2); font-size: 13px; line-height: 1.4; color: #33443b; }
+.why-tip b { display: block; color: var(--tx); font-size: 13.5px; margin-bottom: 2px; }
+.why-btns { display: flex; flex-direction: column; gap: 8px; margin-top: 18px; }
+@media (min-width: 600px) { .sheet-back:has(.why-btns) { align-items: center; } .sheet-back:has(.why-btns) .sheet { border-radius: 24px; max-width: 420px; } }
+
+/* môj podiel ako hlavná suma riadku */
+.amtcol em { font-style: normal; font-size: 10.5px; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; color: var(--ac-dk); white-space: nowrap; }
+
+/* po „Skontrolovať moje transakcie": rámik okolo zoznamu, riadky sa postupne rozsvietia a podiel poskočí */
+.tx-anchor { scroll-margin-top: 12px; }
+.list.flash { position: relative; }
+.list.flash::after { content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; box-shadow: inset 0 0 0 3px var(--ac); animation: tx-ring 2.6s ease forwards; }
+.list.flash .rowi { --d: 0.7s; animation: tx-lit 1s ease var(--d) both; }
+.list.flash .amtcol { animation: tx-bump 1s ease var(--d) both; transform-origin: right center; }
+.list.flash .rowi:nth-child(2) { --d: 0.82s; }
+.list.flash .rowi:nth-child(3) { --d: 0.94s; }
+.list.flash .rowi:nth-child(4) { --d: 1.06s; }
+.list.flash .rowi:nth-child(5) { --d: 1.18s; }
+.list.flash .rowi:nth-child(6) { --d: 1.3s; }
+.list.flash .rowi:nth-child(7) { --d: 1.42s; }
+.list.flash .rowi:nth-child(n + 8) { --d: 1.54s; }
+@keyframes tx-ring { 0%, 70% { opacity: 1; } 100% { opacity: 0; } }
+@keyframes tx-lit { 0%, 100% { background-color: transparent; } 30% { background-color: #dff2e8; } }
+@keyframes tx-bump { 0%, 100% { transform: scale(1); } 30% { transform: scale(1.14); } }
+@media (prefers-reduced-motion: reduce) {
+  .list.flash .rowi, .list.flash .amtcol { animation: none; }
+  .list.flash::after { animation: tx-ring 2.6s step-end forwards; }
+}
 @media (min-width: 600px) { .sheet-back:has(.cp-btns) { align-items: center; } .sheet-back:has(.cp-btns) .sheet { border-radius: 24px; max-width: 420px; } }

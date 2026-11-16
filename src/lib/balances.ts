@@ -13,6 +13,32 @@ export function computeBalances(members: Member[], txs: Transaction[]): Map<stri
   return bal;
 }
 
+export interface BalanceBreakdown {
+  /** Súčet podielov člena na výdavkoch. */
+  shares: Cents;
+  /** Koľko člen zaplatil za výdavky. */
+  paid: Cents;
+  /** Prevody: poslané mínus prijaté. */
+  transfers: Cents;
+}
+
+/** Z čoho sa skladá zostatok člena. Platí: zostatok = paid + transfers - shares. */
+export function balanceBreakdown(txs: Transaction[], memberId: string): BalanceBreakdown {
+  const out: BalanceBreakdown = { shares: 0, paid: 0, transfers: 0 };
+  for (const tx of txs) {
+    const paid = tx.payers.reduce((s, p) => (p.memberId === memberId ? s + p.amount : s), 0);
+    const { amounts } = computeSplit(tx.amount, tx.splitMode, tx.shares);
+    const share = tx.shares.reduce((s, sh, i) => (sh.memberId === memberId ? s + amounts[i] : s), 0);
+    if (tx.type === "expense") {
+      out.paid += paid;
+      out.shares += share;
+    } else {
+      out.transfers += paid - share;
+    }
+  }
+  return out;
+}
+
 /**
  * Navrhne čo najmenej platieb na vyrovnanie: najväčší dlžník platí najväčšiemu veriteľovi.
  */

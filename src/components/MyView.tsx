@@ -1,10 +1,11 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { CategorySummary } from "./CategorySummary";
 import { Icon } from "./icons";
 import { LogoMark } from "./Logo";
 import { Avatar, TxRow } from "./ui";
+import { WhyPayment } from "./WhyPayment";
 import "./myview.css";
 import { myShareOf, myShareTxs, totalsByCategory } from "@/lib/categories";
 import { memberColor } from "@/lib/colors";
@@ -107,6 +108,17 @@ export function MyView({ group, txs, payments, archived, onRecord }: { group: Gr
   const u = unit(group.currency);
   const name = (id: string) => group.members.find((m) => m.id === id)?.name ?? "?";
   const [showAll, setShowAll] = useState(false);
+  const [why, setWhy] = useState<Payment | null>(null);
+  const [flash, setFlash] = useState(false);
+  const txHead = useRef<HTMLDivElement>(null);
+  /** Zavrie vysvetlenie, posunie na Moje transakcie a nechá podiely postupne rozsvietiť. */
+  const checkTxs = () => {
+    setWhy(null);
+    const calm = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    txHead.current?.scrollIntoView({ behavior: calm ? "auto" : "smooth", block: "start" });
+    setFlash(true);
+    window.setTimeout(() => setFlash(false), 2800);
+  };
   const mine = payments.filter((p) => p.from === me || p.to === me);
   const myTxs = txs.filter((t) => involved(t, me));
   const shown = showAll ? myTxs : myTxs.slice(0, 8);
@@ -127,6 +139,7 @@ export function MyView({ group, txs, payments, archived, onRecord }: { group: Gr
                 <div className="pay-main">
                   <div className="pay-names"><b>{out ? `Zaplať ${name(p.to)}` : `${name(p.from)} ti dlží`}</b></div>
                   <span className={`amt pill ${out ? "neg" : "pos"}`}>{fmt(p.amount)} {u}</span>
+                  {out && <button type="button" className="whylink" onClick={() => setWhy(p)}>Prečo práve {name(p.to)}?</button>}
                 </div>
                 {!archived && <button className="btn sm" onClick={() => onRecord(p)}>{out ? "Zaplatené" : "Prijaté"}</button>}
               </div>
@@ -142,10 +155,10 @@ export function MyView({ group, txs, payments, archived, onRecord }: { group: Gr
 
       {hasShare && <CategorySummary txs={shareTxs} currency={group.currency} name={group.name} tools={false} title="Moje výdavky podľa kategórií" />}
 
-      <div className="sec"><b>Moje transakcie</b><span className="mu small">{myTxs.length}</span></div>
+      <div className="sec tx-anchor" ref={txHead}><b>Moje transakcie</b><span className="mu small">{myTxs.length}</span></div>
       {myTxs.length ? (
         <>
-          <div className="card list">
+          <div className={`card list${flash ? " flash" : ""}`}>
             {shown.map((t) => {
               const share: Cents = myShareOf(t, me);
               return (
@@ -155,7 +168,7 @@ export function MyView({ group, txs, payments, archived, onRecord }: { group: Gr
                   members={group.members}
                   currency={group.currency}
                   href={`/groups/${group.id}/tx/${t.id}`}
-                  extra={t.type === "expense" ? <span> · tvoj podiel {fmt(share)} {u}</span> : undefined}
+                  share={t.type === "expense" ? share : undefined}
                 />
               );
             })}
@@ -165,6 +178,7 @@ export function MyView({ group, txs, payments, archived, onRecord }: { group: Gr
       ) : (
         <div className="card empty"><p className="mu">Zatiaľ sa ťa netýka žiadna transakcia.</p></div>
       )}
+      {why && <WhyPayment group={group} txs={txs} payment={why} onCheck={checkTxs} onClose={() => setWhy(null)} />}
     </>
   );
 }
