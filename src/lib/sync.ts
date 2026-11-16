@@ -27,6 +27,9 @@ export function errorKind(e: RpcError): ErrorKind {
 export function failureReason(message: string): string {
   if (/neplatný odkaz/i.test(message)) return "Odkaz skupiny už neplatí alebo je skupina archivovaná.";
   if (/člen má transakcie/i.test(message)) return "Člen má transakcie, nedá sa odstrániť.";
+  if (/meno už existuje/i.test(message)) return "Člen s týmto menom už je v skupine.";
+  if (/člen neexistuje/i.test(message)) return "Tento člen už v skupine nie je.";
+  if (/could not find the function/i.test(message)) return "Server túto zmenu ešte nepodporuje (chýba aktualizácia databázy).";
   if (/_len|too long|value too long/i.test(message)) return "Text je príliš dlhý.";
   if (/amount/i.test(message)) return "Suma je mimo povoleného rozsahu.";
   return "Server zmenu odmietol.";

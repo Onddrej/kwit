@@ -34,6 +34,6 @@ Next.js 16 (App Router) + TypeScript.
 
 - Ostrá verzia: https://kwit-split.vercel.app (Vercel, osobný účet `onddrej`; `kwit.vercel.app` je cudzia stránka, nie táto appka). Každý push do `main` sa nasadí automaticky.
 - Databáza: Supabase projekt `kwit` (región Európa). SQL je v `supabase/`, súbory `001` až `007` sa spúšťajú postupne v SQL editore. Tabuľky sú zamknuté (RLS bez politík), všetko ide cez funkcie, ktoré overia tajný odkaz skupiny.
-- Po pridaní nového súboru do `supabase/` ho treba v SQL editore spustiť ručne. Appka je napísaná tak, aby fungovala pred spustením `007_versions.sql` aj po ňom.
+- Po pridaní nového súboru do `supabase/` ho treba v SQL editore spustiť ručne. Appka je napísaná tak, aby fungovala pred spustením `007_versions.sql` aj po ňom. Premenovanie člena potrebuje `008_member_rename.sql`; bez nej appka pri pokuse o zmenu mena ukáže upozornenie a nič nepokazí.
 - Premenné prostredia: `NEXT_PUBLIC_SUPABASE_URL` a `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` (lokálne v `.env.local`, na Vercele v nastaveniach projektu). Sú verejné, bezpečnosť zabezpečujú databázové funkcie.
 - Prihlásenie správcu: odkaz na e-mail (Supabase Auth). Adresy sú v Authentication → URL Configuration.

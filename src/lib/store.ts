@@ -598,6 +598,18 @@ export async function addMember(groupId: string, name: string): Promise<string> 
   return m.id;
 }
 
+/** Premenuje člena. Len s pripojením (migrácia 008). Meno sa zmení všade, lebo transakcie odkazujú na člena cez id. */
+export async function renameMember(groupId: string, memberId: string, name: string) {
+  const n = cleanText(name).slice(0, LIMITS.member);
+  if (!n) return;
+  await online(groupId, "rename_member", { p_id: memberId, p_name: n });
+  setData((d) => ({
+    ...d,
+    groups: d.groups.map((g) => (g.id === groupId ? { ...g, members: g.members.map((m) => (m.id === memberId ? { ...m, name: n } : m)) } : g)),
+  }));
+  void sync();
+}
+
 /** Odstráni člena. Len s pripojením. Volajúci musí overiť, že člen má nulový zostatok a žiadne transakcie. */
 export async function removeMember(groupId: string, memberId: string) {
   await online(groupId, "remove_member", { p_id: memberId });

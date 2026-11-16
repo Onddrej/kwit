@@ -36,6 +36,7 @@ export function eventText(e: HistoryEvent, group: Group): string {
     case "deleted": return `${subject} zmazal(a) ${what}${amount}`;
     case "member_added": return `Pribudol člen ${e.after?.name ?? ""}`;
     case "member_removed": return `Odstránený člen ${e.before?.name ?? ""}`;
+    case "member_renamed": return `Člen ${e.before?.name ?? ""} premenovaný na ${e.after?.name ?? ""}`;
   }
 }
 
@@ -51,13 +52,13 @@ const ACTION: Record<"created" | "updated" | "deleted", { icon: IconName; label:
  */
 export function ActivityRow({ event: e, group, href, now }: { event: HistoryEvent; group: Group; href?: string; now?: Date }) {
   const snap = e.after ?? e.before;
-  const isMember = e.action === "member_added" || e.action === "member_removed";
+  const isMember = e.action === "member_added" || e.action === "member_removed" || e.action === "member_renamed";
   const isSettlement = snap?.category === "settlement";
   const isTransfer = snap?.type === "transfer";
   const catId: CategoryId = snap?.category && snap.category !== "settlement" ? snap.category : "other";
   const cat = CATEGORIES.find((c) => c.id === catId);
   const who = group.members.find((m) => m.id === e.author)?.name;
-  const lead = isMember ? (e.action === "member_added" ? "pridaný do skupiny" : "odstránený zo skupiny") : who;
+  const lead = !isMember ? who : e.action === "member_added" ? "pridaný do skupiny" : e.action === "member_removed" ? "odstránený zo skupiny" : `premenovaný, predtým ${e.before?.name ?? ""}`.trim();
   const title = isMember
     ? `Člen ${snap?.name ?? ""}`.trim()
     : snap?.title || (isSettlement ? "Vyrovnanie" : isTransfer ? "Prevod" : "Výdavok");
@@ -66,7 +67,7 @@ export function ActivityRow({ event: e, group, href, now }: { event: HistoryEven
   const lines = diffs(e, u);
 
   let tile: { cls: string; style?: { background: string; color: string }; icon: IconName; size: number };
-  if (isMember) tile = { cls: "e", icon: e.action === "member_added" ? "userplus" : "userminus", size: 18 };
+  if (isMember) tile = { cls: "e", icon: e.action === "member_added" ? "userplus" : e.action === "member_removed" ? "userminus" : "edit", size: 18 };
   else if (isSettlement) tile = { cls: "s", icon: "check2", size: 19 };
   else if (isTransfer) tile = { cls: "t", icon: "swap", size: 18 };
   else tile = { cls: "e", style: { background: tint(CATEGORY_COLORS[catId], 0.16), color: CATEGORY_COLORS[catId] }, icon: cat?.icon ?? "box", size: 18 };

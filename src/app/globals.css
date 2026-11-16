@@ -259,6 +259,14 @@ a.rowi:active, button.rowi:active { background: #f7fbf9; }
 .hist:last-child { border-bottom: 0; }
 .hist .diff { color: var(--mu); font-size: 12px; margin-top: 2px; }
 .banner.info { background: var(--su2); color: var(--tx); }
+/* okno Upraviť člena */
+.me-box { background: var(--bg); border-radius: 14px; border: 1.5px solid transparent; }
+.me-box:focus-within { border-color: var(--ac); }
+.me-who { display: flex; justify-content: space-between; align-items: center; gap: 10px; width: 100%; margin-top: 10px; padding: 11px 14px; font-weight: 600; font-size: 14px; text-align: left; color: var(--tx); }
+.me-who b, .me-who svg { flex: none; font-size: 12.5px; color: var(--ac-dk); }
+.me-no { display: flex; gap: 10px; align-items: flex-start; margin-top: 14px; padding: 12px 14px; border-radius: 14px; background: #fdf1ef; border: 1px dashed #f1c4be; color: #8a5a55; font-size: 13px; }
+.me-no b { display: block; color: #b23a32; font-size: 13.5px; }
+.me-no svg { flex: none; margin-top: 1px; color: #c9766f; }
 
 /* aktivita: filter, dni a riadky */
 .act-filters { display: flex; gap: 6px; align-items: center; overflow-x: auto; scrollbar-width: none; margin: -2px -16px 2px; padding: 4px 16px; }
