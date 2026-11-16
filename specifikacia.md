@@ -34,7 +34,10 @@ Webová aplikácia na zdieľanie skupinových výdavkov, inšpirovaná Settle Up
 * Skupina má názov, jednu základnú menu a voliteľnú profilovú fotku, ktorá sa zobrazuje v zozname skupín aj v hlavičke skupiny
 * Základná mena sa volí pri založení skupiny (EUR, CZK, USD, GBP, PLN, HUF, CHF) a potom sa už nedá zmeniť; všetky sumy, zostatky a vyrovnanie skupiny sú v nej
 * Správca môže pridať člena bez účtu, ktorého možno neskôr prepojiť so skutočným používateľom
-* Člena s nenulovým zostatkom nemožno odstrániť
+* Člena možno upraviť cez ceruzku v záložke Členovia: otvorí sa okno na zmenu mena, prepnutie „to som ja“ a odstránenie; v archivovanej skupine sa ceruzka nezobrazuje
+* Meno člena možno zmeniť kedykoľvek; platia rovnaké pravidlá ako pri pridávaní (najviac 40 znakov, bez duplicít). Nové meno sa ukáže aj pri starých transakciách a zmena sa zapíše do histórie aktivity. Výnimkou sú názvy už zaznamenaných vyrovnaní („Peter → Ondrej“), ktoré ostávajú tak, ako boli uložené
+* Odstrániť možno len člena bez transakcií a s nulovým zostatkom; inak okno namiesto tlačidla povie dôvod (nevyrovnaný zostatok alebo počet transakcií)
+* Kým appka nevie, kto je používateľ, je tlačidlo „To som ja“ priamo v riadku každého člena; po výbere ostane štítok „ty“ a voľba sa mení v okne ceruzky
 * Správca môže skupinu archivovať; archivovaná skupina je len na čítanie
 
 ## Transakcie
@@ -78,7 +81,7 @@ Webová aplikácia na zdieľanie skupinových výdavkov, inšpirovaná Settle Up
 * Aplikáciu možno nainštalovať z prehliadača
 * Appka sa dá otvoriť a prezerať aj bez internetu: otvorí sa každá obrazovka, aj taká, ktorú používateľ ešte nikdy neotvoril
 * Bez internetu sa dá len pridávať: nový výdavok alebo prevod (vrátane zaznamenania navrhovanej platby). Uloží sa do zariadenia, v zozname má značku „čaká na odoslanie" a odošle sa, keď používateľ appku otvorí s internetom. Pri ukladaní appka výslovne povie, že výdavok je zatiaľ len v tomto telefóne
-* Všetko, čo mení alebo maže existujúce veci, ide len s pripojením: úprava a zmazanie transakcie, pridanie a odstránenie člena, názov, fotka a farba skupiny. Dôvod: webová appka na pozadí nič neodošle, takže stará úprava by mohla doraziť o týždeň a prepísať, čo medzitým urobili ostatní. Bez pripojenia appka takúto zmenu neuloží a povie prečo
+* Všetko, čo mení alebo maže existujúce veci, ide len s pripojením: úprava a zmazanie transakcie, pridanie, premenovanie a odstránenie člena, názov, fotka a farba skupiny. Dôvod: webová appka na pozadí nič neodošle, takže stará úprava by mohla doraziť o týždeň a prepísať, čo medzitým urobili ostatní. Bez pripojenia appka takúto zmenu neuloží a povie prečo
 * Výnimka: vlastný výdavok, ktorý ešte čaká na odoslanie, sa dá upraviť aj zmazať offline, lebo ho nikto iný nemá
 * Pripojenie novej skupiny odkazom, založenie skupiny a prihlásenie vyžadujú internet
 
