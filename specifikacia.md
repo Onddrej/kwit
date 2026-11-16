@@ -59,6 +59,8 @@ Webová aplikácia na zdieľanie skupinových výdavkov, inšpirovaná Settle Up
 * Zostatky sa počítajú z transakcií
 * Bublinový graf: veľkosť bubliny vyjadruje sumu, farba to, či je člen v pluse alebo v mínuse
 * Navrhované platby možno jedným kliknutím zaznamenať ako prevod
+* V pohľade Iba moje je pri každej platbe, ktorú má používateľ zaplatiť, odkaz „Prečo práve {meno}?“. Otvorí vysvetlenie, že dlh je voči celej skupine, s výpočtom (podiely spolu, zaplatené, prevody, zostáva doplatiť) a tlačidlom, ktoré presunie na Moje transakcie a zvýrazní ich
+* V Mojich transakciách je hlavnou sumou riadku podiel používateľa, celková suma výdavku je uvedená menším písmom pod ním
 
 ## Prehľad a export
 
