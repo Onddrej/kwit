@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { computeBalances, suggestPayments } from "./balances";
+import { balanceBreakdown, computeBalances, suggestPayments } from "./balances";
 import { evaluate } from "./calc";
 import { fmt, fmtSigned, parseCents } from "./format";
 import { allocate, computeSplit } from "./split";
@@ -152,5 +152,23 @@ describe("myShareOf", () => {
     expect([myShareOf(e, "a"), myShareOf(e, "b"), myShareOf(e, "c")].reduce((x, y) => x + y, 0)).toBe(1000);
     expect(myShareOf(e, "z")).toBe(0);
     expect(myShareOf(tx({ type: "transfer", amount: 500, splitMode: "exact", shares: [{ memberId: "a", value: 500 }] }), "a")).toBe(0);
+  });
+});
+
+describe("balanceBreakdown", () => {
+  it("rozloží zostatok na podiely, zaplatené a prevody", () => {
+    const list = [
+      tx({ amount: 1000, payers: [{ memberId: "o", amount: 1000 }], shares: [{ memberId: "o", value: 1 }, { memberId: "p", value: 1 }] }),
+      tx({ amount: 601, payers: [{ memberId: "p", amount: 601 }], shares: [{ memberId: "o", value: 1 }, { memberId: "p", value: 1 }] }),
+      tx({ type: "transfer", amount: 300, payers: [{ memberId: "p", amount: 300 }], splitMode: "exact", shares: [{ memberId: "o", value: 300 }] }),
+    ];
+    const bal = computeBalances([{ id: "o", name: "O" }, { id: "p", name: "P" }] as never, list);
+    for (const id of ["o", "p"]) {
+      const b = balanceBreakdown(list, id);
+      expect(b.paid + b.transfers - b.shares).toBe(bal.get(id));
+    }
+    expect(balanceBreakdown(list, "p")).toMatchObject({ paid: 601, transfers: 300 });
+    expect(balanceBreakdown(list, "o").transfers).toBe(-300);
+    expect(balanceBreakdown(list, "z")).toEqual({ shares: 0, paid: 0, transfers: 0 });
   });
 });

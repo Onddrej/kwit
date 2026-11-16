@@ -12,7 +12,7 @@ import { groupBanner, groupTile, tint } from "@/lib/colors";
 import { useData } from "@/lib/store";
 import { fmt, fmtDate, unit } from "@/lib/format";
 import { getRecentGroups } from "@/lib/recentGroups";
-import { CATEGORIES, type Group, type Member, type Transaction } from "@/lib/types";
+import { CATEGORIES, type Cents, type Group, type Member, type Transaction } from "@/lib/types";
 
 export function Avatar({ name, accent, small, large, color }: { name: string; accent?: boolean; small?: boolean; large?: boolean; color?: string }) {
   return (
@@ -127,7 +127,8 @@ export function BottomNav({ active, groupId }: { active: "groups" | "activity" |
   );
 }
 
-export function TxRow({ tx, members, currency, href, extra }: { tx: Transaction; members: Member[]; currency: string; href: string; extra?: ReactNode }) {
+/** Riadok transakcie. So `share` je hlavnou sumou vpravo podiel člena a celková suma je malým pod ním. */
+export function TxRow({ tx, members, currency, href, extra, share }: { tx: Transaction; members: Member[]; currency: string; href: string; extra?: ReactNode; share?: Cents }) {
   const u = unit(currency);
   const name = (id: string) => members.find((m) => m.id === id)?.name ?? "?";
   const isTransfer = tx.type === "transfer";
@@ -150,7 +151,15 @@ export function TxRow({ tx, members, currency, href, extra }: { tx: Transaction;
         </div>
         {tx.note && <span className="note">{tx.note}</span>}
       </div>
-      <div className="amt">{fmt(tx.amount)} {u}</div>
+      {share === undefined ? (
+        <div className="amt">{fmt(tx.amount)} {u}</div>
+      ) : (
+        <div className="amtcol">
+          <em>tvoj podiel</em>
+          <span className="amt">{fmt(share)} {u}</span>
+          <small className="tn">z {fmt(tx.amount)} {u}</small>
+        </div>
+      )}
     </Link>
   );
 }
