@@ -25,6 +25,8 @@ describe("failureReason", () => {
   it("prekladá známe chyby", () => {
     expect(failureReason("neplatný odkaz")).toMatch(/Odkaz skupiny/);
     expect(failureReason('violates check constraint "transactions_title_len"')).toMatch(/dlhý/);
+    expect(failureReason("meno už existuje")).toMatch(/už je v skupine/);
+    expect(failureReason("Could not find the function public.rename_member(p_id, p_name, p_token) in the schema cache")).toMatch(/nepodporuje/);
     expect(failureReason("čokoľvek iné")).toBe("Server zmenu odmietol.");
   });
 });

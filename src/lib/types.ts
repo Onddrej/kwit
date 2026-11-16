@@ -106,7 +106,7 @@ export interface HistoryEvent {
   id: string;
   groupId: string;
   txId?: string;
-  action: "created" | "updated" | "deleted" | "member_added" | "member_removed";
+  action: "created" | "updated" | "deleted" | "member_added" | "member_removed" | "member_renamed";
   author?: string;
   before?: Partial<TxSnapshot> & { name?: string };
   after?: Partial<TxSnapshot> & { name?: string };

@@ -15,7 +15,8 @@ import { Avatar, BottomNav, GroupCover, GroupPhoto, Header, Loading, TxRow } fro
 import { memberColor } from "@/lib/colors";
 import { LIMITS, memberNameProblem } from "@/lib/limits";
 import { fmt, fmtSigned, plural, today, unit } from "@/lib/format";
-import { addMember, deleteTransaction, removeMember, saveTransaction, setMe } from "@/lib/store";
+import { MemberEditor } from "@/components/MemberEditor";
+import { addMember, deleteTransaction, saveTransaction, setMe } from "@/lib/store";
 import type { Payment } from "@/lib/types";
 import { useTripScope } from "@/lib/tripScope";
 import { useGroup } from "@/lib/useGroup";
@@ -37,6 +38,8 @@ export default function GroupPage() {
   const [memberError, setMemberError] = useState("");
   const [askAuthor, setAskAuthor] = useState<Payment | null>(null);
   const [confirm, setConfirm] = useState<Payment | null>(null);
+  /** id člena, ktorého okno „Upraviť člena“ je otvorené */
+  const [editing, setEditing] = useState<string | null>(null);
 
   useEffect(() => {
     if (!toast) return;
@@ -59,7 +62,7 @@ export default function GroupPage() {
   // zjednodušený pohľad má zmysel len pri skupine s viac než jedným členom
   const multi = group.members.length > 1;
   const mine = multi && scope === "mine";
-  const usedIds = new Set(txs.flatMap((t) => [...t.payers.map((p) => p.memberId), ...t.shares.map((s) => s.memberId)]));
+  const editMember = group.members.find((m) => m.id === editing);
 
   // `picked`: práve vybraný člen z okna „Kto si?" (group.meId sa v tomto rendri ešte nestihlo zmeniť)
   const record = (p: Payment, picked?: string) => {
@@ -219,7 +222,6 @@ export default function GroupPage() {
               {group.members.map((m) => {
                 const b = balances.get(m.id) ?? 0;
                 const isMe = group.meId === m.id;
-                const removable = b === 0 && !usedIds.has(m.id);
                 return (
                   <div key={m.id} className="rowi">
                     <Avatar name={m.name} color={memberColor(group, m.id)} />
@@ -227,19 +229,15 @@ export default function GroupPage() {
                       <div className="tx-head"><b className="clamp2">{m.name}</b>{isMe && <span className="tag">ty</span>}</div>
                       <div className={`small tn ${b > 0 ? "pos" : b < 0 ? "neg" : "mu"}`} style={{ marginTop: 2 }}>{fmtSigned(b)} {u}</div>
                     </div>
-                    {!isMe && <button className="btn sm soft" onClick={() => setMe(group.id, m.id)}>To som ja</button>}
-                    {removable ? (
-                      <button className="btn sm red" onClick={() => void removeMember(group.id, m.id).catch(failed)}>Odstrániť</button>
-                    ) : (
-                      <span className="mu small" title={b !== 0 ? "Člen má nenulový zostatok" : "Člen má transakcie"} style={{ display: "flex", gap: 4, alignItems: "center" }}>
-                        <Icon name="lock" size={14} />
-                      </span>
+                    {/* kým appka nevie, kto si, dá sa to povedať priamo tu; potom už len v okne ceruzky */}
+                    {!group.meId && <button className="btn sm soft" onClick={() => setMe(group.id, m.id)}>To som ja</button>}
+                    {!group.archived && (
+                      <button className="icon-btn mu" aria-label={`Upraviť člena ${m.name}`} onClick={() => setEditing(m.id)}><Icon name="edit" size={18} /></button>
                     )}
                   </div>
                 );
               })}
             </div>
-            <p className="mu small" style={{ margin: "8px 4px 0" }}>Člena so zostatkom alebo s transakciami nemožno odstrániť.</p>
             <form
               className="card field"
               style={{ marginTop: 12 }}
@@ -275,6 +273,17 @@ export default function GroupPage() {
             setConfirm(null);
             record(p);
           }}
+        />
+      )}
+
+      {editMember && !group.archived && (
+        <MemberEditor
+          key={editMember.id}
+          group={group}
+          member={editMember}
+          balance={balances.get(editMember.id) ?? 0}
+          txCount={txs.filter((t) => t.payers.some((p) => p.memberId === editMember.id) || t.shares.some((s) => s.memberId === editMember.id)).length}
+          onClose={() => setEditing(null)}
         />
       )}
 
