@@ -11,7 +11,7 @@ import { Icon } from "@/components/icons";
 import { LogoMark } from "@/components/Logo";
 import { ConfirmPayment } from "@/components/ConfirmPayment";
 import { MyBalanceCard, MyView, ScopePill, WhoAmICard } from "@/components/MyView";
-import { Avatar, BottomNav, GroupCover, GroupPhoto, Header, Loading, TxRow } from "@/components/ui";
+import { Avatar, GroupCover, GroupPhoto, Header, Loading, TxRow } from "@/components/ui";
 import { memberColor } from "@/lib/colors";
 import { LIMITS, memberNameProblem } from "@/lib/limits";
 import { fmt, fmtSigned, plural, today, unit } from "@/lib/format";
@@ -305,7 +305,6 @@ export default function GroupPage() {
           {toast.undo && <button style={{ fontWeight: 700, color: "var(--ac-dk)" }} onClick={() => { toast.undo?.(); setToast(null); }}>Späť</button>}
         </div>
       )}
-      <BottomNav active="groups" groupId={group.id} />
     </main>
   );
 }

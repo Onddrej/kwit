@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { InstallCard } from "@/components/InstallCard";
 import { LogoMark } from "@/components/Logo";
-import { BottomNav, Header, Loading } from "@/components/ui";
+import { Header, Loading } from "@/components/ui";
 import { sendLoginLink, signOut, useUser } from "@/lib/auth";
 import { plural } from "@/lib/format";
 import { pendingCount, resetAll, useData } from "@/lib/store";
@@ -83,7 +83,6 @@ export default function Profile() {
       >
         Odstrániť dáta z tohto zariadenia
       </button>
-      <BottomNav active="profile" />
     </main>
   );
 }

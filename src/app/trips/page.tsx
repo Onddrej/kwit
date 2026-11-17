@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { StackBar } from "@/components/CategoryViz";
-import { BottomNav, Header, Loading } from "@/components/ui";
+import { Header, Loading } from "@/components/ui";
 import { myShareTxs, totalsByCategory, tripDays } from "@/lib/categories";
 import { groupBanner } from "@/lib/colors";
 import { fmtDate, money, plural } from "@/lib/format";
@@ -69,7 +69,6 @@ export default function Trips() {
           </div>
         </>
       )}
-      <BottomNav active="trips" />
     </main>
   );
 }

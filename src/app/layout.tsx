@@ -3,6 +3,8 @@ import { DM_Sans, Plus_Jakarta_Sans } from "next/font/google";
 import { SpeedInsights } from "@vercel/speed-insights/next";
 import "./globals.css";
 import "@/components/motion.css";
+import { Suspense } from "react";
+import { AppNav } from "@/components/AppNav";
 import { SyncProvider } from "@/components/SyncProvider";
 
 const dm = DM_Sans({ subsets: ["latin", "latin-ext"], variable: "--font-dm" });
@@ -30,6 +32,10 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
       <body>
         <SyncProvider />
         {children}
+        {/* pri adrese s neznámym id (napr. /groups/[id]) sa lišta doplní až v prehliadači */}
+        <Suspense fallback={null}>
+          <AppNav />
+        </Suspense>
         <SpeedInsights />
       </body>
     </html>

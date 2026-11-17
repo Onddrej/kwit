@@ -1,13 +1,15 @@
 "use client";
 
-import { useState } from "react";
+import { startTransition, useEffect, useState } from "react";
 import { ActivityRow } from "@/components/History";
-import { BottomNav, Header, Loading } from "@/components/ui";
+import { Header, Loading } from "@/components/ui";
 import { dayLabel, localDay } from "@/lib/format";
 import { useData } from "@/lib/store";
 import type { Group, HistoryEvent } from "@/lib/types";
 
 const PAGE = 40;
+/** Koľko riadkov sa vykreslí hneď; zvyšok stránky sa dokreslí až po prvom zobrazení, aby prepnutie na Aktivitu nečakalo na celý zoznam. */
+const FIRST = 12;
 
 /** História zmien naprieč všetkými skupinami po dňoch: kto čo pridal, upravil alebo zmazal. */
 export default function Activity() {
@@ -15,6 +17,12 @@ export default function Activity() {
   const [groupId, setGroupId] = useState<string | null>(null);
   const [mine, setMine] = useState(false);
   const [limit, setLimit] = useState(PAGE);
+  const [full, setFull] = useState(false);
+  useEffect(() => {
+    // až keď je prvá časť na obrazovke; ako prechod, takže ťuknutie medzitým nečaká
+    const id = requestAnimationFrame(() => startTransition(() => setFull(true)));
+    return () => cancelAnimationFrame(id);
+  }, []);
   if (!data) return <Loading />;
 
   const groups = new Map(data.groups.map((g) => [g.id, g]));
@@ -31,7 +39,7 @@ export default function Activity() {
   const group = active.some((g) => g.id === groupId) ? groupId : null;
 
   const filtered = events.filter((e) => (!group || e.groupId === group) && (!mine || (!!e.author && e.author === groups.get(e.groupId)?.meId)));
-  const shown = filtered.slice(0, limit);
+  const shown = filtered.slice(0, full ? limit : Math.min(limit, FIRST));
 
   const now = new Date();
   const days: { day: string; items: HistoryEvent[] }[] = [];
@@ -91,14 +99,13 @@ export default function Activity() {
           ) : (
             <div className="card empty"><p className="mu">Pre tento filter tu zatiaľ nič nie je.</p></div>
           )}
-          {filtered.length > shown.length && (
+          {full && filtered.length > shown.length && (
             <button type="button" className="btn soft block" style={{ marginTop: 16 }} onClick={() => setLimit((l) => l + PAGE)}>Zobraziť staršie</button>
           )}
         </>
       ) : (
         <div className="card empty"><p className="mu">Zatiaľ tu nič nie je. Zmeny v skupinách sa zobrazia tu.</p></div>
       )}
-      <BottomNav active="activity" />
     </main>
   );
 }
