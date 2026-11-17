@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { DM_Sans, Plus_Jakarta_Sans } from "next/font/google";
+import { SpeedInsights } from "@vercel/speed-insights/next";
 import "./globals.css";
 import "@/components/motion.css";
 import { SyncProvider } from "@/components/SyncProvider";
@@ -29,6 +30,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
       <body>
         <SyncProvider />
         {children}
+        <SpeedInsights />
       </body>
     </html>
   );

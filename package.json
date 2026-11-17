@@ -10,7 +10,9 @@
     "test": "vitest run"
   },
   "dependencies": {
+    "@sentry/nextjs": "^11.13.0",
     "@supabase/supabase-js": "^2.119.0",
+    "@vercel/speed-insights": "^2.1.0",
     "next": "16.4.5",
     "react": "19.3.0",
     "react-dom": "19.3.0"
