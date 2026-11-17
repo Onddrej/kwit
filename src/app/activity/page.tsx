@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { ActivityRow } from "@/components/History";
-import { BottomNav, Header, Loading } from "@/components/ui";
+import { Header, Loading } from "@/components/ui";
 import { dayLabel, localDay } from "@/lib/format";
 import { useData } from "@/lib/store";
 import type { Group, HistoryEvent } from "@/lib/types";
@@ -98,7 +98,6 @@ export default function Activity() {
       ) : (
         <div className="card empty"><p className="mu">Zatiaľ tu nič nie je. Zmeny v skupinách sa zobrazia tu.</p></div>
       )}
-      <BottomNav active="activity" />
     </main>
   );
 }
