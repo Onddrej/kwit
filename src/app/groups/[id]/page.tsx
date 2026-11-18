@@ -7,6 +7,7 @@ import { AuthorPicker } from "@/components/AuthorPicker";
 import { Select } from "@/components/Select";
 import { BubbleChart } from "@/components/BubbleChart";
 import { CategorySummary } from "@/components/CategorySummary";
+import { groupCategories } from "@/lib/categories";
 import { Icon } from "@/components/icons";
 import { LogoMark } from "@/components/Logo";
 import { ConfirmPayment } from "@/components/ConfirmPayment";
@@ -159,12 +160,12 @@ export default function GroupPage() {
               <div className="card" style={{ padding: 14, display: "flex", alignItems: "center", gap: 12 }}><LogoMark anim="settled-once" tone="green" size={32} /><span className="mu">Nikto nikomu nič nedlží.</span></div>
             )}
 
-            <CategorySummary txs={txs} currency={group.currency} name={group.name} tools={false} />
+            <CategorySummary txs={txs} currency={group.currency} name={group.name} categories={groupCategories(group)} tools={false} />
 
             <div className="sec"><b>Posledné transakcie</b>{txs.length > 5 && <button className="mu small" onClick={() => setTab("transactions")}>Všetky ({txs.length})</button>}</div>
             {txs.length ? (
               <>
-                <div className="card list">{txs.slice(0, 5).map((t) => <TxRow key={t.id} tx={t} members={group.members} currency={group.currency} href={`/groups/${group.id}/tx/${t.id}`} />)}</div>
+                <div className="card list">{txs.slice(0, 5).map((t) => <TxRow key={t.id} tx={t} members={group.members} currency={group.currency} categories={groupCategories(group)} href={`/groups/${group.id}/tx/${t.id}`} />)}</div>
                 {txs.length > 5 && <button className="btn soft block" style={{ marginTop: 10 }} onClick={() => setTab("transactions")}>Zobraziť všetky transakcie</button>}
               </>
             ) : (
@@ -209,7 +210,7 @@ export default function GroupPage() {
             </div>
             <div className="sec"><b>{plural(filtered.length, "transakcia", "transakcie", "transakcií")}</b><span className="mu small">výdavky spolu {fmt(filteredSum)} {u}</span></div>
             {filtered.length ? (
-              <div className="card list">{filtered.map((t) => <TxRow key={t.id} tx={t} members={group.members} currency={group.currency} href={`/groups/${group.id}/tx/${t.id}`} />)}</div>
+              <div className="card list">{filtered.map((t) => <TxRow key={t.id} tx={t} members={group.members} currency={group.currency} categories={groupCategories(group)} href={`/groups/${group.id}/tx/${t.id}`} />)}</div>
             ) : (
               <div className="card empty"><p className="mu">Nič tu nie je.</p></div>
             )}

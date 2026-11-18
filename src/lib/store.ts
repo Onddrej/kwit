@@ -5,7 +5,8 @@ import { cleanText, LIMITS } from "./limits";
 import { useSyncExternalStore } from "react";
 import { supabase } from "./supabase";
 import { errorKind, failureReason, type RpcError } from "./sync";
-import type { CategoryId, Cents, Group, HistoryEvent, Member, Transaction } from "./types";
+import { OTHER } from "./categories";
+import type { Category, CategoryId, Cents, Group, HistoryEvent, Member, Transaction } from "./types";
 
 /**
  * Dáta skupín: zdroj pravdy je Supabase, v prehliadači je lokálna kópia (rýchle načítanie, čítanie offline).
@@ -346,6 +347,7 @@ function fromServer(token: string, srv: Srv, prev?: Group): { group: Group; txs:
     currency: g.currency,
     photo: nz(g.photo),
     color: nz(g.color),
+    categories: Array.isArray(g.categories) && g.categories.length ? (g.categories as Category[]) : undefined,
     members: srv.members as Member[],
     meId: prev?.meId && (srv.members as Member[]).some((m) => m.id === prev.meId) ? prev.meId : undefined,
     archived: g.archived,
@@ -586,6 +588,38 @@ export async function updateGroup(groupId: string, patch: Partial<Pick<Group, "n
   if ("name" in patch || "photo" in patch) await online(groupId, "update_group", { p_name: next.name, p_currency: g.currency, p_photo: next.photo ?? null });
   if (typeof patch.color === "number") await online(groupId, "set_group_color", { p_color: patch.color });
   setData((d) => ({ ...d, groups: d.groups.map((x) => (x.id === groupId ? { ...x, ...patch } : x)) }));
+  void sync();
+}
+
+/**
+ * Správca: uloží celý zoznam kategórií skupiny (migrácia 009). Len s pripojením. `moved` sú id zmazaných
+ * vlastných kategórií, ktorých výdavky sa presunú do „Iné“ (server to urobí naraz a zapíše jeden záznam do histórie).
+ */
+export async function saveCategories(groupId: string, next: Category[], moved: string[] = []) {
+  const g = byId(groupId);
+  if (!g) return;
+  const clean: Category[] = next.map((c) => ({
+    id: c.id,
+    label: cleanText(c.label).slice(0, LIMITS.category),
+    icon: c.icon,
+    color: c.color,
+    ...(c.hidden && c.id !== OTHER ? { hidden: true } : {}),
+  }));
+  if (g.token) {
+    const { error } = await call("save_categories", { p_group_id: groupId, p_categories: clean, p_moved: moved, p_author: g.meId ?? null }, 15000);
+    if (error) {
+      if (errorKind(error) === "permanent") throw new Error(failureReason(error.message));
+      setStatus({ offline: true });
+      throw new Error("Bez pripojenia sa kategórie nedajú uložiť. Skús to znova, keď budeš online.");
+    }
+    setStatus({ offline: false });
+  }
+  const gone = new Set(moved);
+  setData((d) => ({
+    ...d,
+    groups: d.groups.map((x) => (x.id === groupId ? { ...x, categories: clean } : x)),
+    transactions: d.transactions.map((t) => (t.groupId === groupId && t.type === "expense" && t.category && gone.has(t.category) ? { ...t, category: OTHER } : t)),
+  }));
   void sync();
 }
 

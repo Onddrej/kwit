@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { CATEGORY_COLORS, type CategoryTotal } from "@/lib/categories";
+import type { CategoryTotal } from "@/lib/categories";
 
 /** Skladaný pruh: podiel jednotlivých kategórií na výdavkoch. */
 export function StackBar({ totals, height = 8 }: { totals: CategoryTotal[]; height?: number }) {
@@ -7,7 +7,7 @@ export function StackBar({ totals, height = 8 }: { totals: CategoryTotal[]; heig
   return (
     <div className="stackbar" style={{ height }} role="img" aria-label="Podiel kategórií">
       {totals.filter((t) => t.total > 0).map((t) => (
-        <i key={t.id} style={{ width: `${(t.total / sum) * 100}%`, background: CATEGORY_COLORS[t.id] }} />
+        <i key={t.id} style={{ width: `${(t.total / sum) * 100}%`, background: t.color }} />
       ))}
     </div>
   );
@@ -17,7 +17,7 @@ export function Legend({ totals }: { totals: CategoryTotal[] }) {
   return (
     <div className="legend2">
       {totals.filter((t) => t.total > 0).map((t) => (
-        <span key={t.id}><i style={{ background: CATEGORY_COLORS[t.id] }} />{t.label}</span>
+        <span key={t.id}><i style={{ background: t.color }} />{t.label}</span>
       ))}
     </div>
   );
@@ -43,7 +43,7 @@ export function Donut({ totals, size = 190, width = 30, children }: { totals: Ca
               cy={size / 2}
               r={r}
               fill="none"
-              stroke={CATEGORY_COLORS[t.id]}
+              stroke={t.color}
               strokeWidth={width}
               strokeDasharray={`${Math.max(len - 3, 0.5)} ${L}`}
               strokeDashoffset={-starts[i]}

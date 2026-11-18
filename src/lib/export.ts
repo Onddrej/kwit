@@ -1,4 +1,5 @@
-import { CATEGORIES, type Group, type Transaction } from "./types";
+import { categoryOf, findCategory, groupCategories } from "./categories";
+import type { Group, Transaction } from "./types";
 
 const cell = (v: string | number | undefined) => {
   const s = String(v ?? "");
@@ -9,12 +10,13 @@ const money = (c: number) => `${Math.floor(c / 100)},${String(c % 100).padStart(
 /** Všetky transakcie skupiny ako CSV so stredníkmi (slovenský Excel ho otvorí do stĺpcov). */
 export function transactionsCsv(group: Group, txs: Transaction[]): string {
   const name = (id?: string) => group.members.find((m) => m.id === id)?.name ?? "";
+  const cats = groupCategories(group);
   const rows = [["Dátum", "Typ", "Kategória", "Názov", "Poznámka", `Suma (${group.currency})`, "Pôvodná suma", "Pôvodná mena", "Kurz", "Platil", "Pridal"]];
   for (const t of [...txs].sort((a, b) => a.date.localeCompare(b.date))) {
     rows.push([
       t.date,
       t.type === "expense" ? "Výdavok" : "Prevod",
-      t.type === "expense" ? (CATEGORIES.find((c) => c.id === (t.category ?? "other"))?.label ?? "") : "",
+      t.type === "expense" ? findCategory(cats, categoryOf(t, cats)).label : "",
       t.title,
       t.note ?? "",
       money(t.amount),

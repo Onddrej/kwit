@@ -12,7 +12,9 @@ import { PayerPicker, SplitPicker } from "./TxPickers";
 import { Avatar, Header } from "./ui";
 import "./addflow.css";
 import { evaluate, hasOperator } from "@/lib/calc";
-import { CATEGORY_COLORS } from "@/lib/categories";
+import { CategoryEditor } from "./CategoryEditor";
+import { CategoryIcon } from "./CategoryIcon";
+import { categoryOf, groupCategories, OTHER, pickableCategories } from "@/lib/categories";
 import { memberColor } from "@/lib/colors";
 import { LIMITS } from "@/lib/limits";
 import { rememberGroup } from "@/lib/recentGroups";
@@ -20,7 +22,7 @@ import { fmt, money, parseCents, today, unit } from "@/lib/format";
 import { allocate, computeSplit } from "@/lib/split";
 import { deleteTransaction, saveTransaction, updateTransaction, useSyncStatus } from "@/lib/store";
 import { sameContent } from "@/lib/sync";
-import { CATEGORIES, type CategoryId, type Group, type HistoryEvent, type Share, type SplitMode, type Transaction } from "@/lib/types";
+import { type CategoryId, type Group, type HistoryEvent, type Share, type SplitMode, type Transaction } from "@/lib/types";
 
 /** Meny, v ktorých sa dá zadať suma; základná mena skupiny je vždy prvá a ostatné sa na ňu prepočítajú kurzom. */
 const FOREIGN = ["EUR", "MAD", "USD", "GBP", "CZK", "PLN", "HUF", "CHF", "TRY", "EGP", "AED", "JPY", "THB"];
@@ -93,7 +95,11 @@ export function TxForm({ group, tx, events = [], initialType = "expense", onRelo
   const { offline } = useSyncStatus();
   // existujúcu transakciu možno meniť len online; nový výdavok a vlastný ešte neodoslaný aj offline
   const needsOnline = !!tx && !tx.pending && !!group.token;
-  const [category, setCategory] = useState<CategoryId>(tx?.category && tx.category !== "settlement" ? tx.category : "other");
+  const cats = groupCategories(group);
+  const [category, setCategory] = useState<CategoryId>(() => (tx ? categoryOf(tx, cats) : OTHER));
+  // novú kategóriu priamo z formulára pridáva len správca (lokálnu ukážku môže ktokoľvek)
+  const canEditCats = (!!group.isOwner || !group.token) && !group.archived && cats.length < LIMITS.categories;
+  const [newCat, setNewCat] = useState(false);
   const [expr, setExpr] = useState(tx ? fmt(tx.originalAmount ?? tx.amount) : "");
   // mena zadania: základná mena skupiny alebo cudzia (prepočíta sa kurzom na základnú)
   const [cur, setCur] = useState(tx?.originalCurrency ?? group.currency);
@@ -342,16 +348,20 @@ export function TxForm({ group, tx, events = [], initialType = "expense", onRelo
             <div className="tf-cat">
               <span className="f-lab" id="tx-cat-lab">Kategória</span>
               <div className="catrow" role="group" aria-labelledby="tx-cat-lab">
-                {CATEGORIES.map((c) => {
+                {pickableCategories(cats, category).map((c) => {
                   const on = category === c.id;
-                  const col = CATEGORY_COLORS[c.id];
                   return (
-                    <button key={c.id} type="button" className="catchip" aria-pressed={on} style={on ? { background: col, borderColor: col } : undefined} onClick={() => setCategory(c.id)}>
-                      <span style={on ? undefined : { color: col, display: "inline-flex" }}><Icon name={c.icon} size={16} /></span>
+                    <button key={c.id} type="button" className="catchip" aria-pressed={on} style={on ? { background: c.color, borderColor: c.color } : undefined} onClick={() => setCategory(c.id)}>
+                      <span style={on ? { display: "inline-flex" } : { color: c.color, display: "inline-flex" }}><CategoryIcon name={c.icon} size={16} /></span>
                       {c.label}
                     </button>
                   );
                 })}
+                {canEditCats && (
+                  <button type="button" className="catchip add" onClick={() => setNewCat(true)} title={offline ? "Novú kategóriu možno pridať len s pripojením" : undefined}>
+                    <Icon name="plus" size={16} />Nová
+                  </button>
+                )}
               </div>
             </div>
           )}
@@ -483,6 +493,7 @@ export function TxForm({ group, tx, events = [], initialType = "expense", onRelo
         </div>
       </div>
 
+      {newCat && <CategoryEditor group={group} onClose={() => setNewCat(false)} onSaved={(id) => setCategory(id)} />}
       {saveError && <div className="banner warn" role="alert" style={{ marginTop: 10 }}><Icon name="alert" size={16} /> {saveError}</div>}
       <button className="btn block lg" style={{ marginTop: 10 }} disabled={!!problem || saved || busy} onClick={save}>
         {busy ? "Ukladám…" : tx ? "Uložiť zmeny" : type === "expense" ? "Uložiť výdavok" : "Uložiť prevod"}

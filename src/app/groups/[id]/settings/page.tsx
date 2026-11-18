@@ -1,7 +1,11 @@
 "use client";
 
 import { Icon } from "@/components/icons";
+import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
+import { CategoryIcon, categoryTileStyle } from "@/components/CategoryIcon";
+import "@/components/categories.css";
+import { groupCategories, isBuiltin } from "@/lib/categories";
 import { useState } from "react";
 import { GroupColorPicker } from "@/components/GroupColorPicker";
 import { PhotoPicker } from "@/components/PhotoPicker";
@@ -22,7 +26,11 @@ export default function GroupSettings() {
   const group = data.groups.find((g) => g.id === id);
   if (!group) return <main className="screen"><Header back="/" title="Skupina neexistuje" /></main>;
 
-  const link = group.token ? `${window.location.origin}/join/${group.token}` : "";
+  const cats = groupCategories(group);
+  const customCount = cats.filter((c) => !isBuiltin(c.id)).length;
+  const hiddenCount = cats.filter((c) => c.hidden).length;
+  const catMeta = [customCount ? plural(customCount, "vlastná", "vlastné", "vlastných") : "", hiddenCount ? plural(hiddenCount, "skrytá", "skryté", "skrytých") : ""].filter(Boolean).join(" · ");
+  const link = group.token ?`${window.location.origin}/join/${group.token}` : "";
   const run = async (fn: () => Promise<unknown>) => {
     setMsg("");
     try {
@@ -86,6 +94,18 @@ export default function GroupSettings() {
 
       <div className="sec"><b>Farba skupiny</b></div>
       <GroupColorPicker name={group.name} value={group.color} onChange={(color) => void run(() => updateGroup(id, { color }))} />
+
+      <div className="sec"><b>Kategórie výdavkov</b></div>
+      <Link href={`/groups/${id}/categories`} className="card rowi" style={{ borderRadius: "var(--r)", padding: 14 }}>
+        <div className="grow">
+          <div className="cat-strip" aria-hidden="true">
+            {cats.filter((c) => !c.hidden).map((c) => <span key={c.id} style={categoryTileStyle(c)}><CategoryIcon name={c.icon} size={15} /></span>)}
+          </div>
+          <b>{plural(cats.filter((c) => !c.hidden).length, "kategória", "kategórie", "kategórií")}</b>
+          <div className="mu small">{(group.isOwner || !group.token) && !group.archived ? catMeta || "predvolená sada" : "upravuje správca"}</div>
+        </div>
+        <span className="mu"><Icon name={(group.isOwner || !group.token) && !group.archived ? "chev" : "lock"} size={18} /></span>
+      </Link>
 
       {msg && <div className="banner warn" style={{ marginTop: 12 }} role="alert"><Icon name="alert" size={16} /> {msg}</div>}
 

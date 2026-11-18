@@ -29,6 +29,12 @@ export function failureReason(message: string): string {
   if (/člen má transakcie/i.test(message)) return "Člen má transakcie, nedá sa odstrániť.";
   if (/meno už existuje/i.test(message)) return "Člen s týmto menom už je v skupine.";
   if (/člen neexistuje/i.test(message)) return "Tento člen už v skupine nie je.";
+  if (/len správca/i.test(message)) return "Túto zmenu môže urobiť len správca skupiny.";
+  if (/kategória má výdavky/i.test(message)) return "Kategória má výdavky. Skry ju, alebo jej výdavky presuň do Iné.";
+  if (/názov kategórie už existuje/i.test(message)) return "Takú kategóriu už skupina má.";
+  if (/predvolené kategórie/i.test(message)) return "Predvolené kategórie sa nedajú zmazať, len skryť.";
+  if (/Iné sa nedá skryť/i.test(message)) return "Kategória Iné sa nedá skryť.";
+  if (/neplatn[áé] kategóri|kategória je dvakrát/i.test(message)) return "Kategórie sa nepodarilo uložiť, skús to znova.";
   if (/could not find the function/i.test(message)) return "Server túto zmenu ešte nepodporuje (chýba aktualizácia databázy).";
   if (/_len|too long|value too long/i.test(message)) return "Text je príliš dlhý.";
   if (/amount/i.test(message)) return "Suma je mimo povoleného rozsahu.";

@@ -5,6 +5,10 @@ export const LIMITS = {
   title: 80,
   note: 200,
   members: 50,
+  /** názov kategórie výdavkov */
+  category: 20,
+  /** najviac kategórií v skupine (vrátane skrytých) */
+  categories: 16,
   /** najvyššia suma výdavku v mene skupiny (v centoch): 1 000 000 */
   maxAmount: 100_000_000,
   /** najvyššia zadaná suma v cudzej mene (v centoch), aby sa zmestila do databázy */
