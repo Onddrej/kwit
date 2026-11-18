@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { StackBar } from "@/components/CategoryViz";
 import { Header, Loading } from "@/components/ui";
-import { myShareTxs, totalsByCategory, tripDays } from "@/lib/categories";
+import { groupCategories, myShareTxs, totalsByCategory, tripDays } from "@/lib/categories";
 import { groupBanner } from "@/lib/colors";
 import { fmtDate, money, plural } from "@/lib/format";
 import { ScopeToggle } from "@/components/ScopeToggle";
@@ -21,9 +21,9 @@ export default function Trips() {
   const trips = data.groups
     .map((g) => {
       const txs = data.transactions.filter((t) => t.groupId === g.id);
-      const allTotal = totalsByCategory(txs).reduce((a, t) => a + t.total, 0);
+      const allTotal = totalsByCategory(txs, groupCategories(g)).reduce((a, t) => a + t.total, 0);
       const mine = scope === "mine" && g.meId;
-      const totals = totalsByCategory(mine ? myShareTxs(txs, g.meId!) : txs);
+      const totals = totalsByCategory(mine ? myShareTxs(txs, g.meId!) : txs, groupCategories(g));
       const total = totals.reduce((a, t) => a + t.total, 0);
       const dates = txs.filter((t) => t.type === "expense").map((t) => t.date).sort();
       return { g, totals, total, allTotal, whole: scope === "mine" && !g.meId, days: savedDays[g.id] ?? tripDays(txs), from: dates[0], to: dates[dates.length - 1] };

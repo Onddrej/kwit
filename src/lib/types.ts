@@ -18,6 +18,8 @@ export interface Group {
   photo?: string;
   /** Farba skupiny: index 0 až 5 v GROUP_TONES. Bez hodnoty sa odvodí z názvu. */
   color?: number;
+  /** Kategórie výdavkov v poradí zobrazenia. Bez hodnoty platí predvolená sada (DEFAULT_CATEGORIES). */
+  categories?: Category[];
   members: Member[];
   /** Ktorý člen som ja v tomto zariadení (ukladá sa len lokálne). */
   meId?: string;
@@ -43,18 +45,23 @@ export interface Payer {
   amount: Cents;
 }
 
-export const CATEGORIES = [
-  { id: "flights", label: "Letenky", icon: "plane" },
-  { id: "lodging", label: "Ubytovanie", icon: "bed" },
-  { id: "transport", label: "Doprava", icon: "train" },
-  { id: "food", label: "Jedlo", icon: "food" },
-  { id: "attractions", label: "Atrakcie", icon: "ticket" },
-  { id: "drinks", label: "Pitie", icon: "beer" },
-  { id: "other", label: "Iné", icon: "box" },
-] as const;
-export type CategoryId = (typeof CATEGORIES)[number]["id"];
+/**
+ * Kategória výdavku v skupine. Predvolené majú pevné id (flights, lodging, transport, food, attractions, drinks, other),
+ * vlastné "c_" + náhodný reťazec. `icon` je meno ikony z CATEGORY_ICONS, `color` je #rrggbb z CATEGORY_PALETTE.
+ */
+export interface Category {
+  id: string;
+  label: string;
+  icon: string;
+  color: string;
+  /** Skrytá sa neponúka pri novom výdavku, ale ostáva pri starých a v súhrne. */
+  hidden?: boolean;
+}
+
+/** Id kategórie: predvolené alebo vlastné. Neznáme id (napr. zmazanej kategórie) sa zobrazí ako „Iné“. */
+export type CategoryId = string;
 /** Prevody zaznamenané z navrhovaného vyrovnania majú kategóriu "settlement". */
-export type TxCategory = CategoryId | "settlement";
+export type TxCategory = CategoryId;
 
 export interface Transaction {
   id: string;
@@ -106,9 +113,9 @@ export interface HistoryEvent {
   id: string;
   groupId: string;
   txId?: string;
-  action: "created" | "updated" | "deleted" | "member_added" | "member_removed" | "member_renamed";
+  action: "created" | "updated" | "deleted" | "member_added" | "member_removed" | "member_renamed" | "categories_updated";
   author?: string;
-  before?: Partial<TxSnapshot> & { name?: string };
-  after?: Partial<TxSnapshot> & { name?: string };
+  before?: Partial<TxSnapshot> & { name?: string; categories?: Category[] | null };
+  after?: Partial<TxSnapshot> & { name?: string; categories?: Category[] | null; moved?: { id: string; label?: string; count: number }[] };
   at: string;
 }

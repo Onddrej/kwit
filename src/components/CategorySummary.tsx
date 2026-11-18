@@ -2,26 +2,26 @@
 
 import { useState } from "react";
 import { setTripDays, useTripDaysMap } from "@/lib/tripDays";
-import { CATEGORY_COLORS, summaryTable, totalsByCategory, tripDays } from "@/lib/categories";
+import { DEFAULT_CATEGORIES, summaryTable, totalsByCategory, tripDays } from "@/lib/categories";
 import { tint } from "@/lib/colors";
-import { Icon } from "./icons";
+import { CategoryIcon } from "./CategoryIcon";
 import { fmt } from "@/lib/format";
-import type { Transaction } from "@/lib/types";
+import type { Category, Transaction } from "@/lib/types";
 
 /** Súčty po kategóriách a kopírovanie tabuľky do Excelu / Google Sheets. */
-export function CategorySummary({ txs, currency, name, tools = true, autoDays, groupId, title = "Výdavky podľa kategórií" }: { txs: Transaction[]; currency: string; name: string; tools?: boolean; autoDays?: number; groupId?: string; title?: string }) {
+export function CategorySummary({ txs, currency, name, categories = DEFAULT_CATEGORIES, tools = true, autoDays, groupId, title = "Výdavky podľa kategórií" }: { txs: Transaction[]; currency: string; name: string; categories?: readonly Category[]; tools?: boolean; autoDays?: number; groupId?: string; title?: string }) {
   const auto = autoDays ?? tripDays(txs);
   const saved = useTripDaysMap();
   const [copied, setCopied] = useState<"ok" | "fail" | null>(null);
   const d = (groupId ? saved[groupId] : undefined) ?? auto;
   const setDays = (n: number) => groupId && setTripDays(groupId, n);
-  const rows = totalsByCategory(txs);
+  const rows = totalsByCategory(txs, categories);
   const total = rows.reduce((a, r) => a + r.total, 0);
   const max = Math.max(...rows.map((r) => r.total), 1);
   const unit = currency === "EUR" ? "€" : currency;
 
   const copy = async () => {
-    const text = summaryTable(txs, d, name);
+    const text = summaryTable(txs, d, name, categories);
     try {
       await navigator.clipboard.writeText(text);
       setCopied("ok");
@@ -51,13 +51,13 @@ export function CategorySummary({ txs, currency, name, tools = true, autoDays, g
       <div className="card" style={{ padding: "6px 14px 14px" }}>
         {rows.map((r) => (
           <div key={r.id} className="cat-row" style={{ opacity: r.total ? 1 : 0.45 }}>
-            <span aria-hidden="true" className="cat-ico" style={{ background: tint(CATEGORY_COLORS[r.id], 0.16), color: CATEGORY_COLORS[r.id] }}><Icon name={r.icon} size={16} /></span>
+            <span aria-hidden="true" className="cat-ico" style={{ background: tint(r.color, 0.16), color: r.color }}><CategoryIcon name={r.icon} size={16} /></span>
             <div className="grow">
               <div className="cat-line">
                 <span>{r.label}</span>
                 <b className="tn">{fmt(r.total)} {unit}</b>
               </div>
-              <div className="cat-bar"><i style={{ width: `${(r.total / max) * 100}%`, background: CATEGORY_COLORS[r.id] }} /></div>
+              <div className="cat-bar"><i style={{ width: `${(r.total / max) * 100}%`, background: r.color }} /></div>
             </div>
           </div>
         ))}

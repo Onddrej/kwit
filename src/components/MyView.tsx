@@ -7,7 +7,7 @@ import { LogoMark } from "./Logo";
 import { Avatar, TxRow } from "./ui";
 import { WhyPayment } from "./WhyPayment";
 import "./myview.css";
-import { myShareOf, myShareTxs, totalsByCategory } from "@/lib/categories";
+import { groupCategories, myShareOf, myShareTxs, totalsByCategory } from "@/lib/categories";
 import { memberColor } from "@/lib/colors";
 import { fmt, fmtSigned, unit } from "@/lib/format";
 import { LIMITS, memberNameProblem, sameName } from "@/lib/limits";
@@ -153,7 +153,7 @@ export function MyView({ group, txs, payments, archived, onRecord }: { group: Gr
         </div>
       )}
 
-      {hasShare && <CategorySummary txs={shareTxs} currency={group.currency} name={group.name} tools={false} title="Moje výdavky podľa kategórií" />}
+      {hasShare && <CategorySummary txs={shareTxs} currency={group.currency} name={group.name} categories={groupCategories(group)} tools={false} title="Moje výdavky podľa kategórií" />}
 
       <div className="sec tx-anchor" ref={txHead}><b>Moje transakcie</b><span className="mu small">{myTxs.length}</span></div>
       {myTxs.length ? (
@@ -167,6 +167,7 @@ export function MyView({ group, txs, payments, archived, onRecord }: { group: Gr
                   tx={t}
                   members={group.members}
                   currency={group.currency}
+                  categories={groupCategories(group)}
                   href={`/groups/${group.id}/tx/${t.id}`}
                   share={t.type === "expense" ? share : undefined}
                 />

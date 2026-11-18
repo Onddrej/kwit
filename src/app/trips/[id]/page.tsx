@@ -5,7 +5,7 @@ import { useParams } from "next/navigation";
 import { CategorySummary } from "@/components/CategorySummary";
 import { Donut, Legend } from "@/components/CategoryViz";
 import { GroupPhoto, Header, Loading } from "@/components/ui";
-import { myShareTxs, totalsByCategory, tripDays } from "@/lib/categories";
+import { groupCategories, myShareTxs, totalsByCategory, tripDays } from "@/lib/categories";
 import { fmt, fmtDate, plural, unit } from "@/lib/format";
 import { ScopeToggle } from "@/components/ScopeToggle";
 import { useTripScope } from "@/lib/tripScope";
@@ -31,8 +31,8 @@ export default function TripDetail() {
   const u = unit(group.currency);
   const mine = scope === "mine" && !!group.meId;
   const scoped = mine ? myShareTxs(txs, group.meId!) : txs;
-  const allTotal = totalsByCategory(txs).reduce((a, t) => a + t.total, 0);
-  const totals = totalsByCategory(scoped);
+  const allTotal = totalsByCategory(txs, groupCategories(group)).reduce((a, t) => a + t.total, 0);
+  const totals = totalsByCategory(scoped, groupCategories(group));
   const total = totals.reduce((a, t) => a + t.total, 0);
   const days = savedDays[group.id] ?? tripDays(txs);
   const dates = txs.filter((t) => t.type === "expense").map((t) => t.date).sort();
@@ -67,7 +67,7 @@ export default function TripDetail() {
             </Donut>
             <Legend totals={totals} />
           </div>
-          <CategorySummary txs={scoped} currency={group.currency} name={group.name} autoDays={tripDays(txs)} groupId={group.id} />
+          <CategorySummary txs={scoped} currency={group.currency} name={group.name} categories={groupCategories(group)} autoDays={tripDays(txs)} groupId={group.id} />
         </>
       ) : (
         <div className="card empty"><p className="mu">Zatiaľ žiadne výdavky.</p></div>

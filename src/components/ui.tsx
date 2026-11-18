@@ -7,12 +7,13 @@ import { AddMenu } from "./AddMenu";
 import { Icon, type IconName } from "./icons";
 import { LogoMark } from "./Logo";
 import { useUser } from "@/lib/auth";
-import { CATEGORY_COLORS } from "@/lib/categories";
+import { categoryOf, DEFAULT_CATEGORIES, findCategory } from "@/lib/categories";
+import { CategoryIcon } from "./CategoryIcon";
 import { groupBanner, groupTile, tint } from "@/lib/colors";
 import { useData } from "@/lib/store";
 import { fmt, fmtDate, unit } from "@/lib/format";
 import { getRecentGroups } from "@/lib/recentGroups";
-import { CATEGORIES, type Cents, type Group, type Member, type Transaction } from "@/lib/types";
+import { type Category, type Cents, type Group, type Member, type Transaction } from "@/lib/types";
 
 export function Avatar({ name, accent, small, large, color }: { name: string; accent?: boolean; small?: boolean; large?: boolean; color?: string }) {
   return (
@@ -128,25 +129,25 @@ export function BottomNav({ active, groupId }: { active: "groups" | "activity" |
 }
 
 /** Riadok transakcie. So `share` je hlavnou sumou vpravo podiel člena a celková suma je malým pod ním. */
-export function TxRow({ tx, members, currency, href, extra, share }: { tx: Transaction; members: Member[]; currency: string; href: string; extra?: ReactNode; share?: Cents }) {
+export function TxRow({ tx, members, currency, href, extra, share, categories = DEFAULT_CATEGORIES }: { tx: Transaction; members: Member[]; currency: string; href: string; extra?: ReactNode; share?: Cents; categories?: readonly Category[] }) {
   const u = unit(currency);
   const name = (id: string) => members.find((m) => m.id === id)?.name ?? "?";
   const isTransfer = tx.type === "transfer";
   const payers = tx.payers.map((p) => name(p.memberId)).join(", ");
   const isSettlement = tx.category === "settlement";
-  const cat = CATEGORIES.find((c) => c.id === (tx.category ?? "other"));
+  const cat = findCategory(categories, categoryOf(tx, categories));
   return (
     <Link href={href} className={`rowi${isSettlement ? " settle" : ""}`}>
       <div
         className={`ti ${isSettlement ? "s" : isTransfer ? "t" : "e"}`}
-        style={!isTransfer ? { background: tint(CATEGORY_COLORS[cat?.id ?? "other"], 0.16), color: CATEGORY_COLORS[cat?.id ?? "other"] } : undefined}
-        title={isSettlement ? "Vyrovnanie" : isTransfer ? "Prevod" : cat?.label}>
-        {isSettlement ? <Icon name="check2" size={19} /> : isTransfer ? <Icon name="swap" size={18} /> : <Icon name={cat?.icon ?? "box"} size={18} />}
+        style={!isTransfer ? { background: tint(cat.color, 0.16), color: cat.color } : undefined}
+        title={isSettlement ? "Vyrovnanie" : isTransfer ? "Prevod" : cat.label}>
+        {isSettlement ? <Icon name="check2" size={19} /> : isTransfer ? <Icon name="swap" size={18} /> : <CategoryIcon name={cat.icon} size={18} />}
       </div>
       <div className="grow">
         <div className="tx-head"><b className="clamp2">{tx.title}</b>{tx.pending && <span className="tag wait">čaká na odoslanie</span>}</div>
         <div className="mu small clamp2">
-          {isSettlement ? "Vyrovnanie" : isTransfer ? "Prevod" : `${cat?.label} · platil ${payers}`} · {fmtDate(tx.date)}
+          {isSettlement ? "Vyrovnanie" : isTransfer ? "Prevod" : `${cat.label} · platil ${payers}`} · {fmtDate(tx.date)}
           {extra}
         </div>
         {tx.note && <span className="note">{tx.note}</span>}
