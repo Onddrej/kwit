@@ -27,7 +27,7 @@ Webová aplikácia na zdieľanie skupinových výdavkov, inšpirovaná Settle Up
 * Kto má odkaz, môže skupinu pozerať aj pridávať a upravovať transakcie; existuje len jeden odkaz (bez samostatného odkazu len na čítanie)
 * Skupinu možno pozerať bez zadania mena; meno sa pýta až pri prvej úprave: používateľ vyberie zo zoznamu členov skupiny, ktorý je on (alebo sa pridá ako nový člen), voľba sa zapamätá v prehliadači a dá sa zmeniť
 * Každá transakcia si pamätá autora (kto ju pridal a kto ju naposledy upravil), aby ho mala história aktivity; ide o dôveru medzi členmi, bez hesiel
-* Správca navyše spravuje členov, odkaz (môže ho vygenerovať nanovo, čím starý prestane platiť) a archiváciu
+* Správca navyše spravuje členov, kategórie výdavkov, odkaz (môže ho vygenerovať nanovo, čím starý prestane platiť) a archiváciu
 
 ## Skupiny a členovia
 
@@ -49,7 +49,10 @@ Webová aplikácia na zdieľanie skupinových výdavkov, inšpirovaná Settle Up
 * Spôsoby delenia: rovnomerne, presnými sumami, percentami, váhami
 * Formulár priebežne ukazuje podiel každého člena a nedovolí uloženie, ak sa delenie nezhoduje s celkovou sumou
 * Pri delení, ktoré nevychádza na centy (napr. 10 € na 3), dostane zvyšný cent prvý účastník
-* Každý výdavok má jednu z 7 kategórií: Letenky, Ubytovanie, Doprava, Jedlo, Atrakcie, Pitie, Iné (predvolená je Iné); prevody kategóriu nemajú
+* Každý výdavok má kategóriu. Nová skupina má 7 predvolených (Letenky, Ubytovanie, Doprava, Jedlo, Atrakcie, Pitie, Iné; predvolená je Iné); prevody kategóriu nemajú
+* Kategórie si upravuje každá skupina zvlášť a mení ich len správca: predvolené možno premenovať, prefarbiť, zmeniť im ikonu, zoradiť a skryť; vlastné (najviac 16 kategórií v skupine) majú názov, jednu z 18 farieb (rovnakej sýtosti ako predvolené; farba, ktorú už má iná kategória, je označená) a jednu z vybraných ikon appky, v ktorých sa dá hľadať po slovensky aj bez diakritiky a ktoré sa navrhnú podľa názvu kategórie. Vlastnú bez výdavkov možno zmazať; vlastnú s výdavkami možno skryť, alebo zmazať a jej výdavky sa presunú do Iné. Skrytá sa neponúka pri novom výdavku, ale ostáva pri starých a v súhrne. „Iné“ sa skryť ani zmazať nedá
+* Úprava kategórií vyžaduje pripojenie a zapíše sa do histórie aktivity
+* Neskôr: šablóny kategórií pri zakladaní skupiny (napr. Výlet, Domácnosť, Oslava)
 * Transakcie možno upravovať a mazať; každá zmena sa zobrazí v histórii aktivity
 * Výdavok možno zadať aj v inej mene, než je základná mena skupiny (napr. marocký dirham): suma sa hneď prepočíta na základnú menu podľa aktuálneho kurzu a v nej sa aj ukladá; spolu s ňou sa uloží pôvodná suma, mena a použitý kurz, ktorý sa dá ručne upraviť; zostatky sa počítajú len zo súm v základnej mene a kurz sa po zadaní už nemení
 * Ak transakciu počas úpravy medzitým zmenil niekto iný, formulár na to upozorní a ponúkne načítanie novej verzie; uloženie cudzie zmeny prepíše až po potvrdení
@@ -69,7 +72,7 @@ Webová aplikácia na zdieľanie skupinových výdavkov, inšpirovaná Settle Up
 * Transakcie možno filtrovať podľa člena a typu
 * Transakcie skupiny možno exportovať do CSV
 * Skupina ukazuje súčet výdavkov po kategóriách (záznam z výletu, ktorý si používateľ doteraz robil v Exceli)
-* Súhrn po kategóriách možno skopírovať do schránky ako tabuľku, ktorá sa po vložení do Excelu alebo Google Sheets rozloží do stĺpcov; súčty sú vzorce, nie hotové čísla
+* Súhrn po kategóriách možno skopírovať do schránky ako tabuľku, ktorá sa po vložení do Excelu alebo Google Sheets rozloží do stĺpcov; súčty sú vzorce, nie hotové čísla. Každá kategória skupiny, aj vlastná, má v tabuľke samostatný riadok v poradí a s názvom zo skupiny; skrytá kategória len vtedy, ak má výdavky. Riadok Iné má v stĺpci poznámka názvy všetkých svojich výdavkov oddelené čiarkou a medzerou, aby bolo jasné, čo v ňom je
 
 * Záložka Výlety: zoznam skupín s výdavkami (suma, cena na deň, skladaný pruh kategórií) a detail výletu s koláčom kategórií a kopírovaním tabuľky; prehľad minutých peňazí spolu sa nezobrazuje
 
