@@ -120,5 +120,7 @@ describe("vyhľadávanie ikon", () => {
     expect(searchIcons("xyzw")).toEqual([]);
     expect(suggestIcons("Trajekt")[0]).toBe("ship");
     expect(suggestIcons("Auto a diaľnice")).toContain("car");
+    expect(searchIcons("surf")).toEqual(expect.arrayContaining(["ripple", "surfboard"]));
+    expect(suggestIcons("Surfovanie")).toContain("surfboard");
   });
 });
