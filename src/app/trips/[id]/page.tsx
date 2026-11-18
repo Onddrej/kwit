@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useParams } from "next/navigation";
 import { CategorySummary } from "@/components/CategorySummary";
 import { Donut, Legend } from "@/components/CategoryViz";
-import { BottomNav, GroupPhoto, Header, Loading } from "@/components/ui";
+import { GroupPhoto, Header, Loading } from "@/components/ui";
 import { groupCategories, myShareTxs, totalsByCategory, tripDays } from "@/lib/categories";
 import { fmt, fmtDate, plural, unit } from "@/lib/format";
 import { ScopeToggle } from "@/components/ScopeToggle";
@@ -72,7 +72,6 @@ export default function TripDetail() {
       ) : (
         <div className="card empty"><p className="mu">Zatiaľ žiadne výdavky.</p></div>
       )}
-      <BottomNav active="trips" groupId={group.id} />
     </main>
   );
 }

@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useState } from "react";
 import { Icon } from "@/components/icons";
 import { LogoMark } from "@/components/Logo";
-import { BottomNav, GroupPhoto, Loading } from "@/components/ui";
+import { GroupPhoto, Loading } from "@/components/ui";
 import { computeBalances } from "@/lib/balances";
 import { money, moneySigned, plural } from "@/lib/format";
 import { seedDemo, useData } from "@/lib/store";
@@ -106,7 +106,6 @@ export default function Home() {
           )}
         </>
       )}
-      <BottomNav active="groups" />
     </main>
   );
 }
