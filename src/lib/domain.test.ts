@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { balanceBreakdown, computeBalances, suggestPayments } from "./balances";
-import { evaluate } from "./calc";
+import { evaluate, memberAmount } from "./calc";
 import { fmt, fmtSigned, parseCents } from "./format";
-import { allocate, computeSplit } from "./split";
+import { allocate, commonBreakdown, computeSplit, exactWithCommon } from "./split";
 import type { Transaction } from "./types";
 
 const tx = (p: Partial<Transaction>): Transaction => ({
@@ -58,6 +58,68 @@ describe("computeSplit", () => {
   });
   it("nulová suma nie je platná", () => {
     expect(computeSplit(0, "equal", five).valid).toBe(false);
+  });
+});
+
+describe("exactWithCommon", () => {
+  // večera: každý svoje, coperto 6,00 € sa delí medzi štyroch pri stole
+  const ids = ["p", "j", "z", "m", "l", "t"];
+  const own = [1740, 2030, 2010, 2860, 0, 0];
+  const atTable = [true, true, true, true, false, false];
+  const values = (r: { shares: { value: number }[] }) => r.shares.map((s) => s.value);
+
+  it("rozdelí zvyšok do celkovej sumy rovnomerne medzi ľudí pri stole", () => {
+    const r = exactWithCommon(9240, ids, own, atTable);
+    expect(r.common).toBe(600);
+    expect(values(r)).toEqual([1890, 2180, 2160, 3010, 0, 0]);
+    expect(computeSplit(9240, "exact", r.shares).valid).toBe(true);
+  });
+  it("vlastnú sumu uloží len pri tých, čo sa delia o spoločné", () => {
+    const r = exactWithCommon(9240, ids, own, atTable);
+    expect(r.shares[0]).toEqual({ memberId: "p", value: 1890, own: 1740 });
+    expect(r.shares[4]).toEqual({ memberId: "l", value: 0 });
+  });
+  it("zvyšný cent dostane prvý", () => {
+    expect(values(exactWithCommon(1000, ["a", "b", "c"], [0, 0, 0], [true, true, true]))).toEqual([334, 333, 333]);
+  });
+  it("tringelt v celkovej sume zväčší spoločnú časť", () => {
+    expect(values(exactWithCommon(10000, ids, own, atTable))).toEqual([2080, 2370, 2350, 3200, 0, 0]);
+  });
+  it("o spoločné sa delí aj ten, kto si nič nedal", () => {
+    const r = exactWithCommon(9240, ids, own, [true, true, true, true, true, false]);
+    expect(values(r)).toEqual([1860, 2150, 2130, 2980, 120, 0]);
+    expect(r.shares[4]).toEqual({ memberId: "l", value: 120, own: 0 });
+  });
+  it("keď sú sumy vyššie ako výdavok, spoločné je nula a delenie nesedí", () => {
+    const r = exactWithCommon(8000, ids, own, atTable);
+    expect(r.common).toBe(0);
+    expect(values(r)).toEqual(own);
+    expect(computeSplit(8000, "exact", r.shares).valid).toBe(false);
+  });
+});
+
+describe("commonBreakdown", () => {
+  it("obnoví vlastné sumy a ľudí, čo sa delia o spoločné", () => {
+    const { shares } = exactWithCommon(9240, ["p", "j", "l"], [1740, 2030, 0], [true, true, false]);
+    expect(commonBreakdown(shares)).toEqual({ own: { p: 1740, j: 2030, l: 0 }, commonIds: ["p", "j"] });
+  });
+  it("výdavok bez spoločnej časti vráti null", () => {
+    expect(commonBreakdown([{ memberId: "a", value: 500 }, { memberId: "b", value: 300 }])).toBeNull();
+  });
+});
+
+describe("memberAmount", () => {
+  it("berie aj výpočet", () => {
+    expect(memberAmount("12,90+4,50")).toBe(1740);
+    expect(memberAmount("14,50+18÷2")).toBe(2350);
+  });
+  it("prázdne políčko je nula", () => {
+    expect(memberAmount("")).toBe(0);
+    expect(memberAmount("  ")).toBe(0);
+  });
+  it("neplatný alebo záporný výpočet je null", () => {
+    expect(memberAmount("12,90+")).toBeNull();
+    expect(memberAmount("5−8")).toBeNull();
   });
 });
 

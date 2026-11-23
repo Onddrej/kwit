@@ -49,5 +49,12 @@ export function evaluate(expr: string): number | null {
   return Math.round(v * 100);
 }
 
+/** Suma člena pri delení presnými sumami: prázdne políčko je 0, inak výpočet v centoch; null, ak je neplatný alebo záporný. */
+export function memberAmount(raw: string): number | null {
+  if (!raw.trim()) return 0;
+  const v = evaluate(raw);
+  return v === null || v < 0 ? null : v;
+}
+
 /** True, ak výraz obsahuje operáciu (aby sa oplatilo ukázať ho nad výsledkom). */
 export const hasOperator = (expr: string) => /[+−\-×÷*/]/.test(expr.replace(/^-/, ""));

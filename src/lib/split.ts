@@ -18,6 +18,29 @@ export function allocate(total: Cents, parts: number[]): Cents[] {
   return base;
 }
 
+/**
+ * Presné sumy so spoločnou časťou: každý má vlastnú sumu `own` a zvyšok do `total` (poplatok za stôl, tringelt)
+ * sa rozdelí rovnomerne medzi členov s `inCommon`. Pri nich sa uloží aj `own`, aby sa rozpis dal obnoviť.
+ * Ak sú vlastné sumy vyššie ako `total`, spoločná časť je 0 a delenie nesedí (computeSplit to nahlási).
+ */
+export function exactWithCommon(total: Cents, memberIds: string[], own: Cents[], inCommon: boolean[]): { shares: Share[]; common: Cents } {
+  const common = Math.max(0, total - own.reduce((a, b) => a + b, 0));
+  const parts = allocate(common, inCommon.map((x) => (x ? 1 : 0)));
+  const shares = memberIds.map((memberId, i): Share =>
+    inCommon[i] ? { memberId, value: own[i] + parts[i], own: own[i] } : { memberId, value: own[i] },
+  );
+  return { shares, common };
+}
+
+/** Rozpis uloženého delenia so spoločnou časťou (na úpravu výdavku); null, ak výdavok spoločnú časť nemá. */
+export function commonBreakdown(shares: Share[]): { own: Record<string, Cents>; commonIds: string[] } | null {
+  if (!shares.some((s) => s.own !== undefined)) return null;
+  return {
+    own: Object.fromEntries(shares.map((s) => [s.memberId, s.own ?? s.value])),
+    commonIds: shares.filter((s) => s.own !== undefined).map((s) => s.memberId),
+  };
+}
+
 export interface SplitResult {
   /** Podiel každého člena v centoch, v poradí `shares`. */
   amounts: Cents[];

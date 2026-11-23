@@ -11,7 +11,7 @@ import { HistoryRow } from "./History";
 import { PayerPicker, SplitPicker } from "./TxPickers";
 import { Avatar, Header } from "./ui";
 import "./addflow.css";
-import { evaluate, hasOperator } from "@/lib/calc";
+import { evaluate, hasOperator, memberAmount } from "@/lib/calc";
 import { CategoryEditor } from "./CategoryEditor";
 import { CategoryIcon } from "./CategoryIcon";
 import { categoryOf, groupCategories, OTHER, pickableCategories } from "@/lib/categories";
@@ -19,7 +19,7 @@ import { memberColor } from "@/lib/colors";
 import { LIMITS } from "@/lib/limits";
 import { rememberGroup } from "@/lib/recentGroups";
 import { fmt, money, parseCents, today, unit } from "@/lib/format";
-import { allocate, computeSplit } from "@/lib/split";
+import { allocate, commonBreakdown, computeSplit, exactWithCommon } from "@/lib/split";
 import { deleteTransaction, saveTransaction, updateTransaction, useSyncStatus } from "@/lib/store";
 import { sameContent } from "@/lib/sync";
 import { type CategoryId, type Group, type HistoryEvent, type Share, type SplitMode, type Transaction } from "@/lib/types";
@@ -154,9 +154,15 @@ export function TxForm({ group, tx, events = [], initialType = "expense", onRelo
   const [on, setOn] = useState<Record<string, boolean>>(() =>
     Object.fromEntries(members.map((m) => [m.id, tx?.type === "expense" ? (tx.shares.find((s) => s.memberId === m.id)?.value ?? 0) > 0 : true])),
   );
+  // pri delení so spoločnou časťou sa do políčok vrátia vlastné sumy (own), nie konečné
   const [values, setValues] = useState<Record<string, string>>(() =>
-    tx?.type === "expense" && tx.splitMode !== "equal" ? Object.fromEntries(tx.shares.map((s) => [s.memberId, toInput(tx.splitMode, s.value)])) : {},
+    tx?.type === "expense" && tx.splitMode !== "equal" ? Object.fromEntries(tx.shares.map((s) => [s.memberId, toInput(tx.splitMode, s.own ?? s.value)])) : {},
   );
+  // spoločná časť pri delení presnými sumami: zvyšok do celkovej sumy (poplatok za stôl, tringelt) sa delí rovnomerne
+  const [savedCommon] = useState(() => (tx?.type === "expense" && tx.splitMode === "exact" ? commonBreakdown(tx.shares) : null));
+  const [commonOn, setCommonOn] = useState(savedCommon !== null);
+  // kto sa delí o spoločnú časť; null = tí, čo majú vlastnú sumu
+  const [commonIds, setCommonIds] = useState<string[] | null>(savedCommon?.commonIds ?? null);
   // prevod
   const [from, setFrom] = useState(tx?.type === "transfer" ? tx.payers[0]?.memberId : defaultPayer);
   const [to, setTo] = useState(tx?.type === "transfer" ? tx.shares[0]?.memberId : members.find((m) => m.id !== defaultPayer)?.id ?? "");
@@ -166,16 +172,23 @@ export function TxForm({ group, tx, events = [], initialType = "expense", onRelo
   const amount = foreign ? Math.round(typed * rateNum) : typed;
   const exprInvalid = expr !== "" && evaluate(expr) === null;
 
-  const shares: Share[] = members.map((m) => {
+  // presné sumy: v políčku môže byť aj výpočet (12,90+4,50); null = neplatný výpočet
+  const exactOwn = members.map((m) => memberAmount(values[m.id] ?? ""));
+  const ownCents = exactOwn.map((v) => v ?? 0);
+  const inCommon = members.map((m, i) => (commonIds ? commonIds.includes(m.id) : ownCents[i] > 0));
+  const withCommon = mode === "exact" && commonOn ? exactWithCommon(amount, members.map((m) => m.id), ownCents, inCommon) : null;
+
+  const shares: Share[] = withCommon?.shares ?? members.map((m, i) => {
     const raw = values[m.id] ?? "";
     let value = 0;
     if (mode === "equal") value = on[m.id] ? 1 : 0;
-    else if (mode === "exact") value = parseCents(raw) ?? 0;
+    else if (mode === "exact") value = ownCents[i];
     else if (mode === "percent") value = Math.round((parseFloat(raw.replace(",", ".")) || 0) * 100);
     else value = Math.max(0, parseFloat(raw.replace(",", ".")) || 0);
     return { memberId: m.id, value };
   });
   const split = computeSplit(amount, mode, shares);
+  const badMember = mode === "exact" ? members.find((_, i) => exactOwn[i] === null) : undefined;
 
   const multiPayer = payerIds.length > 1;
   const payers = multiPayer
@@ -192,6 +205,8 @@ export function TxForm({ group, tx, events = [], initialType = "expense", onRelo
     if (!title.trim()) problem = "Zadaj názov výdavku.";
     else if (!payerIds.length) problem = "Vyber, kto platil.";
     else if (multiPayer && payersDiff !== 0) problem = payersDiff < 0 ? `Platiteľom chýba ešte ${money(-payersDiff, group.currency)}.` : `Platitelia majú o ${money(payersDiff, group.currency)} viac.`;
+    else if (badMember) problem = `${badMember.name}: suma nie je platný výpočet.`;
+    else if (withCommon && withCommon.common > 0 && !inCommon.some(Boolean)) problem = "Vyber, medzi koho sa delí spoločná časť.";
     else if (!split.valid) {
       if (mode === "percent") {
         const pct = shares.reduce((a, s) => a + s.value, 0) / 100;
@@ -260,6 +275,8 @@ export function TxForm({ group, tx, events = [], initialType = "expense", onRelo
   /** Pri prepnutí módu predvyplní hodnoty tak, aby delenie hneď sedelo (rovnaké diely). */
   const changeMode = (k: SplitMode) => {
     setMode(k);
+    setCommonOn(false);
+    setCommonIds(null);
     if (k === "equal") return;
     const ones = members.map(() => 1);
     const eq = allocate(amount, ones);
@@ -463,6 +480,16 @@ export function TxForm({ group, tx, events = [], initialType = "expense", onRelo
                   amount={amount}
                   diff={split.diff}
                   shares={shares}
+                  exact={{
+                    own: exactOwn,
+                    remainder: amount - ownCents.reduce((a, b) => a + b, 0),
+                    commonOn,
+                    common: withCommon?.common ?? 0,
+                    parts: shares.map((s, i) => (withCommon ? s.value - ownCents[i] : 0)),
+                    inCommon,
+                    onCommon: setCommonOn,
+                    toggleCommon: (id) => setCommonIds(members.filter((m, i) => (m.id === id ? !inCommon[i] : inCommon[i])).map((m) => m.id)),
+                  }}
                 />
               </div>
             </>
