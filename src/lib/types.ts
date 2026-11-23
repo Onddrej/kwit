@@ -38,6 +38,12 @@ export interface Share {
    * equal: 1 = účastní sa, 0 = nie; exact: centy; percent: stotiny percenta (10000 = 100 %); weight: váha.
    */
   value: number;
+  /**
+   * Len pri delení presnými sumami so spoločnou časťou (napr. poplatok za stôl): koľko mal člen sám, v centoch.
+   * Kto má `own`, delí sa o spoločnú časť (suma výdavku − súčet `own`); `value` je už konečná suma vrátane podielu.
+   * Zostatky počítajú len z `value`, `own` slúži na obnovenie rozpisu pri úprave.
+   */
+  own?: Cents;
 }
 
 export interface Payer {
