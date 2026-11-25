@@ -19,7 +19,7 @@ import { memberColor } from "@/lib/colors";
 import { LIMITS } from "@/lib/limits";
 import { rememberGroup } from "@/lib/recentGroups";
 import { fmt, money, parseCents, today, unit } from "@/lib/format";
-import { allocate, commonBreakdown, computeSplit, exactWithCommon } from "@/lib/split";
+import { allocate, commonBreakdown, computeSplit, exactToBase, exactWithCommon, inputPayers, inputShares, payersToBase } from "@/lib/split";
 import { deleteTransaction, saveTransaction, updateTransaction, useSyncStatus } from "@/lib/store";
 import { sameContent } from "@/lib/sync";
 import { type CategoryId, type Group, type HistoryEvent, type Share, type SplitMode, type Transaction } from "@/lib/types";
@@ -76,7 +76,6 @@ export function TxForm({ group, tx, events = [], initialType = "expense", onRelo
   const back = `/groups/${group.id}`;
   const members = group.members;
   const defaultPayer = group.meId ?? members[0]?.id ?? "";
-  const u = unit(group.currency);
   // verzia transakcie, z ktorej formulár vychádza: ak ju medzitým niekto zmení, upozorníme pred prepísaním
   const [base] = useState(tx);
   const savedRef = useRef(false);
@@ -107,6 +106,8 @@ export function TxForm({ group, tx, events = [], initialType = "expense", onRelo
   const [rateNote, setRateNote] = useState("");
   const rateReq = useRef(0);
   const foreign = cur !== group.currency;
+  // celý formulár (delenie, platitelia, hlásenia) je v mene zadania; na menu skupiny sa prepočíta až pri uložení
+  const u = unit(cur);
   const coarse = useCoarse();
   const amountRef = useRef<HTMLInputElement>(null);
   // pri dlhom výraze ostáva viditeľný jeho koniec (naposledy zadané)
@@ -147,7 +148,7 @@ export function TxForm({ group, tx, events = [], initialType = "expense", onRelo
   // platitelia výdavku
   const [payerIds, setPayerIds] = useState<string[]>(tx?.type === "expense" ? tx.payers.map((p) => p.memberId) : [defaultPayer]);
   const [payerAmounts, setPayerAmounts] = useState<Record<string, string>>(
-    tx?.type === "expense" ? Object.fromEntries(tx.payers.map((p) => [p.memberId, fmt(p.amount)])) : {},
+    tx?.type === "expense" ? Object.fromEntries(inputPayers(tx).map((p) => [p.memberId, fmt(p.amount)])) : {},
   );
   // delenie
   const [mode, setMode] = useState<SplitMode>(tx?.type === "expense" ? tx.splitMode : "equal");
@@ -156,10 +157,10 @@ export function TxForm({ group, tx, events = [], initialType = "expense", onRelo
   );
   // pri delení so spoločnou časťou sa do políčok vrátia vlastné sumy (own), nie konečné
   const [values, setValues] = useState<Record<string, string>>(() =>
-    tx?.type === "expense" && tx.splitMode !== "equal" ? Object.fromEntries(tx.shares.map((s) => [s.memberId, toInput(tx.splitMode, s.own ?? s.value)])) : {},
+    tx?.type === "expense" && tx.splitMode !== "equal" ? Object.fromEntries(inputShares(tx).map((s) => [s.memberId, toInput(tx.splitMode, s.own ?? s.value)])) : {},
   );
   // spoločná časť pri delení presnými sumami: zvyšok do celkovej sumy (poplatok za stôl, tringelt) sa delí rovnomerne
-  const [savedCommon] = useState(() => (tx?.type === "expense" && tx.splitMode === "exact" ? commonBreakdown(tx.shares) : null));
+  const [savedCommon] = useState(() => (tx?.type === "expense" && tx.splitMode === "exact" ? commonBreakdown(inputShares(tx)) : null));
   const [commonOn, setCommonOn] = useState(savedCommon !== null);
   // kto sa delí o spoločnú časť; null = tí, čo majú vlastnú sumu
   const [commonIds, setCommonIds] = useState<string[] | null>(savedCommon?.commonIds ?? null);
@@ -171,12 +172,13 @@ export function TxForm({ group, tx, events = [], initialType = "expense", onRelo
   const rateNum = parseFloat(rate.replace(",", ".")) || 0;
   const amount = foreign ? Math.round(typed * rateNum) : typed;
   const exprInvalid = expr !== "" && evaluate(expr) === null;
+  // delenie a platitelia sa počítajú zo sumy v mene zadania (typed), nie z prepočtu (amount)
 
   // presné sumy: v políčku môže byť aj výpočet (12,90+4,50); null = neplatný výpočet
   const exactOwn = members.map((m) => memberAmount(values[m.id] ?? ""));
   const ownCents = exactOwn.map((v) => v ?? 0);
   const inCommon = members.map((m, i) => (commonIds ? commonIds.includes(m.id) : ownCents[i] > 0));
-  const withCommon = mode === "exact" && commonOn ? exactWithCommon(amount, members.map((m) => m.id), ownCents, inCommon) : null;
+  const withCommon = mode === "exact" && commonOn ? exactWithCommon(typed, members.map((m) => m.id), ownCents, inCommon) : null;
 
   const shares: Share[] = withCommon?.shares ?? members.map((m, i) => {
     const raw = values[m.id] ?? "";
@@ -187,14 +189,14 @@ export function TxForm({ group, tx, events = [], initialType = "expense", onRelo
     else value = Math.max(0, parseFloat(raw.replace(",", ".")) || 0);
     return { memberId: m.id, value };
   });
-  const split = computeSplit(amount, mode, shares);
+  const split = computeSplit(typed, mode, shares);
   const badMember = mode === "exact" ? members.find((_, i) => exactOwn[i] === null) : undefined;
 
   const multiPayer = payerIds.length > 1;
   const payers = multiPayer
     ? payerIds.map((id) => ({ memberId: id, amount: parseCents(payerAmounts[id] ?? "") ?? 0 }))
-    : payerIds.map((id) => ({ memberId: id, amount }));
-  const payersDiff = payers.reduce((a, p) => a + p.amount, 0) - amount;
+    : payerIds.map((id) => ({ memberId: id, amount: typed }));
+  const payersDiff = payers.reduce((a, p) => a + p.amount, 0) - typed;
 
   let problem = "";
   if (exprInvalid) problem = "Suma nie je platný výpočet.";
@@ -204,15 +206,15 @@ export function TxForm({ group, tx, events = [], initialType = "expense", onRelo
   else if (type === "expense") {
     if (!title.trim()) problem = "Zadaj názov výdavku.";
     else if (!payerIds.length) problem = "Vyber, kto platil.";
-    else if (multiPayer && payersDiff !== 0) problem = payersDiff < 0 ? `Platiteľom chýba ešte ${money(-payersDiff, group.currency)}.` : `Platitelia majú o ${money(payersDiff, group.currency)} viac.`;
+    else if (multiPayer && payersDiff !== 0) problem = payersDiff < 0 ? `Platiteľom chýba ešte ${money(-payersDiff, cur)}.` : `Platitelia majú o ${money(payersDiff, cur)} viac.`;
     else if (badMember) problem = `${badMember.name}: suma nie je platný výpočet.`;
     else if (withCommon && withCommon.common > 0 && !inCommon.some(Boolean)) problem = "Vyber, medzi koho sa delí spoločná časť.";
     else if (!split.valid) {
       if (mode === "percent") {
         const pct = shares.reduce((a, s) => a + s.value, 0) / 100;
         problem = `Percentá dávajú ${String(pct).replace(".", ",")} % namiesto 100 %.`;
-      } else if (split.diff < 0) problem = `Chýba ešte ${fmt(-split.diff)} ${u}. Súčet je ${fmt(amount + split.diff)} ${u} z ${fmt(amount)} ${u}.`;
-      else if (split.diff > 0) problem = `O ${fmt(split.diff)} ${u} viac. Súčet je ${fmt(amount + split.diff)} ${u} z ${fmt(amount)} ${u}.`;
+      } else if (split.diff < 0) problem = `Chýba ešte ${fmt(-split.diff)} ${u}. Súčet je ${fmt(typed + split.diff)} ${u} z ${fmt(typed)} ${u}.`;
+      else if (split.diff > 0) problem = `O ${fmt(split.diff)} ${u} viac. Súčet je ${fmt(typed + split.diff)} ${u} z ${fmt(typed)} ${u}.`;
       else problem = "Vyber, medzi koho sa výdavok delí.";
     }
   } else if (!from || !to || from === to) problem = "Vyber dvoch rôznych členov.";
@@ -230,8 +232,11 @@ export function TxForm({ group, tx, events = [], initialType = "expense", onRelo
       originalAmount: foreign ? typed : undefined, originalCurrency: foreign ? cur : undefined, exchangeRate: foreign ? rateNum : undefined,
     };
     const name = (id: string) => members.find((m) => m.id === id)?.name ?? "?";
+    // sumy zadané v cudzej mene sa prepočítajú na menu skupiny tak, aby súčty presne sedeli s prepočítanou sumou
+    const savedPayers = !foreign ? payers : multiPayer ? payersToBase(amount, payers) : payers.map((p) => ({ ...p, amount }));
+    const savedShares = foreign && mode === "exact" ? exactToBase(amount, shares) : shares;
     const data = type === "expense"
-      ? { ...common, type, category, title: title.trim(), payers, splitMode: mode, shares }
+      ? { ...common, type, category, title: title.trim(), payers: savedPayers, splitMode: mode, shares: savedShares }
       : {
           ...common, type, category: tx?.category === "settlement" ? ("settlement" as const) : undefined, title: `${name(from)} → ${name(to)}`,
           payers: [{ memberId: from, amount }], splitMode: "exact" as const, shares: [{ memberId: to, value: amount }],
@@ -279,9 +284,9 @@ export function TxForm({ group, tx, events = [], initialType = "expense", onRelo
     setCommonIds(null);
     if (k === "equal") return;
     const ones = members.map(() => 1);
-    const eq = allocate(amount, ones);
+    const eq = allocate(typed, ones);
     const pct = allocate(10000, ones);
-    setValues(Object.fromEntries(members.map((m, i) => [m.id, k === "exact" ? (amount ? fmt(eq[i]) : "") : k === "percent" ? toInput("percent", pct[i]) : "1"])));
+    setValues(Object.fromEntries(members.map((m, i) => [m.id, k === "exact" ? (typed ? fmt(eq[i]) : "") : k === "percent" ? toInput("percent", pct[i]) : "1"])));
   };
 
   /** Pridá alebo odoberie platiteľa; pri viacerých platiteľoch im sumu predvyplní rovným dielom. */
@@ -289,8 +294,8 @@ export function TxForm({ group, tx, events = [], initialType = "expense", onRelo
     const next = payerIds.includes(id) ? payerIds.filter((x) => x !== id) : [...payerIds, id];
     if (!next.length) return;
     setPayerIds(next);
-    const parts = allocate(amount, next.map(() => 1));
-    setPayerAmounts(Object.fromEntries(next.map((pid, i) => [pid, amount ? fmt(parts[i]) : ""])));
+    const parts = allocate(typed, next.map(() => 1));
+    setPayerAmounts(Object.fromEntries(next.map((pid, i) => [pid, typed ? fmt(parts[i]) : ""])));
   };
 
   return (
@@ -461,6 +466,7 @@ export function TxForm({ group, tx, events = [], initialType = "expense", onRelo
                         <Avatar small name={members.find((m) => m.id === id)?.name ?? "?"} color={memberColor(group, id)} />
                         <div className="grow">{members.find((m) => m.id === id)?.name} <span className="mu small">zaplatil</span></div>
                         <input className="inp" inputMode="decimal" value={payerAmounts[id] ?? ""} placeholder="0,00" onChange={(e) => setPayerAmounts({ ...payerAmounts, [id]: e.target.value })} aria-label={`Koľko zaplatil ${members.find((m) => m.id === id)?.name}`} />
+                        <span className="mu small">{u}</span>
                       </div>
                     ))}
                   </div>
@@ -470,6 +476,7 @@ export function TxForm({ group, tx, events = [], initialType = "expense", onRelo
                 <span className="f-lab">Delí sa</span>
                 <SplitPicker
                   group={group}
+                  currency={cur}
                   mode={mode}
                   onMode={changeMode}
                   on={on}
@@ -477,12 +484,12 @@ export function TxForm({ group, tx, events = [], initialType = "expense", onRelo
                   values={values}
                   setValues={setValues}
                   amounts={split.amounts}
-                  amount={amount}
+                  amount={typed}
                   diff={split.diff}
                   shares={shares}
                   exact={{
                     own: exactOwn,
-                    remainder: amount - ownCents.reduce((a, b) => a + b, 0),
+                    remainder: typed - ownCents.reduce((a, b) => a + b, 0),
                     commonOn,
                     common: withCommon?.common ?? 0,
                     parts: shares.map((s, i) => (withCommon ? s.value - ownCents[i] : 0)),
@@ -514,7 +521,7 @@ export function TxForm({ group, tx, events = [], initialType = "expense", onRelo
             {problem ? (
               amount > 0 && <div className="banner warn"><Icon name="alert" size={16} /> {problem}</div>
             ) : (
-              <div className="small pos center" style={{ fontWeight: 600 }}>✓ {type === "expense" ? `Delenie sedí: ${fmt(amount)} ${u} z ${fmt(amount)} ${u}` : "Prevod je pripravený"}</div>
+              <div className="small pos center" style={{ fontWeight: 600 }}>✓ {type === "expense" ? `Delenie sedí: ${fmt(typed)} ${u} z ${fmt(typed)} ${u}` : "Prevod je pripravený"}</div>
             )}
           </div>
         </div>
