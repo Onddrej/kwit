@@ -1,0 +1,142 @@
+<!doctype html>
+<html lang="sk"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Kwit zvyšok z účtu</title>
+<style>
+:root{--bg:#f4f6f1;--su:#fff;--su2:#e9efe6;--tx:#16231d;--mu:#78847b;--ac:#1b8f67;--ac-dk:#126b4d;--ac-soft:#e3f3ec;--neg:#d9564d;--ln:#e4e9e1;color-scheme:light}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.45 "DM Sans",system-ui,"Segoe UI",sans-serif;padding:32px 16px 64px}
+h1{font-size:22px;margin:0 0 4px}.lead{color:var(--mu);margin:0 0 28px;max-width:780px}
+.row{display:flex;gap:28px;flex-wrap:wrap;align-items:flex-start}
+.col{width:330px}
+.cap{font-weight:700;margin:0 0 4px}.cap span{display:inline-block;font-size:12px;padding:2px 8px;border-radius:99px;background:var(--su2);color:var(--ink,#4f6b61);margin-left:6px}
+.cap .new{background:var(--ac);color:#fff}
+.note{font-size:13px;color:var(--mu);margin:0 0 10px;min-height:58px}
+.ph{background:var(--su);border:8px solid #16231d;border-radius:30px;overflow:hidden;height:640px;display:flex;flex-direction:column;position:relative}
+.top{padding:12px 14px 6px;font-weight:700;display:flex;justify-content:space-between}
+.seg{display:flex;background:var(--su2);border-radius:10px;padding:3px;margin:4px 12px 8px}
+.seg b{flex:1;text-align:center;padding:6px 0;border-radius:8px;font-size:13px;font-weight:600;color:var(--mu)}
+.seg b.on{background:#fff;color:var(--tx);box-shadow:0 1px 3px #0001}
+.qa{display:flex;gap:10px;align-items:center;padding:0 14px 6px;font-size:13px;color:var(--ac-dk);font-weight:600}
+.pill{margin-left:auto;font-size:12px;padding:2px 9px;border-radius:99px;background:#fdecea;color:var(--neg)}
+.list{flex:1;overflow:hidden;padding:0 8px}
+.it{display:flex;align-items:center;gap:8px;padding:9px 6px;border-bottom:1px solid var(--ln)}
+.av{width:28px;height:28px;border-radius:50%;display:grid;place-items:center;color:#fff;font-size:12px;font-weight:700;flex:none}
+.nm{flex:1;font-weight:600}
+.inp{width:78px;text-align:right;border:1px solid var(--ln);border-radius:9px;padding:6px 8px;background:#fff;font-variant-numeric:tabular-nums}
+.u{color:var(--mu);font-size:12px;width:14px}
+.sub{padding:0 6px 6px 42px;font-size:12px;color:var(--mu)}.sub b{color:var(--tx)}
+.card{margin:8px;border:1px solid var(--ln);border-radius:14px;padding:12px;background:#fafcf9;display:flex;flex-direction:column;gap:8px}
+.card .h{display:flex;justify-content:space-between;font-weight:700}.card small{display:block;font-weight:400;color:var(--mu);font-size:12px}
+.btn{background:var(--ac);color:#fff;border-radius:12px;padding:11px;text-align:center;font-weight:700}
+.btn.sm{padding:8px;background:var(--su2);color:var(--ac-dk)}
+.chips{display:flex;gap:6px;flex-wrap:wrap}.chip{border:1.5px solid var(--ln);border-radius:99px;padding:4px 10px 4px 5px;font-size:13px;display:flex;gap:6px;align-items:center}
+.chip.on{border-color:var(--ac)}.chip .av{width:20px;height:20px;font-size:10px}
+/* návrh */
+.prog{margin:0 12px 6px;padding:10px 12px;border-radius:14px;background:var(--ac-soft)}
+.prog .t{display:flex;justify-content:space-between;font-size:13px}.prog .t b{font-variant-numeric:tabular-nums}
+.bar{height:8px;border-radius:9px;background:#fff;margin-top:7px;overflow:hidden;display:flex}
+.bar i{display:block;height:100%;background:var(--ac)}.bar i.g{background:repeating-linear-gradient(45deg,#8fd2b6 0 5px,#b9e4d1 5px 10px)}
+.ck{width:22px;height:22px;border-radius:7px;border:1.5px solid #c9d3c6;flex:none;display:grid;place-items:center;color:#fff;font-size:13px}
+.ck.on{background:var(--ac);border-color:var(--ac)}
+.ghost{font-size:12px;color:var(--ac-dk);background:var(--ac-soft);border-radius:8px;padding:2px 6px;font-weight:700;font-variant-numeric:tabular-nums}
+.dock{border-top:1px solid var(--ln);padding:10px 12px 14px;background:#fff;display:flex;flex-direction:column;gap:6px}
+.dock .hint{font-size:12px;color:var(--mu);text-align:center}
+.ok{color:var(--ac-dk);font-weight:700;text-align:center}
+.undo{color:var(--mu);font-size:12px;text-align:center;text-decoration:underline}
+.btn.ghostb{background:#fff;color:var(--ac-dk);border:1.5px dashed var(--ac)}
+.sh{margin:0 12px 6px;padding:8px 10px;border-radius:12px;background:#fff;border:1px solid var(--ln);display:flex;align-items:center;gap:8px;font-size:13px}
+.sh b{font-variant-numeric:tabular-nums}.sh .who{display:flex}.sh .who .av{width:18px;height:18px;font-size:9px;margin-left:-4px;border:1.5px solid #fff}
+.sheet{position:absolute;left:0;right:0;bottom:0;background:#fff;border-radius:22px 22px 0 0;box-shadow:0 -10px 30px #16231d33;padding:14px;display:flex;flex-direction:column;gap:10px}
+.scrim{position:absolute;inset:0;background:#16231d55}
+.fld{display:flex;gap:8px}.fld .inp{flex:1;width:auto;text-align:left;padding:9px 10px}.fld .inp.am{flex:0 0 100px;text-align:right}
+.lbl{font-size:11px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--mu)}
+.cs{display:flex;gap:6px;flex-wrap:wrap}.cs .chip{padding:5px 11px 5px 5px}
+.chip .av{width:22px;height:22px;font-size:10px}.chip.off .av{filter:grayscale(1);opacity:.45}.chip.off{color:var(--mu)}
+.why{max-width:780px;margin-top:34px}.why li{margin:6px 0}
+</style></head><body>
+<h1>Zvyšok z účtu pri delení podľa súm</h1>
+<p class="lead">Funkcia v appke už existuje (commit „split bill remainder equally“). Nové: zo zvyšku môžeš odpočítať <b>spoločné položky</b> (napr. voda pre 4 ľudí) a to, čo zostane, rozdeliť rovnomerne ako doteraz. Ukazuje to tretí a štvrtý telefón.</p>
+<div class="row">
+
+<div class="col"><p class="cap">Dnes</p><p class="note">Karta so zvyškom sa objaví až pod zoznamom, po kliknutí sa otvorí ďalšia karta s čipmi na výber ľudí.</p>
+<div class="ph">
+<div class="top"><span>Delenie</span><span style="color:var(--mu)">✕</span></div>
+<div class="seg"><b>Rovnomerne</b><b class="on">Sumy</b><b>%</b><b>Váhy</b></div>
+<div class="qa">Rozdeliť rovnako · Vynulovať <span class="pill">Chýba 6,60 €</span></div>
+<div class="list">
+<div class="it"><span class="av" style="background:#1b8f67">O</span><span class="nm">Ondrej</span><span class="inp">12,90+4,50</span><span class="u">€</span></div>
+<div class="sub">= 17,40 €</div>
+<div class="it"><span class="av" style="background:#d9822b">M</span><span class="nm">Mia</span><span class="inp">14,20</span><span class="u">€</span></div>
+<div class="it"><span class="av" style="background:#4a7fd1">T</span><span class="nm">Tomáš</span><span class="inp">6,80</span><span class="u">€</span></div>
+<div class="it"><span class="av" style="background:#9a63c4">L</span><span class="nm">Lea</span><span class="inp" style="color:#bbb">0</span><span class="u">€</span></div>
+</div>
+<div class="card">
+<div class="h"><span>Zvyšok z účtu<small>Poplatok za stôl, servis, tringelt</small></span><span>6,60 €</span></div>
+<div class="btn sm">Rozdeliť rovnomerne medzi 3</div>
+<small style="color:var(--mu)">Alebo zvyšok dopíš konkrétnemu človeku.</small>
+</div>
+<div class="dock"><div class="btn">Hotovo</div></div>
+</div></div>
+
+<div class="col"><p class="cap">Návrh <span class="new">pred kliknutím</span></p><p class="note">Pruh hore ukazuje, koľko je rozdelené a koľko zostáva. Zaškrtnutím v riadku určíš, kto sa delí. Náhľad „+2,20“ vidieť ešte pred potvrdením.</p>
+<div class="ph">
+<div class="top"><span>Delenie</span><span style="color:var(--mu)">✕</span></div>
+<div class="seg"><b>Rovnomerne</b><b class="on">Sumy</b><b>%</b><b>Váhy</b></div>
+<div class="prog"><div class="t"><span>Zadané <b>38,40</b> z <b>45,00 €</b></span><b style="color:var(--ac-dk)">Zostáva 6,60 €</b></div><div class="bar"><i style="width:85%"></i><i class="g" style="width:15%"></i></div></div>
+<div class="list">
+<div class="it"><span class="av" style="background:#1b8f67">O</span><span class="nm">Ondrej</span><span class="ghost">+2,20</span><span class="inp">12,90+4,50</span><span class="ck on">✓</span></div>
+<div class="sub">= 17,40 €</div>
+<div class="it"><span class="av" style="background:#d9822b">M</span><span class="nm">Mia</span><span class="ghost">+2,20</span><span class="inp">14,20</span><span class="ck on">✓</span></div>
+<div class="it"><span class="av" style="background:#4a7fd1">T</span><span class="nm">Tomáš</span><span class="ghost">+2,20</span><span class="inp">6,80</span><span class="ck on">✓</span></div>
+<div class="it"><span class="av" style="background:#9a63c4">L</span><span class="nm" style="color:var(--mu)">Lea</span><span class="inp" style="color:#bbb">0</span><span class="ck"></span></div>
+<div class="sub">Nezaškrtnutý = o zvyšok sa nedelí</div>
+</div>
+<div class="dock"><div class="btn ghostb">+ Spoločná položka (napr. voda pre 4)</div><div class="btn">Rozdeliť zvyšok 6,60 € medzi 3</div><div class="hint">2,20 € každému</div></div>
+</div></div>
+
+<div class="col"><p class="cap">Návrh <span class="new">spoločná položka</span></p><p class="note">Po ťuknutí na „+ Spoločná položka“ vyskočí okno: názov (nepovinný), suma a ľudia, ktorí sa o ňu delia. Suma sa odráta zo zvyšku.</p>
+<div class="ph">
+<div class="top"><span>Delenie</span><span style="color:var(--mu)">✕</span></div>
+<div class="seg"><b>Rovnomerne</b><b class="on">Sumy</b><b>%</b><b>Váhy</b></div>
+<div class="prog"><div class="t"><span>Zadané <b>38,40</b> z <b>45,00 €</b></span><b style="color:var(--ac-dk)">Zostáva 6,60 €</b></div><div class="bar"><i style="width:85%"></i><i class="g" style="width:15%"></i></div></div>
+<div class="list">
+<div class="it"><span class="av" style="background:#1b8f67">O</span><span class="nm">Ondrej</span><span class="inp">12,90+4,50</span><span class="ck on">✓</span></div>
+<div class="it"><span class="av" style="background:#d9822b">M</span><span class="nm">Mia</span><span class="inp">14,20</span><span class="ck on">✓</span></div>
+<div class="it"><span class="av" style="background:#4a7fd1">T</span><span class="nm">Tomáš</span><span class="inp">6,80</span><span class="ck on">✓</span></div>
+</div>
+<div class="scrim"></div>
+<div class="sheet">
+<b>Spoločná položka</b>
+<div class="fld"><span class="inp" style="color:var(--tx)">Voda</span><span class="inp am">3,60 €</span></div>
+<span class="lbl">Delí sa medzi</span>
+<div class="cs"><span class="chip on"><span class="av" style="background:#1b8f67">O</span>Ondrej</span><span class="chip on"><span class="av" style="background:#d9822b">M</span>Mia</span><span class="chip on"><span class="av" style="background:#4a7fd1">T</span>Tomáš</span><span class="chip on"><span class="av" style="background:#9a63c4">L</span>Lea</span></div>
+<div class="ok" style="font-size:13px">0,90 € každému zo 4 · zo zvyšku zostane 3,00 €</div>
+<div class="btn">Pridať položku</div>
+</div></div></div>
+
+<div class="col"><p class="cap">Návrh <span class="new">po rozdelení</span></p><p class="note">Voda je v zozname položiek, zvyšných 3,00 € sa rozdelilo rovnomerne medzi trojicu. V riadkoch je vidieť súčet všetkého.</p>
+<div class="ph">
+<div class="top"><span>Delenie</span><span style="color:var(--mu)">✕</span></div>
+<div class="seg"><b>Rovnomerne</b><b class="on">Sumy</b><b>%</b><b>Váhy</b></div>
+<div class="prog"><div class="t"><span>Zadané <b>38,40</b> + spoločné <b>6,60</b></span><b style="color:var(--ac-dk)">45,00 € ✓</b></div><div class="bar"><i style="width:85%"></i><i style="width:8%;background:#5cc19a"></i><i style="width:7%;background:#8fd2b6"></i></div></div>
+<div class="sh"><span><b>Voda</b> 3,60 €</span><span class="who"><span class="av" style="background:#1b8f67">O</span><span class="av" style="background:#d9822b">M</span><span class="av" style="background:#4a7fd1">T</span><span class="av" style="background:#9a63c4">L</span></span><span style="margin-left:auto;color:var(--mu)">0,90 € / os. ✕</span></div>
+<div class="list">
+<div class="it"><span class="av" style="background:#1b8f67">O</span><span class="nm">Ondrej</span><span class="inp">12,90+4,50</span><span class="ck on">✓</span></div>
+<div class="sub">17,40 + 0,90 voda + 1,00 = <b>19,30 €</b></div>
+<div class="it"><span class="av" style="background:#d9822b">M</span><span class="nm">Mia</span><span class="inp">14,20</span><span class="ck on">✓</span></div>
+<div class="sub">14,20 + 0,90 + 1,00 = <b>16,10 €</b></div>
+<div class="it"><span class="av" style="background:#4a7fd1">T</span><span class="nm">Tomáš</span><span class="inp">6,80</span><span class="ck on">✓</span></div>
+<div class="sub">6,80 + 0,90 + 1,00 = <b>8,70 €</b></div>
+<div class="it"><span class="av" style="background:#9a63c4">L</span><span class="nm">Lea</span><span class="inp" style="color:#bbb">0</span><span class="ck"></span></div>
+<div class="sub">0 + 0,90 voda = <b>0,90 €</b></div>
+</div>
+<div class="dock"><div class="ok">Zvyšok 3,00 € rozdelený ✓</div><div class="undo">Zrušiť rozdelenie zvyšku</div><div class="btn">Hotovo</div></div>
+</div></div>
+
+</div>
+<ul class="why"><li><b>Čo sa mení:</b> karta pod zoznamom a čipy zmiznú, ovládanie je v riadkoch a v jednom spodnom tlačidle.</li>
+<li><b>Prečo:</b> pri dlhšom zozname karta ušla pod okraj a výber ľudí bol oddelený od mien.</li>
+<li><b>Spoločných položiek môže byť viac</b> (voda, predjedlo, fľaša vína). Každá má vlastnú sumu a vlastných ľudí, zvyšok po nich sa delí rovnomerne ako doteraz.</li>
+<li><b>Logika ostáva:</b> zvyšok sa delí rovnomerne, cent navyše dostanú prví a výdavok ostáva v režime „Sumy“ s konečnými sumami.</li></ul>
+</body></html>

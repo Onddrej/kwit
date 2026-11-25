@@ -45,25 +45,45 @@
 .am-row .inp.wide { width: 104px; }
 .am-sub b { color: var(--tx); }
 .am-row .inp.bad { box-shadow: inset 0 0 0 1.5px var(--neg); color: var(--neg); }
-.am-common { display: flex; flex-direction: column; gap: 8px; padding: 12px; border-radius: 16px; background: #eef7f2; margin-top: 6px; }
-.am-common.off { background: var(--su); border: 1.5px dashed var(--ac); }
-.am-common .btn { box-shadow: none; }
-.am-common-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
-.am-common-head b { display: block; font-size: 14px; }
-.am-common-head small { display: block; font-size: 12px; color: var(--mu); font-weight: 500; }
-.am-common-amt { font-family: var(--font-head), sans-serif; font-weight: 800; font-size: 18px; white-space: nowrap; }
-.am-common-per { font-size: 13px; font-weight: 700; color: var(--ac-dk); }
-.am-common .am-h { margin: 0; }
+/* pruh priebehu nad zoznamom a spodná lišta so zvyškom v režime Sumy */
+.am-prog { padding: 9px 12px; border-radius: 14px; background: #eef7f2; margin-bottom: 6px; }
+.am-prog.bad { background: #fdecea; }
+.am-prog-t { display: flex; justify-content: space-between; gap: 8px; font-size: 12.5px; }
+.am-prog-r { color: var(--ac-dk); white-space: nowrap; }
+.am-prog.bad .am-prog-r { color: var(--neg); }
+.am-bar { display: flex; height: 7px; border-radius: 9px; background: var(--su); margin-top: 7px; overflow: hidden; }
+.am-bar i { display: block; height: 100%; background: var(--ac); transition: width 0.2s; }
+.am-bar i.gap { background: repeating-linear-gradient(45deg, #8fd2b6 0 5px, #b9e4d1 5px 10px); }
+.am-bar i.sh { background: #5cc19a; }
+.am-bar i.sh2 { background: #8fd2b6; }
+.am-items { display: flex; flex-direction: column; gap: 4px; margin-bottom: 6px; }
+.am-itrow { display: flex; align-items: center; gap: 2px; border-radius: 12px; background: var(--su); border: 1px solid var(--ln); }
+.am-itmain { flex: 1; min-width: 0; display: flex; align-items: center; gap: 8px; padding: 7px 4px 7px 10px; text-align: left; font-size: 13px; }
+.am-x { width: 32px; height: 32px; display: grid; place-items: center; color: var(--mu); border-radius: 10px; flex: none; }
+.am-x:hover { background: var(--su2); }
+.am-additem { border: 1.5px dashed var(--ac); background: var(--su); color: var(--ac-dk); }
+.am-dock.am-ed { text-align: left; }
+.am-fld { display: flex; gap: 8px; }
+.am-fld .inp { margin: 0; }
+.am-fld .inp.txt { flex: 1; min-width: 0; text-align: left; width: auto; }
+.am-fld .inp.am-amt { flex: 0 0 96px; width: 96px; text-align: right; }
 .am-chips { display: flex; flex-wrap: wrap; gap: 6px; }
 .am-chip { display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px 3px 3px; border-radius: 99px; background: var(--su); border: 1.5px solid var(--ln); font-size: 12.5px; font-weight: 600; color: var(--mu); min-height: 32px; }
 .am-chip .av { width: 22px; height: 22px; font-size: 10px; filter: grayscale(1); opacity: 0.45; }
 .am-chip[aria-pressed="true"] { color: var(--tx); }
 .am-chip[aria-pressed="true"] .av { filter: none; opacity: 1; }
+.pop:has(.am-ed) { max-height: calc(100dvh - 24px); overflow-y: auto; }
+
+.am-ghost { font-size: 12px; font-weight: 700; color: var(--ac-dk); background: #e3f3ec; border-radius: 8px; padding: 2px 6px; white-space: nowrap; }
+.am-dock { display: flex; flex-direction: column; gap: 6px; padding: 10px 0 2px; border-top: 1px solid var(--ln); margin-top: 6px; text-align: center; }
+.am-dock .btn { box-shadow: none; }
+.am-dock small { font-size: 12px; }
+.am-dock-ok { font-size: 13px; font-weight: 700; color: var(--ac-dk); }
+.am-dock-ok.neg { color: var(--neg); }
+.am-dock .am-link { align-self: center; }
 /* „+ položka“ len na dotyku, na počítači sa plus napíše klávesnicou */
 @media (pointer: fine) { .am-plus { display: none; } }
 /* s kartou spoločnej časti môže byť okno vyššie ako obrazovka: posúva sa celé */
-.pop:has(.am-common) { max-height: calc(100dvh - 24px); overflow-y: auto; }
-@media (max-width: 600px) { .pop:has(.am-common) .am-list { max-height: 34dvh; } }
 
 /* riadok výberu (platiteľ, delenie) */
 .pick { display: flex; align-items: center; gap: 12px; width: 100%; text-align: left; background: var(--su); border: 1.5px solid transparent; border-radius: 16px; padding: 9px 14px; box-shadow: var(--sh); min-height: 56px; }
