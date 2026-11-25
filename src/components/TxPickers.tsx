@@ -345,7 +345,7 @@ export function SplitPicker({ group, currency, mode, onMode, on, setOn, values, 
         <Icon name="chevd" size={16} />
       </button>
       <Popover rect={rect} onClose={close} estH={mode === "exact" ? 640 : 480} label="Delenie">
-        <div className="am">
+        <div className="am am-split">
           <div className="seg" style={{ marginBottom: 8 }}>
             {MODES.map(([k, l]) => (
               <button key={k} type="button" className={mode === k ? "on" : ""} onClick={() => { setFocus(null); onMode(k); }}>{l}</button>
@@ -367,6 +367,8 @@ export function SplitPicker({ group, currency, mode, onMode, on, setOn, values, 
               </>
             )}
           </div>
+          {/* stred okna sa posúva, prepínač hore a lišta s tlačidlami dole ostávajú vždy na obrazovke */}
+          <div className="am-mid">
           {mode === "exact" && amount > 0 && <ExactProgress amount={amount} exact={exact} u={u} />}
           {mode === "exact" && amount > 0 && <ItemList group={group} exact={exact} u={u} onEdit={(item) => setEditor({ item })} />}
           {n > 6 && <Search value={q} onChange={setQ} />}
@@ -432,6 +434,7 @@ export function SplitPicker({ group, currency, mode, onMode, on, setOn, values, 
               );
             })}
             {!shown.length && <div className="am-h" style={{ textTransform: "none", letterSpacing: 0 }}>Nič sa nenašlo</div>}
+          </div>
           </div>
           {showCommon && (editor ? <ItemEditor key={editor.item?.id ?? "new"} group={group} exact={exact} u={u} editing={editor.item} onClose={() => setEditor(null)} /> : <ExactDock exact={exact} u={u} onAddItem={() => setEditor({ item: null })} />)}
           <div className="am-foot"><span /><button type="button" className="am-link" onClick={close}>Hotovo</button></div>

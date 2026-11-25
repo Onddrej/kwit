@@ -31,11 +31,15 @@ export function Popover({ rect, onClose, align = "left", estH = 260, label, chil
   if (!rect) return null;
   const below = window.innerHeight - rect.bottom;
   const up = below < estH + 16 && rect.top > below;
-  const style: CSSProperties = { minWidth: Math.max(rect.width, 180) };
+  const style: CSSProperties & { "--pop-room"?: string } = { minWidth: Math.max(rect.width, 180) };
   if (align === "right") style.right = Math.max(8, window.innerWidth - rect.right);
   else style.left = Math.max(8, Math.min(rect.left, window.innerWidth - 200));
+  // nezmestí sa ani nad, ani pod: posunie sa vyššie (aj cez riadok, ktorý ho otvoril), aby nevyšlo z obrazovky
+  const top = up ? 0 : Math.max(12, Math.min(rect.bottom + 6, window.innerHeight - estH - 12));
   if (up) style.bottom = window.innerHeight - rect.top + 6;
-  else style.top = rect.bottom + 6;
+  else style.top = top;
+  // miesto na zvolenej strane: okno ho nesmie presiahnuť (CSS ho použije ako max. výšku)
+  style["--pop-room"] = `${Math.max(160, up ? rect.top - 6 - 12 : window.innerHeight - top - 12)}px`;
 
   return createPortal(
     <>
