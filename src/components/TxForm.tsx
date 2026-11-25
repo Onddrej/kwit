@@ -121,13 +121,6 @@ export function TxForm({ group, tx, events = [], initialType = "expense", onRelo
     // na počítači je pole sumy hneď aktívne, na dotyku sa nechá číselník v appke
     if (!window.matchMedia("(pointer: coarse)").matches) amountRef.current?.focus();
   }, []);
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape" && !document.querySelector(".pop")) router.back();
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [router]);
 
   const changeCur = (c: string) => {
     setCur(c);
@@ -167,6 +160,78 @@ export function TxForm({ group, tx, events = [], initialType = "expense", onRelo
   // prevod
   const [from, setFrom] = useState(tx?.type === "transfer" ? tx.payers[0]?.memberId : defaultPayer);
   const [to, setTo] = useState(tx?.type === "transfer" ? tx.shares[0]?.memberId : members.find((m) => m.id !== defaultPayer)?.id ?? "");
+
+  // odchod z rozpracovaného formulára: ak sa niečo zmenilo oproti úvodnému stavu, najprv sa opýtame
+  const snapshot = JSON.stringify([type, title, note, date, category, expr, cur, rate, payerIds, payerAmounts, mode, on, values, commonOn, commonIds, from, to]);
+  const [initialSnap] = useState(snapshot);
+  const dirty = snapshot !== initialSnap && !saved;
+  const [askLeave, setAskLeave] = useState(false);
+  // guard = v histórii je navyše zarážka, vďaka ktorej systémové „späť“ nezavrie formulár hneď
+  const guard = useRef(false);
+  const leaving = useRef(false);
+  const dirtyRef = useRef(dirty);
+  const askRef = useRef(askLeave);
+  useEffect(() => {
+    dirtyRef.current = dirty;
+    askRef.current = askLeave;
+  });
+
+  /** Odstráni zarážku z histórie a potom zavolá `then` (po dokončení návratu). */
+  const dropGuard = (then: () => void) => {
+    if (!guard.current) return then();
+    guard.current = false;
+    leaving.current = true;
+    window.addEventListener("popstate", then, { once: true });
+    window.history.go(-1);
+  };
+  const leave = () => {
+    leaving.current = true;
+    setAskLeave(false);
+    if (guard.current) window.history.go(-2);
+    else router.back();
+  };
+  const requestLeave = () => (dirtyRef.current ? setAskLeave(true) : leave());
+  const leaveRef = useRef(requestLeave);
+  useEffect(() => {
+    leaveRef.current = requestLeave;
+  });
+
+  useEffect(() => {
+    if (dirty && !guard.current) {
+      window.history.pushState(null, "", window.location.href);
+      guard.current = true;
+    }
+  }, [dirty]);
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== "Escape" || document.querySelector(".pop")) return;
+      if (askRef.current) setAskLeave(false);
+      else leaveRef.current();
+    };
+    const onPop = () => {
+      if (leaving.current || !guard.current) return;
+      if (dirtyRef.current) {
+        // „späť“ sme zachytili: zarážku vrátime a opýtame sa
+        window.history.pushState(null, "", window.location.href);
+        setAskLeave(true);
+      } else {
+        guard.current = false;
+        leaving.current = true;
+        router.back();
+      }
+    };
+    const onUnload = (e: BeforeUnloadEvent) => {
+      if (dirtyRef.current && !leaving.current) e.preventDefault();
+    };
+    window.addEventListener("keydown", onKey);
+    window.addEventListener("popstate", onPop);
+    window.addEventListener("beforeunload", onUnload);
+    return () => {
+      window.removeEventListener("keydown", onKey);
+      window.removeEventListener("popstate", onPop);
+      window.removeEventListener("beforeunload", onUnload);
+    };
+  }, [router]);
 
   const typed = evaluate(expr) ?? 0;
   const rateNum = parseFloat(rate.replace(",", ".")) || 0;
@@ -244,6 +309,7 @@ export function TxForm({ group, tx, events = [], initialType = "expense", onRelo
     const done = (waiting: boolean) => {
       setSavedOffline(waiting);
       setSaved(true);
+      dropGuard(() => {});
       // správa o uložení len do telefónu ostane dlhšie, aby si ju človek stihol prečítať
       leaveTimer.current = setTimeout(() => router.replace(back), waiting ? 2600 : 900);
     };
@@ -269,7 +335,7 @@ export function TxForm({ group, tx, events = [], initialType = "expense", onRelo
     setSaveError("");
     setBusy(true);
     deleteTransaction(tx.id).then(
-      () => router.replace(back),
+      () => dropGuard(() => router.replace(back)),
       (e) => {
         setBusy(false);
         setSaveError(e instanceof Error ? e.message : "Transakciu sa nepodarilo zmazať.");
@@ -308,7 +374,7 @@ export function TxForm({ group, tx, events = [], initialType = "expense", onRelo
         </div>
       )}
       <Header
-        left={<button className="icon-btn" onClick={() => router.back()} aria-label="Zavrieť"><Icon name="close" /></button>}
+        left={<button className="icon-btn" onClick={requestLeave} aria-label="Zavrieť"><Icon name="close" /></button>}
         title={tx ? (type === "expense" ? "Upraviť výdavok" : "Upraviť prevod") : type === "expense" ? "Nový výdavok" : "Nový prevod"}
         right={
           tx ? (
@@ -527,6 +593,18 @@ export function TxForm({ group, tx, events = [], initialType = "expense", onRelo
         </div>
       </div>
 
+      {askLeave && (
+        <div className="sheet-back" role="dialog" aria-modal="true" aria-label={tx ? "Zahodiť zmeny" : "Zahodiť výdavok"} onClick={() => setAskLeave(false)}>
+          <div className="sheet" onClick={(e) => e.stopPropagation()}>
+            <h2 className="big" style={{ fontSize: 20 }}>{tx ? "Zahodiť zmeny?" : type === "expense" ? "Zahodiť rozpracovaný výdavok?" : "Zahodiť rozpracovaný prevod?"}</h2>
+            <p className="mu small" style={{ marginTop: 4 }}>{tx ? "Zmeny, ktoré si urobil, sa neuložia." : "Čo si vyplnil, sa stratí."}</p>
+            <div className="why-btns">
+              <button type="button" className="btn" autoFocus onClick={() => setAskLeave(false)}>Pokračovať v úprave</button>
+              <button type="button" className="btn red" onClick={leave}>Zahodiť</button>
+            </div>
+          </div>
+        </div>
+      )}
       {newCat && <CategoryEditor group={group} onClose={() => setNewCat(false)} onSaved={(id) => setCategory(id)} />}
       {saveError && <div className="banner warn" role="alert" style={{ marginTop: 10 }}><Icon name="alert" size={16} /> {saveError}</div>}
       <button className="btn block lg" style={{ marginTop: 10 }} disabled={!!problem || saved || busy} onClick={save}>

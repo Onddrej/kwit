@@ -1,0 +1,98 @@
+<title>Kwit odchod z rozpracovaného výdavku</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<style>
+:root{--bg:#f4f6f1;--su:#fff;--su2:#e9efe6;--tx:#16231d;--mu:#78847b;--ac:#1b8f67;--ac-dk:#126b4d;--ac-soft:#e3f3ec;--neg:#d9564d;--neg-bg:#fde3e0;--ln:#e4e9e1;color-scheme:light}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.45 "DM Sans",system-ui,"Segoe UI",sans-serif;padding-block:32px 64px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+h1{font-size:22px;margin:0 0 4px}.lead{color:var(--mu);margin:0 0 28px;max-width:760px}
+.row{display:flex;gap:28px;flex-wrap:wrap;align-items:flex-start}
+.col{width:310px;max-width:100%}
+.cap{font-weight:700;margin:0 0 4px}
+.tag{display:inline-block;font-size:12px;padding:2px 8px;border-radius:99px;background:var(--su2);color:var(--ac-dk);margin-left:6px}
+.tag.new{background:var(--ac);color:#fff}
+.note{font-size:13px;color:var(--mu);margin:0 0 10px;min-height:60px}
+.ph{background:var(--su);border:8px solid #16231d;border-radius:30px;overflow:hidden;height:560px;position:relative;display:flex;flex-direction:column}
+.top{display:grid;grid-template-columns:36px 1fr 36px;align-items:center;padding:12px 10px 6px;font-weight:700;text-align:center}
+.x{width:32px;height:32px;border-radius:50%;display:grid;place-items:center;font-size:18px;line-height:1}
+.x.hit{background:var(--su2);outline:2px solid var(--ac);outline-offset:2px}
+.seg{display:flex;background:var(--su2);border-radius:14px;padding:3px;margin:4px 12px 8px}
+.seg b{flex:1;text-align:center;padding:6px 0;border-radius:11px;font-size:13px;font-weight:600;color:var(--mu)}
+.seg b.on{background:#fff;color:var(--ac-dk);box-shadow:0 1px 3px #0001}
+.f{margin:0 12px 8px}.f small{display:block;font-size:11.5px;color:var(--mu);margin-bottom:3px}
+.box{border:1px solid var(--ln);border-radius:12px;padding:9px 11px;background:#fff;min-height:38px}
+.box.empty{color:#aab4ab}
+.amt{font-size:34px;font-weight:700;padding:6px 12px 10px;font-variant-numeric:tabular-nums}.amt span{color:var(--mu);font-size:18px;margin-left:4px}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin:0 12px}
+.chip{border-radius:99px;padding:5px 11px;font-size:12.5px;font-weight:600;background:var(--su2);color:var(--mu)}.chip.on{background:var(--ac);color:#fff}
+.btn{margin:auto 12px 14px;background:var(--ac);color:#fff;border-radius:14px;padding:12px;text-align:center;font-weight:700}
+.dim{position:absolute;inset:0;background:#16231d66;display:flex;align-items:flex-end}
+.sheet{background:#fff;border-radius:22px 22px 0 0;padding:18px 16px 16px;width:100%;display:flex;flex-direction:column;gap:8px}
+.sheet h3{margin:0;font-size:17px}.sheet p{margin:0 0 6px;color:var(--mu);font-size:13.5px}
+.sheet .b{border-radius:14px;padding:12px;text-align:center;font-weight:700}
+.b.p{background:var(--ac);color:#fff}.b.d{background:var(--neg-bg);color:var(--neg)}
+.gone{position:absolute;inset:0;background:var(--bg);display:flex;flex-direction:column;justify-content:center;align-items:center;gap:6px;text-align:center;padding:24px;color:var(--mu)}
+.gone b{color:var(--tx);font-size:16px}
+.rules{margin-top:36px;max-width:760px}.rules h2{font-size:17px;margin:0 0 8px}
+.rules li{margin-bottom:6px}.rules code{background:var(--su2);padding:1px 6px;border-radius:6px;font-size:13px}
+.q{margin-top:18px;padding:12px 14px;border-radius:14px;background:var(--ac-soft)}
+</style>
+
+<h1>Odchod z rozpracovaného výdavku</h1>
+<p class="lead">Dnes ťuknutie na ✕, Esc alebo „späť“ zahodí všetko, čo si vyplnil, bez otázky. Návrh: ak je formulár rozpísaný, appka sa najprv opýta.</p>
+
+<div class="row">
+  <div class="col">
+    <p class="cap">Teraz <span class="tag">bez ochrany</span></p>
+    <p class="note">Rozpísaný výdavok. Jedno ťuknutie na ✕ a všetko je preč.</p>
+    <div class="ph">
+      <div class="top"><span class="x hit">✕</span><span>Nový výdavok</span><span></span></div>
+      <div class="seg"><b class="on">Výdavok</b><b>Prevod</b></div>
+      <div class="amt">48,60<span>€</span></div>
+      <div class="f"><small>Názov</small><div class="box">Večera v Koliba</div></div>
+      <div class="f"><small>Kto platil</small></div>
+      <div class="chips"><span class="chip on">Ondrej</span><span class="chip">Mária</span><span class="chip">Peter</span></div>
+      <div class="btn">Uložiť</div>
+      <div class="gone" style="display:none"></div>
+    </div>
+  </div>
+
+  <div class="col">
+    <p class="cap">Po ťuknutí teraz <span class="tag">dáta stratené</span></p>
+    <p class="note">Appka sa vráti na skupinu. Názov, suma aj platiteľ sa zahodili.</p>
+    <div class="ph">
+      <div class="gone"><b>Skupina Chata 2026</b>Zoznam výdavkov<br>Večera v Koliba tu nie je.</div>
+    </div>
+  </div>
+
+  <div class="col">
+    <p class="cap">Návrh <span class="tag new">nové</span></p>
+    <p class="note">Ak je v formulári niečo vyplnené, ✕, Esc aj tlačidlo späť najprv otvoria potvrdenie.</p>
+    <div class="ph">
+      <div class="top"><span class="x">✕</span><span>Nový výdavok</span><span></span></div>
+      <div class="seg"><b class="on">Výdavok</b><b>Prevod</b></div>
+      <div class="amt">48,60<span>€</span></div>
+      <div class="f"><small>Názov</small><div class="box">Večera v Koliba</div></div>
+      <div class="f"><small>Kto platil</small></div>
+      <div class="chips"><span class="chip on">Ondrej</span><span class="chip">Mária</span><span class="chip">Peter</span></div>
+      <div class="btn">Uložiť</div>
+      <div class="dim"><div class="sheet" role="dialog" aria-label="Zahodiť výdavok">
+        <h3>Zahodiť rozpracovaný výdavok?</h3>
+        <p>Čo si vyplnil, sa stratí.</p>
+        <div class="b p">Pokračovať v úprave</div>
+        <div class="b d">Zahodiť</div>
+      </div></div>
+    </div>
+  </div>
+</div>
+
+<div class="rules">
+  <h2>Pravidlá</h2>
+  <ul>
+    <li><b>Kedy sa pýta:</b> keď sa formulár líši od prázdneho stavu (suma, názov, poznámka, iný platiteľ, delenie, kategória). Prázdny formulár sa zavrie hneď.</li>
+    <li><b>Čo ho spúšťa:</b> ✕ v hlavičke, <code>Esc</code> a systémové „späť“ (tlačidlo v telefóne, gesto, prehliadač).</li>
+    <li><b>Po uložení:</b> sa nepýta, na obrazovke „Uložené“ je ochrana vypnutá.</li>
+    <li><b>Vzhľad:</b> rovnaký spodný panel (<code>sheet</code>) ako inde v appke. Primárne tlačidlo je „Pokračovať“, aby omyl stál jedno ťuknutie, nie stratu dát. „Zahodiť“ je červené.</li>
+    <li><b>Zatvorenie panela:</b> ťuknutie mimo panela alebo Esc ho zavrie a necháva formulár otvorený.</li>
+  </ul>
+  <div class="q"><b>Na rozhodnutie:</b> rovnaká otázka aj pri úprave existujúceho výdavku, ale len ak si niečo zmenil oproti uloženej verzii? Navrhujem áno, text by bol „Zahodiť zmeny?“.</div>
+</div>
