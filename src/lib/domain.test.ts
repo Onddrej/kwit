@@ -101,7 +101,7 @@ describe("exactWithCommon", () => {
 describe("commonBreakdown", () => {
   it("obnoví vlastné sumy a ľudí, čo sa delia o spoločné", () => {
     const { shares } = exactWithCommon(9240, ["p", "j", "l"], [1740, 2030, 0], [true, true, false]);
-    expect(commonBreakdown(shares)).toEqual({ own: { p: 1740, j: 2030, l: 0 }, commonIds: ["p", "j"] });
+    expect(commonBreakdown(shares)).toEqual({ own: { p: 1740, j: 2030, l: 0 }, commonIds: ["p", "j"], items: [] });
   });
   it("výdavok bez spoločnej časti vráti null", () => {
     expect(commonBreakdown([{ memberId: "a", value: 500 }, { memberId: "b", value: 300 }])).toBeNull();
@@ -127,7 +127,7 @@ describe("výdavok v cudzej mene", () => {
     // pri úprave sa vrátia presne zadané sumy
     const tx = { amount: 4562, originalAmount: 50000, splitMode: "exact" as const, shares: saved, payers: [] };
     expect(inputShares(tx)).toEqual(shares);
-    expect(commonBreakdown(inputShares(tx))).toEqual({ own: { p: 20000, j: 25000, l: 0 }, commonIds: ["p", "j"] });
+    expect(commonBreakdown(inputShares(tx))).toEqual({ own: { p: 20000, j: 25000, l: 0 }, commonIds: ["p", "j"], items: [] });
   });
 
   it("starší výdavok bez zadaných súm sa pri úprave prepočíta späť a súčet sedí", () => {
@@ -151,6 +151,36 @@ describe("výdavok v cudzej mene", () => {
     expect(inputPayers({ ...tx, payers: [{ memberId: "p", amount: 4562 }] })).toEqual([{ memberId: "p", amount: 50000 }]);
     // výdavok v mene skupiny ostáva bez zmeny
     expect(inputPayers({ ...tx, originalAmount: undefined })).toBe(saved);
+  });
+});
+
+describe("spoločné položky", () => {
+  const ids = ["o", "m", "t", "l"];
+  const water = { id: "w", label: "Voda", amount: 360, memberIds: ids };
+  it("položka sa delí medzi svojich a zvyšok medzi ostatných", () => {
+    const { shares, common, itemsTotal } = exactWithCommon(4500, ids, [1740, 1420, 680, 0], [true, true, true, false], [water]);
+    expect(itemsTotal).toBe(360);
+    expect(common).toBe(300);
+    expect(shares.map((s) => s.value)).toEqual([1740 + 90 + 100, 1420 + 90 + 100, 680 + 90 + 100, 90]);
+    expect(shares.reduce((a, s) => a + s.value, 0)).toBe(4500);
+    expect(shares[3]).toMatchObject({ own: 0, outCommon: true });
+  });
+  it("bez rozdelenia zvyšku sa delia len položky", () => {
+    const { shares, common } = exactWithCommon(4500, ids, [1740, 1420, 680, 0], [true, true, true, false], [water], false);
+    expect(common).toBe(0);
+    expect(shares.reduce((a, s) => a + s.value, 0)).toBe(4500 - 300);
+  });
+  it("zvyšné centy dostanú prví z položky", () => {
+    const { shares } = exactWithCommon(1000, ["a", "b", "c"], [0, 0, 0], [false, false, false], [{ id: "x", label: "", amount: 1000, memberIds: ["a", "b", "c"] }]);
+    expect(shares.map((s) => s.value)).toEqual([334, 333, 333]);
+  });
+  it("rozpis sa dá obnoviť vrátane položiek a tých, čo sa o zvyšok nedelia", () => {
+    const { shares } = exactWithCommon(4500, ids, [1740, 1420, 680, 0], [true, true, true, false], [water]);
+    expect(commonBreakdown(shares)).toEqual({
+      own: { o: 1740, m: 1420, t: 680, l: 0 },
+      commonIds: ["o", "m", "t"],
+      items: [water],
+    });
   });
 });
 

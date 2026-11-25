@@ -70,26 +70,65 @@ export function inputPayers(tx: Stored): Payer[] {
   return tx.payers.map((p, i) => ({ memberId: p.memberId, amount: conv[i] }));
 }
 
-/**
- * Presné sumy so spoločnou časťou: každý má vlastnú sumu `own` a zvyšok do `total` (poplatok za stôl, tringelt)
- * sa rozdelí rovnomerne medzi členov s `inCommon`. Pri nich sa uloží aj `own`, aby sa rozpis dal obnoviť.
- * Ak sú vlastné sumy vyššie ako `total`, spoločná časť je 0 a delenie nesedí (computeSplit to nahlási).
- */
-export function exactWithCommon(total: Cents, memberIds: string[], own: Cents[], inCommon: boolean[]): { shares: Share[]; common: Cents } {
-  const common = Math.max(0, total - own.reduce((a, b) => a + b, 0));
-  const parts = allocate(common, inCommon.map((x) => (x ? 1 : 0)));
-  const shares = memberIds.map((memberId, i): Share =>
-    inCommon[i] ? { memberId, value: own[i] + parts[i], own: own[i] } : { memberId, value: own[i] },
-  );
-  return { shares, common };
+/** Spoločná položka pri delení presnými sumami (voda, predjedlo): suma sa rozdelí rovnomerne medzi `memberIds`. */
+export interface SharedItem {
+  id: string;
+  label: string;
+  amount: Cents;
+  memberIds: string[];
 }
 
-/** Rozpis uloženého delenia so spoločnou časťou (na úpravu výdavku); null, ak výdavok spoločnú časť nemá. */
-export function commonBreakdown(shares: Share[]): { own: Record<string, Cents>; commonIds: string[] } | null {
+/**
+ * Presné sumy so spoločnými položkami a spoločnou časťou: každý má vlastnú sumu `own`, spoločné položky sa delia
+ * rovnomerne medzi svojich členov a zvyšok do `total` (poplatok za stôl, tringelt) rovnomerne medzi členov s `inCommon`
+ * (ak `splitRest`). Kto sa na niečom z toho podieľa, má uložené aj `own`, aby sa rozpis dal obnoviť.
+ * Ak sú sumy vyššie ako `total`, zvyšok je 0 a delenie nesedí (computeSplit to nahlási).
+ */
+export function exactWithCommon(
+  total: Cents,
+  memberIds: string[],
+  own: Cents[],
+  inCommon: boolean[],
+  items: SharedItem[] = [],
+  splitRest = true,
+): { shares: Share[]; common: Cents; itemsTotal: Cents; itemParts: Cents[]; commonParts: Cents[] } {
+  const itemParts = memberIds.map(() => 0);
+  const mine: SharedItem[][] = memberIds.map(() => []);
+  for (const it of items) {
+    const part = allocate(it.amount, memberIds.map((id) => (it.memberIds.includes(id) ? 1 : 0)));
+    part.forEach((v, i) => {
+      itemParts[i] += v;
+      if (it.memberIds.includes(memberIds[i])) mine[i].push(it);
+    });
+  }
+  const itemsTotal = itemParts.reduce((a, b) => a + b, 0);
+  const common = splitRest ? Math.max(0, total - own.reduce((a, b) => a + b, 0) - itemsTotal) : 0;
+  const parts = allocate(common, inCommon.map((x) => (x ? 1 : 0)));
+  const shares = memberIds.map((memberId, i): Share => {
+    const value = own[i] + itemParts[i] + parts[i];
+    if (!inCommon[i] && !mine[i].length) return { memberId, value };
+    const s: Share = { memberId, value, own: own[i] };
+    if (mine[i].length) s.shared = mine[i].map((it) => ({ key: it.id, label: it.label, total: it.amount }));
+    if (!inCommon[i]) s.outCommon = true;
+    return s;
+  });
+  return { shares, common, itemsTotal, itemParts, commonParts: parts };
+}
+
+/** Rozpis uloženého delenia so spoločnými položkami (na úpravu výdavku); null, ak výdavok nič také nemá. */
+export function commonBreakdown(shares: Share[]): { own: Record<string, Cents>; commonIds: string[]; items: SharedItem[] } | null {
   if (!shares.some((s) => s.own !== undefined)) return null;
+  const items = new Map<string, SharedItem>();
+  for (const s of shares)
+    for (const it of s.shared ?? []) {
+      const cur = items.get(it.key) ?? { id: it.key, label: it.label, amount: it.total, memberIds: [] };
+      cur.memberIds.push(s.memberId);
+      items.set(it.key, cur);
+    }
   return {
     own: Object.fromEntries(shares.map((s) => [s.memberId, s.own ?? s.value])),
-    commonIds: shares.filter((s) => s.own !== undefined).map((s) => s.memberId),
+    commonIds: shares.filter((s) => s.own !== undefined && !s.outCommon).map((s) => s.memberId),
+    items: [...items.values()],
   };
 }
 

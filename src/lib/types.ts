@@ -50,6 +50,10 @@ export interface Share {
    * ako ju človek zadal. `value` je jej prepočet na menu skupiny; slúži na obnovenie formulára pri úprave.
    */
   orig?: Cents;
+  /** Spoločné položky (napr. voda pre štyroch), na ktorých sa člen podieľa; `total` je suma celej položky. */
+  shared?: { key: string; label: string; total: Cents }[];
+  /** Člen je v spoločných položkách, ale o zvyšok po nich sa nedelí. */
+  outCommon?: boolean;
 }
 
 export interface Payer {

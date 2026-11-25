@@ -19,7 +19,7 @@ import { memberColor } from "@/lib/colors";
 import { LIMITS } from "@/lib/limits";
 import { rememberGroup } from "@/lib/recentGroups";
 import { fmt, money, parseCents, today, unit } from "@/lib/format";
-import { allocate, commonBreakdown, computeSplit, exactToBase, exactWithCommon, inputPayers, inputShares, payersToBase } from "@/lib/split";
+import { allocate, commonBreakdown, computeSplit, exactToBase, exactWithCommon, inputPayers, inputShares, payersToBase, type SharedItem } from "@/lib/split";
 import { deleteTransaction, saveTransaction, updateTransaction, useSyncStatus } from "@/lib/store";
 import { sameContent } from "@/lib/sync";
 import { type CategoryId, type Group, type HistoryEvent, type Share, type SplitMode, type Transaction } from "@/lib/types";
@@ -157,12 +157,14 @@ export function TxForm({ group, tx, events = [], initialType = "expense", onRelo
   const [commonOn, setCommonOn] = useState(savedCommon !== null);
   // kto sa delí o spoločnú časť; null = tí, čo majú vlastnú sumu
   const [commonIds, setCommonIds] = useState<string[] | null>(savedCommon?.commonIds ?? null);
+  // spoločné položky (voda pre štyroch): suma sa delí medzi vybraných a odráta sa zo zvyšku
+  const [items, setItems] = useState<SharedItem[]>(savedCommon?.items ?? []);
   // prevod
   const [from, setFrom] = useState(tx?.type === "transfer" ? tx.payers[0]?.memberId : defaultPayer);
   const [to, setTo] = useState(tx?.type === "transfer" ? tx.shares[0]?.memberId : members.find((m) => m.id !== defaultPayer)?.id ?? "");
 
   // odchod z rozpracovaného formulára: ak sa niečo zmenilo oproti úvodnému stavu, najprv sa opýtame
-  const snapshot = JSON.stringify([type, title, note, date, category, expr, cur, rate, payerIds, payerAmounts, mode, on, values, commonOn, commonIds, from, to]);
+  const snapshot = JSON.stringify([type, title, note, date, category, expr, cur, rate, payerIds, payerAmounts, mode, on, values, commonOn, commonIds, items, from, to]);
   const [initialSnap] = useState(snapshot);
   const dirty = snapshot !== initialSnap && !saved;
   const [askLeave, setAskLeave] = useState(false);
@@ -243,7 +245,7 @@ export function TxForm({ group, tx, events = [], initialType = "expense", onRelo
   const exactOwn = members.map((m) => memberAmount(values[m.id] ?? ""));
   const ownCents = exactOwn.map((v) => v ?? 0);
   const inCommon = members.map((m, i) => (commonIds ? commonIds.includes(m.id) : ownCents[i] > 0));
-  const withCommon = mode === "exact" && commonOn ? exactWithCommon(typed, members.map((m) => m.id), ownCents, inCommon) : null;
+  const withCommon = mode === "exact" && (commonOn || items.length) ? exactWithCommon(typed, members.map((m) => m.id), ownCents, inCommon, items, commonOn) : null;
 
   const shares: Share[] = withCommon?.shares ?? members.map((m, i) => {
     const raw = values[m.id] ?? "";
@@ -273,6 +275,7 @@ export function TxForm({ group, tx, events = [], initialType = "expense", onRelo
     else if (!payerIds.length) problem = "Vyber, kto platil.";
     else if (multiPayer && payersDiff !== 0) problem = payersDiff < 0 ? `Platiteľom chýba ešte ${money(-payersDiff, cur)}.` : `Platitelia majú o ${money(payersDiff, cur)} viac.`;
     else if (badMember) problem = `${badMember.name}: suma nie je platný výpočet.`;
+    else if (mode === "exact" && items.some((it) => !it.memberIds.length)) problem = "Vyber, medzi koho sa delí spoločná položka.";
     else if (withCommon && withCommon.common > 0 && !inCommon.some(Boolean)) problem = "Vyber, medzi koho sa delí spoločná časť.";
     else if (!split.valid) {
       if (mode === "percent") {
@@ -348,6 +351,7 @@ export function TxForm({ group, tx, events = [], initialType = "expense", onRelo
     setMode(k);
     setCommonOn(false);
     setCommonIds(null);
+    setItems([]);
     if (k === "equal") return;
     const ones = members.map(() => 1);
     const eq = allocate(typed, ones);
@@ -555,10 +559,15 @@ export function TxForm({ group, tx, events = [], initialType = "expense", onRelo
                   shares={shares}
                   exact={{
                     own: exactOwn,
-                    remainder: typed - ownCents.reduce((a, b) => a + b, 0),
+                    remainder: typed - ownCents.reduce((a, b) => a + b, 0) - (withCommon?.itemsTotal ?? 0),
                     commonOn,
                     common: withCommon?.common ?? 0,
-                    parts: shares.map((s, i) => (withCommon ? s.value - ownCents[i] : 0)),
+                    parts: withCommon?.commonParts ?? members.map(() => 0),
+                    items,
+                    itemParts: withCommon?.itemParts ?? members.map(() => 0),
+                    itemsTotal: withCommon?.itemsTotal ?? 0,
+                    saveItem: (it) => setItems((cur) => (cur.some((x) => x.id === it.id) ? cur.map((x) => (x.id === it.id ? it : x)) : [...cur, it])),
+                    removeItem: (id) => setItems((cur) => cur.filter((x) => x.id !== id)),
                     inCommon,
                     onCommon: setCommonOn,
                     toggleCommon: (id) => setCommonIds(members.filter((m, i) => (m.id === id ? !inCommon[i] : inCommon[i])).map((m) => m.id)),
