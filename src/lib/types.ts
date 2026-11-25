@@ -42,13 +42,21 @@ export interface Share {
    * Len pri delení presnými sumami so spoločnou časťou (napr. poplatok za stôl): koľko mal člen sám, v centoch.
    * Kto má `own`, delí sa o spoločnú časť (suma výdavku − súčet `own`); `value` je už konečná suma vrátane podielu.
    * Zostatky počítajú len z `value`, `own` slúži na obnovenie rozpisu pri úprave.
+   * Je v mene, v ktorej sa delenie zadávalo: pri výdavku v cudzej mene s `orig` v tej cudzej mene.
    */
   own?: Cents;
+  /**
+   * Len pri delení presnými sumami vo výdavku v cudzej mene: konečná suma člena v tej mene (v centoch),
+   * ako ju človek zadal. `value` je jej prepočet na menu skupiny; slúži na obnovenie formulára pri úprave.
+   */
+  orig?: Cents;
 }
 
 export interface Payer {
   memberId: string;
   amount: Cents;
+  /** Len pri viacerých platiteľoch výdavku v cudzej mene: koľko zaplatil v tej mene (v centoch), ako to zadal. */
+  orig?: Cents;
 }
 
 /**

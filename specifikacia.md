@@ -57,6 +57,7 @@ Webová aplikácia na zdieľanie skupinových výdavkov, inšpirovaná Settle Up
 * Neskôr: šablóny kategórií pri zakladaní skupiny (napr. Výlet, Domácnosť, Oslava)
 * Transakcie možno upravovať a mazať; každá zmena sa zobrazí v histórii aktivity
 * Výdavok možno zadať aj v inej mene, než je základná mena skupiny (napr. marocký dirham): suma sa hneď prepočíta na základnú menu podľa aktuálneho kurzu a v nej sa aj ukladá; spolu s ňou sa uloží pôvodná suma, mena a použitý kurz, ktorý sa dá ručne upraviť; zostatky sa počítajú len zo súm v základnej mene a kurz sa po zadaní už nemení
+* Pri výdavku v inej mene je v nej celý formulár: delenie (všetky spôsoby), spoločná časť, sumy viacerých platiteľov aj hlásenia o chýbajúcej sume. Pri uložení sa sumy členov a platiteľov prepočítajú na základnú menu pomerne tak, aby ich súčet presne sedel s prepočítanou sumou výdavku; zadané sumy v pôvodnej mene sa uložia tiež, aby ich úprava výdavku obnovila presne
 * Ak transakciu počas úpravy medzitým zmenil niekto iný, formulár na to upozorní a ponúkne načítanie novej verzie; uloženie cudzie zmeny prepíše až po potvrdení
 
 ## Zostatky a vyrovnanie

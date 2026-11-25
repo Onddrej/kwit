@@ -93,6 +93,8 @@ export function PayerPicker({ group, selected, onSet, onToggle }: { group: Group
 
 interface SplitPickerProps {
   group: Group;
+  /** Mena, v ktorej sa výdavok zadáva (sumy delenia sú v nej). */
+  currency: string;
   mode: SplitMode;
   onMode: (m: SplitMode) => void;
   on: Record<string, boolean>;
@@ -125,8 +127,8 @@ export interface ExactSplit {
 }
 
 /** Karta zvyšku pod zoznamom v režime Sumy: ponuka rozdeliť ho rovnomerne, alebo rozdelená spoločná časť s výberom ľudí. */
-function CommonCard({ group, exact }: { group: Group; exact: ExactSplit }) {
-  const u = unitOf(group.currency);
+function CommonCard({ group, currency, exact }: { group: Group; currency: string; exact: ExactSplit }) {
+  const u = unitOf(currency);
   const n = exact.inCommon.filter(Boolean).length;
   if (!exact.commonOn) {
     return (
@@ -176,13 +178,13 @@ function CommonCard({ group, exact }: { group: Group; exact: ExactSplit }) {
 }
 
 /** Výber delenia: súhrn v jednom riadku, zoznam členov s hľadaním a štyri spôsoby delenia. */
-export function SplitPicker({ group, mode, onMode, on, setOn, values, setValues, amounts, amount, diff, shares, exact }: SplitPickerProps) {
+export function SplitPicker({ group, currency, mode, onMode, on, setOn, values, setValues, amounts, amount, diff, shares, exact }: SplitPickerProps) {
   const { btn, rect, open, close: closeAnchor } = useAnchor();
   const [q, setQ] = useState("");
   const [focus, setFocus] = useState<string | null>(null);
   const members = group.members;
   const n = members.length;
-  const u = unitOf(group.currency);
+  const u = unitOf(currency);
   const parts = members.filter((m, i) => (mode === "equal" ? on[m.id] : (shares[i]?.value ?? 0) > 0));
   const shown = members.filter((m) => !q.trim() || fold(m.name).includes(fold(q.trim())));
   const pctSum = shares.reduce((x, s) => x + s.value, 0) / 100;
@@ -317,7 +319,7 @@ export function SplitPicker({ group, mode, onMode, on, setOn, values, setValues,
             })}
             {!shown.length && <div className="am-h" style={{ textTransform: "none", letterSpacing: 0 }}>Nič sa nenašlo</div>}
           </div>
-          {showCommon && <CommonCard group={group} exact={exact} />}
+          {showCommon && <CommonCard group={group} currency={currency} exact={exact} />}
           <div className="am-foot"><span /><button type="button" className="am-link" onClick={close}>Hotovo</button></div>
         </div>
       </Popover>

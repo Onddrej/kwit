@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { balanceBreakdown, computeBalances, suggestPayments } from "./balances";
 import { evaluate, memberAmount } from "./calc";
 import { fmt, fmtSigned, parseCents } from "./format";
-import { allocate, commonBreakdown, computeSplit, exactWithCommon } from "./split";
+import { allocate, commonBreakdown, computeSplit, exactToBase, exactWithCommon, inputPayers, inputShares, payersToBase, rescale } from "./split";
 import type { Transaction } from "./types";
 
 const tx = (p: Partial<Transaction>): Transaction => ({
@@ -105,6 +105,52 @@ describe("commonBreakdown", () => {
   });
   it("výdavok bez spoločnej časti vráti null", () => {
     expect(commonBreakdown([{ memberId: "a", value: 500 }, { memberId: "b", value: 300 }])).toBeNull();
+  });
+});
+
+describe("výdavok v cudzej mene", () => {
+  it("rescale prepočíta sumy pomerne a súčet presne sedí", () => {
+    expect(rescale(4562, [30000, 20000])).toEqual([2737, 1825]);
+    expect(rescale(3, [1, 1, 98])).toEqual([0, 0, 3]);
+    expect(rescale(100, [1, 1, 1])).toEqual([34, 33, 33]);
+    expect(rescale(100, [0, 0])).toEqual([0, 0]);
+    const r = rescale(9124, [12345, 6789, 30866]);
+    expect(r.reduce((a, b) => a + b, 0)).toBe(9124);
+  });
+
+  it("presné sumy v cudzej mene sa uložia v mene skupiny aj so zadanými sumami", () => {
+    const shares = exactWithCommon(50000, ["p", "j", "l"], [20000, 25000, 0], [true, true, false]).shares;
+    const saved = exactToBase(4562, shares);
+    expect(saved.reduce((a, s) => a + s.value, 0)).toBe(4562);
+    expect(saved[0]).toMatchObject({ memberId: "p", orig: 22500, own: 20000 });
+    expect(computeSplit(4562, "exact", saved).valid).toBe(true);
+    // pri úprave sa vrátia presne zadané sumy
+    const tx = { amount: 4562, originalAmount: 50000, splitMode: "exact" as const, shares: saved, payers: [] };
+    expect(inputShares(tx)).toEqual(shares);
+    expect(commonBreakdown(inputShares(tx))).toEqual({ own: { p: 20000, j: 25000, l: 0 }, commonIds: ["p", "j"] });
+  });
+
+  it("starší výdavok bez zadaných súm sa pri úprave prepočíta späť a súčet sedí", () => {
+    const tx = { amount: 4562, originalAmount: 50000, splitMode: "exact" as const, shares: [{ memberId: "p", value: 2737 }, { memberId: "j", value: 1825 }], payers: [] };
+    const back = inputShares(tx);
+    expect(back.reduce((a, s) => a + s.value, 0)).toBe(50000);
+    expect(Math.abs(back[0].value - 30000)).toBeLessThanOrEqual(5);
+  });
+
+  it("delenie rovnako, percentami a dielmi sa pri cudzej mene nemení", () => {
+    const shares = [{ memberId: "p", value: 1 }, { memberId: "j", value: 0 }];
+    expect(inputShares({ amount: 4562, originalAmount: 50000, splitMode: "equal", shares, payers: [] })).toBe(shares);
+  });
+
+  it("platitelia v cudzej mene", () => {
+    const saved = payersToBase(4562, [{ memberId: "p", amount: 30000 }, { memberId: "j", amount: 20000 }]);
+    expect(saved).toEqual([{ memberId: "p", amount: 2737, orig: 30000 }, { memberId: "j", amount: 1825, orig: 20000 }]);
+    const tx = { amount: 4562, originalAmount: 50000, splitMode: "equal" as const, shares: [], payers: saved };
+    expect(inputPayers(tx)).toEqual([{ memberId: "p", amount: 30000 }, { memberId: "j", amount: 20000 }]);
+    // jeden platiteľ (bez orig) dostane celú pôvodnú sumu
+    expect(inputPayers({ ...tx, payers: [{ memberId: "p", amount: 4562 }] })).toEqual([{ memberId: "p", amount: 50000 }]);
+    // výdavok v mene skupiny ostáva bez zmeny
+    expect(inputPayers({ ...tx, originalAmount: undefined })).toBe(saved);
   });
 });
 
