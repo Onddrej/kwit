@@ -245,6 +245,15 @@ export function TxForm({ group, tx, events = [], initialType = "expense", onRelo
   const exactOwn = members.map((m) => memberAmount(values[m.id] ?? ""));
   const ownCents = exactOwn.map((v) => v ?? 0);
   const inCommon = members.map((m, i) => (commonIds ? commonIds.includes(m.id) : ownCents[i] > 0));
+  // sumy sú ešte tak, ako ich appka predvyplnila (rovným dielom zo zvyšku po spoločných položkách)
+  const evenFill = (total: number) => allocate(total, members.map(() => 1)).map((c) => fmt(c));
+  const itemsSum = (list: SharedItem[]) => list.reduce((a, it) => a + it.amount, 0);
+  const prefilled = mode === "exact" && typed > 0 && !commonOn && evenFill(typed - itemsSum(items)).every((v, i) => (values[members[i].id] ?? "") === v);
+  /** Zmena spoločných položiek; ak sú sumy ešte predvyplnené, zvyšok po položkách sa znova rozdelí rovným dielom. */
+  const changeItems = (next: SharedItem[]) => {
+    setItems(next);
+    if (prefilled) setValues(Object.fromEntries(evenFill(typed - itemsSum(next)).map((v, i) => [members[i].id, v])));
+  };
   const withCommon = mode === "exact" && (commonOn || items.length) ? exactWithCommon(typed, members.map((m) => m.id), ownCents, inCommon, items, commonOn) : null;
 
   const shares: Share[] = withCommon?.shares ?? members.map((m, i) => {
@@ -566,8 +575,9 @@ export function TxForm({ group, tx, events = [], initialType = "expense", onRelo
                     items,
                     itemParts: withCommon?.itemParts ?? members.map(() => 0),
                     itemsTotal: withCommon?.itemsTotal ?? 0,
-                    saveItem: (it) => setItems((cur) => (cur.some((x) => x.id === it.id) ? cur.map((x) => (x.id === it.id ? it : x)) : [...cur, it])),
-                    removeItem: (id) => setItems((cur) => cur.filter((x) => x.id !== id)),
+                    prefilled,
+                    saveItem: (it) => changeItems(items.some((x) => x.id === it.id) ? items.map((x) => (x.id === it.id ? it : x)) : [...items, it]),
+                    removeItem: (id) => changeItems(items.filter((x) => x.id !== id)),
                     inCommon,
                     onCommon: setCommonOn,
                     toggleCommon: (id) => setCommonIds(members.filter((m, i) => (m.id === id ? !inCommon[i] : inCommon[i])).map((m) => m.id)),
