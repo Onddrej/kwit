@@ -6,6 +6,7 @@ import { useSyncExternalStore } from "react";
 import { supabase } from "./supabase";
 import { errorKind, failureReason, type RpcError } from "./sync";
 import { OTHER } from "./categories";
+import { parseInvite } from "./invite";
 import type { Category, CategoryId, Cents, Group, HistoryEvent, Member, Transaction } from "./types";
 
 /**
@@ -343,6 +344,7 @@ function fromServer(token: string, srv: Srv, prev?: Group): { group: Group; txs:
   const group: Group = {
     id: g.id,
     token,
+    code: nz(g.code),
     name: g.name,
     currency: g.currency,
     photo: nz(g.photo),
@@ -701,7 +703,53 @@ export async function regenerateLink(groupId: string): Promise<string> {
     // zmeny čakajúce vo fronte musia ísť už s novým odkazom, starý server odmietne
     outbox: s.outbox.map((o) => (o.groupId === groupId ? { ...o, args: { ...o.args, p_token: data } } : o)),
   });
+  // s novým odkazom server vymenil aj kód skupiny
+  await refreshGroup(groupId);
   return data;
+}
+
+/* ---------- pozvánky a prenos medzi zariadeniami ---------- */
+
+const NET_ERROR = "Server je nedostupný. Skús to znova s pripojením na internet.";
+const codeError = (e: RpcError) =>
+  errorKind(e) !== "permanent" ? NET_ERROR
+  : /priveľa pokusov/i.test(e.message) ? "Priveľa nesprávnych pokusov. Skús to znova o 15 minút."
+  : /could not find the function/i.test(e.message) ? "Server kódy ešte nepodporuje (chýba aktualizácia databázy)."
+  : "Kód sa nepodarilo overiť.";
+
+/**
+ * Pripojí skupinu (alebo skupiny) podľa toho, čo človek vložil: odkaz, kód skupiny alebo prenosový kód.
+ * Vráti id pripojených skupín; pri neplatnom vstupe alebo chybe vyhodí chybu so zrozumiteľnou správou.
+ */
+export async function redeemInvite(input: string): Promise<string[]> {
+  const inv = parseInvite(input);
+  if (!inv) throw new Error("Toto nevyzerá ako odkaz ani kód. Kód má 8 znakov, napr. K7F3-9QXM.");
+  let tokens: string[];
+  if (inv.kind === "token") tokens = [inv.token];
+  else {
+    const { data, error } = await call("redeem_code", { p_code: inv.code }, 15000);
+    if (error) throw new Error(codeError(error));
+    const res = data as { kind: "group" | "transfer"; tokens: string[] } | null;
+    if (!res) throw new Error("Kód neplatí. Skontroluj ho, alebo si vypýtaj nový. Prenosový kód platí 15 minút a len raz.");
+    if (!res.tokens.length) throw new Error("Skupiny z tohto kódu už nie sú dostupné.");
+    tokens = res.tokens;
+  }
+  const ids: string[] = [];
+  for (const t of tokens) {
+    const id = await joinGroup(t);
+    if (id) ids.push(id);
+  }
+  if (!ids.length) throw new Error(inv.kind === "token" ? "Odkaz už neplatí, alebo sa nepodarilo pripojiť k serveru." : NET_ERROR);
+  return ids;
+}
+
+/** Vytvorí prenosový kód pre všetky skupiny tohto zariadenia (platí 15 minút, dá sa použiť raz). */
+export async function createTransfer(): Promise<{ code: string; expiresAt: string }> {
+  const tokens = load().data.groups.flatMap((g) => (g.token ? [g.token] : []));
+  if (!tokens.length) throw new Error("V tomto zariadení nie je žiadna skupina na prenesenie.");
+  const { data, error } = await call("create_transfer", { p_tokens: tokens }, 15000);
+  if (error) throw new Error(/žiadne skupiny/i.test(error.message) ? "Skupiny z tohto zariadenia už na serveri nie sú." : codeError(error));
+  return data as { code: string; expiresAt: string };
 }
 
 type NewTx = Omit<Transaction, "id" | "createdAt" | "updatedAt" | "createdBy" | "updatedBy" | "pending">;

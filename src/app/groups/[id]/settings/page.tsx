@@ -14,6 +14,8 @@ import { computeBalances } from "@/lib/balances";
 import { downloadText, transactionsCsv } from "@/lib/export";
 import { cleanText, LIMITS } from "@/lib/limits";
 import { plural } from "@/lib/format";
+import { copyText } from "@/lib/clipboard";
+import { formatCode } from "@/lib/invite";
 import { deleteGroup, forgetGroup, pendingCount, regenerateLink, setArchived, updateGroup, useData } from "@/lib/store";
 
 export default function GroupSettings() {
@@ -21,7 +23,7 @@ export default function GroupSettings() {
   const router = useRouter();
   const data = useData();
   const [msg, setMsg] = useState("");
-  const [copied, setCopied] = useState(false);
+  const [copied, setCopied] = useState<false | "link" | "code">(false);
   if (!data) return <Loading />;
   const group = data.groups.find((g) => g.id === id);
   if (!group) return <main className="screen"><Header back="/" title="Skupina neexistuje" /></main>;
@@ -40,21 +42,9 @@ export default function GroupSettings() {
     }
   };
 
-  const copy = async () => {
-    try {
-      await navigator.clipboard.writeText(link);
-    } catch {
-      const ta = document.createElement("textarea");
-      ta.value = link;
-      ta.style.position = "fixed";
-      ta.style.opacity = "0";
-      document.body.appendChild(ta);
-      ta.focus();
-      ta.select();
-      document.execCommand("copy");
-      ta.remove();
-    }
-    setCopied(true);
+  const copy = async (what: "link" | "code") => {
+    await copyText(what === "link" ? link : formatCode(group.code ?? ""));
+    setCopied(what);
     setTimeout(() => setCopied(false), 3000);
   };
 
@@ -113,18 +103,30 @@ export default function GroupSettings() {
         <>
           <div className="sec"><b>Zdieľanie</b></div>
           <div className="card" style={{ padding: 14 }}>
-            <p className="mu small" style={{ marginBottom: 8 }}>Kto má tento odkaz, môže skupinu pozerať aj upravovať. Pošli ho členom skupiny.</p>
+            <p className="mu small" style={{ marginBottom: 8 }}>Kto má tento odkaz alebo kód, môže skupinu pozerať aj upravovať. Pošli ho členom skupiny.</p>
             <div className="linkbox">{link}</div>
-            <button className="btn block" style={{ marginTop: 10 }} onClick={() => void copy()}>{copied ? "✓ Odkaz skopírovaný" : "Kopírovať odkaz"}</button>
+            <button className="btn block" style={{ marginTop: 10 }} onClick={() => void copy("link")}>{copied === "link" ? "✓ Odkaz skopírovaný" : "Kopírovať odkaz"}</button>
+            {group.code && (
+              <>
+                <div className="code-row">
+                  <div className="grow">
+                    <div className="mu small">Kód skupiny</div>
+                    <b className="code-val">{formatCode(group.code)}</b>
+                  </div>
+                  <button className="btn soft sm" onClick={() => void copy("code")}>{copied === "code" ? "✓ Skopírovaný" : "Kopírovať"}</button>
+                </div>
+                <p className="mu small" style={{ marginTop: 6 }}>Kód sa zadáva v appke cez Pripojiť sa ku skupine. Hodí sa, keď si niekto Kwit nainštaloval na plochu a odkaz sa mu otvára v prehliadači.</p>
+              </>
+            )}
             {group.isOwner && (
               <button
                 className="btn soft block"
                 style={{ marginTop: 8 }}
                 onClick={() => {
-                  if (confirm("Vygenerovať nový odkaz? Starý prestane platiť a ostatní budú musieť dostať nový.")) void run(() => regenerateLink(id));
+                  if (confirm("Vygenerovať nový odkaz a kód? Starý odkaz aj kód prestanú platiť a ostatní budú musieť dostať nové.")) void run(() => regenerateLink(id));
                 }}
               >
-                Vygenerovať nový odkaz
+                Vygenerovať nový odkaz a kód
               </button>
             )}
           </div>

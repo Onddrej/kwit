@@ -31,7 +31,8 @@ export default function Join() {
       {failed ? (
         <div className="card empty">
           <p className="mu">Odkaz už neplatí, alebo sa nepodarilo pripojiť k serveru. Požiadaj správcu o nový odkaz.</p>
-          <Link className="btn" href="/">Späť na skupiny</Link>
+          <Link className="btn" href="/join">Zadať kód</Link>
+          <div className="empty-links"><Link href="/">Späť na skupiny</Link></div>
         </div>
       ) : (
         <div className="card empty" aria-busy="true">
