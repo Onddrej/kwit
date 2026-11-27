@@ -12,8 +12,6 @@ export interface Group {
   id: string;
   /** Tajný odkaz skupiny; chýba len pri lokálnej ukážkovej skupine (tá sa nesynchronizuje). */
   token?: string;
-  /** Krátky kód skupiny (8 znakov) na prepísanie do inej appky; má rovnakú váhu ako odkaz. */
-  code?: string;
   name: string;
   currency: string;
   /** Voliteľná fotka skupiny ako data URL. */

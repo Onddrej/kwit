@@ -1,7 +1,7 @@
 /**
- * Pozvánky: čo človek vloží do políčka „Odkaz alebo kód“. Bez závislosti na prehliadači (dá sa testovať).
- * Odkaz obsahuje dlhý token skupiny (/join/<token>), kód má 8 znakov z abecedy bez 0/O a 1/I/L
- * a je buď kód skupiny, alebo prenosový kód zariadenia (rozlíši ich až server).
+ * Čo človek vloží na obrazovke Pripojiť sa ku skupine. Bez závislosti na prehliadači (dá sa testovať).
+ * Odkaz na pozvánku obsahuje dlhý token skupiny (/join/<token>); prenosový kód zariadenia
+ * má 8 znakov z abecedy bez 0/O a 1/I/L.
  */
 export const CODE_ALPHABET = "23456789ABCDEFGHJKMNPQRSTUVWXYZ";
 const CODE_RE = new RegExp(`^[${CODE_ALPHABET}]{8}$`);

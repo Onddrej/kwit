@@ -344,7 +344,6 @@ function fromServer(token: string, srv: Srv, prev?: Group): { group: Group; txs:
   const group: Group = {
     id: g.id,
     token,
-    code: nz(g.code),
     name: g.name,
     currency: g.currency,
     photo: nz(g.photo),
@@ -703,8 +702,6 @@ export async function regenerateLink(groupId: string): Promise<string> {
     // zmeny čakajúce vo fronte musia ísť už s novým odkazom, starý server odmietne
     outbox: s.outbox.map((o) => (o.groupId === groupId ? { ...o, args: { ...o.args, p_token: data } } : o)),
   });
-  // s novým odkazom server vymenil aj kód skupiny
-  await refreshGroup(groupId);
   return data;
 }
 
@@ -714,25 +711,25 @@ const NET_ERROR = "Server je nedostupný. Skús to znova s pripojením na intern
 const codeError = (e: RpcError) =>
   errorKind(e) !== "permanent" ? NET_ERROR
   : /priveľa pokusov/i.test(e.message) ? "Priveľa nesprávnych pokusov. Skús to znova o 15 minút."
-  : /could not find the function/i.test(e.message) ? "Server kódy ešte nepodporuje (chýba aktualizácia databázy)."
+  : /could not find the function/i.test(e.message) ? "Server prenos skupín ešte nepodporuje (chýba aktualizácia databázy)."
   : "Kód sa nepodarilo overiť.";
 
 /**
- * Pripojí skupinu (alebo skupiny) podľa toho, čo človek vložil: odkaz, kód skupiny alebo prenosový kód.
+ * Pripojí skupinu (alebo skupiny) podľa toho, čo človek vložil: odkaz na pozvánku alebo prenosový kód.
  * Vráti id pripojených skupín; pri neplatnom vstupe alebo chybe vyhodí chybu so zrozumiteľnou správou.
  */
 export async function redeemInvite(input: string): Promise<string[]> {
   const inv = parseInvite(input);
-  if (!inv) throw new Error("Toto nevyzerá ako odkaz ani kód. Kód má 8 znakov, napr. K7F3-9QXM.");
+  if (!inv) throw new Error("Toto nevyzerá ako odkaz na pozvánku. Skopíruj celý odkaz zo správy, ktorú ti poslali.");
   let tokens: string[];
   if (inv.kind === "token") tokens = [inv.token];
   else {
-    const { data, error } = await call("redeem_code", { p_code: inv.code }, 15000);
+    const { data, error } = await call("redeem_transfer", { p_code: inv.code }, 15000);
     if (error) throw new Error(codeError(error));
-    const res = data as { kind: "group" | "transfer"; tokens: string[] } | null;
-    if (!res) throw new Error("Kód neplatí. Skontroluj ho, alebo si vypýtaj nový. Prenosový kód platí 15 minút a len raz.");
-    if (!res.tokens.length) throw new Error("Skupiny z tohto kódu už nie sú dostupné.");
-    tokens = res.tokens;
+    const res = data as string[] | null;
+    if (!res) throw new Error("Kód neplatí. Platí 15 minút a dá sa použiť len raz, vytvor si nový.");
+    if (!res.length) throw new Error("Skupiny z tohto kódu už nie sú dostupné.");
+    tokens = res;
   }
   const ids: string[] = [];
   for (const t of tokens) {

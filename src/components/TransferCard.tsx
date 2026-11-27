@@ -47,8 +47,8 @@ export function TransferCard({ count }: { count: number }) {
       <b>Preniesť skupiny</b>
       <p className="mu small" style={{ margin: "4px 0 10px" }}>
         {standalone
-          ? "Chceš mať skupiny aj v inom zariadení? Vytvor kód a zadaj ho tam v časti Pripojiť sa ku skupine."
-          : "Nainštaloval si si Kwit na plochu? Appka má vlastné úložisko a skupiny z prehliadača v nej najprv nevidíš. Vytvor kód a zadaj ho v appke v časti Pripojiť sa ku skupine."}
+          ? "Chceš mať skupiny aj v inom zariadení? Vytvor kód a zadaj ho tam v časti Pripojiť sa ku skupine do políčka na odkaz."
+          : "Nainštaloval si si Kwit na plochu? Appka má vlastné úložisko a skupiny z prehliadača v nej najprv nevidíš. Vytvor kód a zadaj ho v appke v časti Pripojiť sa ku skupine do políčka na odkaz."}
         {" "}Prenesie sa {plural(count, "skupina", "skupiny", "skupín")}.
       </p>
       {transfer && !expired ? (

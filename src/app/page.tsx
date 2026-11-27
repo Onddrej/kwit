@@ -63,7 +63,7 @@ export default function Home() {
         <div className="card empty">
           <div className="coinbox"><LogoMark anim="float" tone="green" size={84} /></div>
           <div className="h1" style={{ fontSize: 22 }}>Zatiaľ žiadna skupina</div>
-          <p className="mu">Pripoj sa odkazom alebo kódom od správcu skupiny, alebo sa prihlás a založ vlastnú pre výlet, byt či obedy.</p>
+          <p className="mu">Pripoj sa odkazom od správcu skupiny, alebo sa prihlás a založ vlastnú pre výlet, byt či obedy.</p>
           <Link href="/join" className="btn block lg">Pripojiť sa ku skupine</Link>
           <Link href="/groups/new" className="btn ghost block" style={{ marginTop: 8 }}>+ Nová skupina</Link>
           <div className="empty-links">

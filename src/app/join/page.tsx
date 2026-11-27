@@ -12,7 +12,7 @@ import { redeemInvite } from "@/lib/store";
 
 const noop = () => () => {};
 
-/** Pripojenie skupiny v appke: vloží sa odkaz, kód skupiny alebo prenosový kód z iného zariadenia. */
+/** Pripojenie skupiny v appke: vloží sa odkaz na pozvánku (alebo prenosový kód z iného zariadenia). */
 export default function JoinByCode() {
   const router = useRouter();
   const standalone = useSyncExternalStore(noop, isStandalone, () => false);
@@ -40,7 +40,7 @@ export default function JoinByCode() {
 
   const paste = async () => {
     const t = await pasteText();
-    if (!t) return setError("Schránku sa nepodarilo prečítať. Vlož odkaz alebo kód do políčka ručne.");
+    if (!t) return setError("Schránku sa nepodarilo prečítať. Vlož odkaz do políčka ručne.");
     setValue(t.trim());
     if (parseInvite(t)) void submit(t);
   };
@@ -49,34 +49,35 @@ export default function JoinByCode() {
     <main className="screen form">
       <Header back="/" title="Pripojiť sa ku skupine" />
       <p className="mu" style={{ margin: "4px 4px 12px" }}>
-        Vlož odkaz na skupinu, ktorý ti poslal správca, alebo zadaj 8-miestny kód. Kód skupiny nájdeš v jej nastaveniach v časti Zdieľanie.
+        Skopíruj odkaz na pozvánku zo správy, ktorú ti poslali, a vlož ho sem.
       </p>
 
       <form onSubmit={(e) => { e.preventDefault(); void submit(); }}>
         <div className="card">
           <div className="field">
-            <label htmlFor="j-code">Odkaz alebo kód</label>
+            <label htmlFor="j-link">Odkaz</label>
             <input
-              id="j-code"
+              id="j-link"
               value={value}
               onChange={(e) => { setValue(e.target.value); setError(""); }}
-              placeholder="K7F3-9QXM"
+              placeholder="https://…/join/…"
+              inputMode="url"
               autoComplete="off"
-              autoCapitalize="characters"
+              autoCapitalize="off"
               autoCorrect="off"
               spellCheck={false}
-              autoFocus
             />
           </div>
         </div>
         {error && <div className="banner warn" style={{ marginTop: 10 }} role="alert"><Icon name="alert" size={16} /> {error}</div>}
         {joined > 0 && <div className="banner ok" style={{ marginTop: 10 }} role="status"><Icon name="check" size={16} /> Pripojené: {plural(joined, "skupina", "skupiny", "skupín")}.</div>}
-        <button className="btn block lg" type="submit" style={{ marginTop: 12 }} disabled={busy || !value.trim()}>
-          {busy ? "Pripájam…" : "Pripojiť"}
-        </button>
-        {canPaste && (
-          <button className="btn soft block" type="button" style={{ marginTop: 8 }} disabled={busy} onClick={() => void paste()}>
-            Vložiť zo schránky
+        {canPaste && !value.trim() ? (
+          <button className="btn block lg" type="button" style={{ marginTop: 12 }} disabled={busy} onClick={() => void paste()}>
+            {busy ? "Pripájam…" : "Vložiť odkaz zo schránky"}
+          </button>
+        ) : (
+          <button className="btn block lg" type="submit" style={{ marginTop: 12 }} disabled={busy || !value.trim()}>
+            {busy ? "Pripájam…" : "Pripojiť"}
           </button>
         )}
       </form>
@@ -85,8 +86,8 @@ export default function JoinByCode() {
         <b>{standalone ? "Skupiny máš v prehliadači?" : "Skupiny máš v inom zariadení?"}</b>
         <p className="mu small" style={{ marginTop: 4 }}>
           {standalone
-            ? "Nainštalovaná appka má vlastné úložisko, preto v nej skupiny z prehliadača nevidíš. Otvor Kwit v prehliadači, choď do Profilu a ťukni na Preniesť skupiny. Dostaneš jeden kód pre všetky skupiny a ten zadaj sem."
-            : "V zariadení, kde skupiny máš, otvor Profil a ťukni na Preniesť skupiny. Dostaneš jeden kód pre všetky skupiny a ten zadaj sem."}
+            ? "Nainštalovaná appka má vlastné úložisko, preto v nej skupiny z prehliadača nevidíš. Vlož sem odkazy na pozvánky, alebo všetky skupiny prenes naraz: otvor Kwit v prehliadači, v Profile ťukni na Preniesť skupiny a kód, ktorý dostaneš, zadaj sem do políčka."
+            : "Vlož sem odkazy na pozvánky, alebo všetky skupiny prenes naraz: v zariadení, kde ich máš, ťukni v Profile na Preniesť skupiny a kód, ktorý dostaneš, zadaj sem do políčka."}
         </p>
       </div>
     </main>
