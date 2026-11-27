@@ -4,6 +4,7 @@ import { Icon } from "@/components/icons";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { InstallCard } from "@/components/InstallCard";
+import { TransferCard } from "@/components/TransferCard";
 import { LogoMark } from "@/components/Logo";
 import { Header, Loading } from "@/components/ui";
 import { sendLoginLink, signOut, useUser } from "@/lib/auth";
@@ -63,6 +64,7 @@ export default function Profile() {
       )}
 
       <InstallCard />
+      <TransferCard count={data.groups.filter((g) => g.token).length} />
 
       <div className="mu small" style={{ margin: "14px 4px 0" }}>
         Skupín v tomto zariadení: {data.groups.length}, transakcií: {data.transactions.length}.
