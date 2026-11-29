@@ -67,7 +67,7 @@ export default function TripDetail() {
             </Donut>
             <Legend totals={totals} />
           </div>
-          <CategorySummary txs={scoped} currency={group.currency} name={group.name} categories={groupCategories(group)} autoDays={tripDays(txs)} groupId={group.id} />
+          <CategorySummary txs={scoped} currency={group.currency} name={group.name} categories={groupCategories(group)} members={group.members} mine={mine} autoDays={tripDays(txs)} groupId={group.id} />
         </>
       ) : (
         <div className="card empty"><p className="mu">Zatiaľ žiadne výdavky.</p></div>
