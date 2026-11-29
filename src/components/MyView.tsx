@@ -153,7 +153,7 @@ export function MyView({ group, txs, payments, archived, onRecord }: { group: Gr
         </div>
       )}
 
-      {hasShare && <CategorySummary txs={shareTxs} currency={group.currency} name={group.name} categories={groupCategories(group)} tools={false} title="Moje výdavky podľa kategórií" />}
+      {hasShare && <CategorySummary txs={shareTxs} currency={group.currency} name={group.name} categories={groupCategories(group)} members={group.members} mine tools={false} title="Moje výdavky podľa kategórií" />}
 
       <div className="sec tx-anchor" ref={txHead}><b>Moje transakcie</b><span className="mu small">{myTxs.length}</span></div>
       {myTxs.length ? (
