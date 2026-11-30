@@ -29,7 +29,7 @@ export function eventText(e: HistoryEvent, group: Group): string {
   const u = unit(group.currency);
   const subject = who ?? "Niekto";
   const snap = e.after ?? e.before;
-  const label = snap?.category === "settlement" ? "vyrovnanie" : snap?.type === "transfer" ? "prevod" : "výdavok";
+  const label = snap?.category === "settlement" ? "vyrovnanie" : snap?.type === "transfer" ? "prevod" : snap?.type === "withdrawal" ? "výber hotovosti" : "výdavok";
   const what = snap?.title ? `${label} ${snap.title}` : label;
   const amount = snap?.amount ? ` · ${fmt(snap.amount)} ${u}` : "";
   switch (e.action) {
@@ -59,6 +59,7 @@ export function ActivityRow({ event: e, group, href, now }: { event: HistoryEven
   const isMember = e.action === "member_added" || e.action === "member_removed" || e.action === "member_renamed";
   const isSettlement = snap?.category === "settlement";
   const isTransfer = snap?.type === "transfer";
+  const isCash = snap?.type === "withdrawal";
   const cats = groupCategories(group);
   const cat = findCategory(cats, categoryOf({ category: snap?.category ?? undefined }, cats));
   const who = group.members.find((m) => m.id === e.author)?.name;
@@ -67,7 +68,7 @@ export function ActivityRow({ event: e, group, href, now }: { event: HistoryEven
     ? "Kategórie výdavkov upravené"
     : isMember
     ? `Člen ${snap?.name ?? ""}`.trim()
-    : snap?.title || (isSettlement ? "Vyrovnanie" : isTransfer ? "Prevod" : "Výdavok");
+    : snap?.title || (isSettlement ? "Vyrovnanie" : isTransfer ? "Prevod" : isCash ? "Výber hotovosti" : "Výdavok");
   const action = isMember || isCats ? null : ACTION[e.action as keyof typeof ACTION];
   const u = unit(group.currency);
   const lines = diffs(e, u, group);
@@ -77,6 +78,7 @@ export function ActivityRow({ event: e, group, href, now }: { event: HistoryEven
   else if (isMember) tile = { cls: "e", icon: e.action === "member_added" ? "userplus" : e.action === "member_removed" ? "userminus" : "edit", size: 18 };
   else if (isSettlement) tile = { cls: "s", icon: "check2", size: 19 };
   else if (isTransfer) tile = { cls: "t", icon: "swap", size: 18 };
+  else if (isCash) tile = { cls: "t", icon: "cash", size: 18 };
   else tile = { cls: "e", style: { background: tint(cat.color, 0.16), color: cat.color }, catIcon: cat.icon, size: 18 };
 
   const cls = `rowi act${isSettlement && e.action !== "deleted" ? " settle" : ""}${e.action === "deleted" ? " gone" : ""}`;

@@ -768,7 +768,8 @@ const txPayload = (t: Transaction) => ({
 });
 
 const cleanTx = (input: NewTx): NewTx => ({ ...input, title: cleanText(input.title).slice(0, LIMITS.title), note: cleanText(input.note ?? "").slice(0, LIMITS.note) || undefined });
-const txLabel = (tx: Transaction, g?: Group) => `${tx.type === "expense" ? "Výdavok" : "Prevod"} „${tx.title}“ · ${money(tx.amount, g?.currency ?? "EUR")}`;
+const TX_LABEL = { expense: "Výdavok", transfer: "Prevod", withdrawal: "Výber hotovosti" } as const;
+const txLabel = (tx: Transaction, g?: Group) => `${TX_LABEL[tx.type] ?? "Transakcia"} „${tx.title}“ · ${money(tx.amount, g?.currency ?? "EUR")}`;
 
 /**
  * Pridá nový výdavok alebo prevod. Funguje aj bez pripojenia: zapíše sa hneď do zariadenia a na server

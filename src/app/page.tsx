@@ -36,7 +36,7 @@ export default function Home() {
   const allRows = data.groups.map((g) => {
     const txs = data.transactions.filter((t) => t.groupId === g.id);
     const bal = computeBalances(g.members, txs);
-    return { g, mine: g.meId ? bal.get(g.meId) ?? 0 : null, count: txs.length };
+    return { g, mine: g.meId ? bal.get(g.meId) ?? 0 : null, count: txs.filter((t) => t.type !== "withdrawal").length };
   });
   const rows = allRows.filter((r) => !r.g.archived);
   const archivedRows = allRows.filter((r) => r.g.archived);
