@@ -28,6 +28,7 @@ describe("failureReason", () => {
     expect(failureReason("meno už existuje")).toMatch(/už je v skupine/);
     expect(failureReason("Could not find the function public.rename_member(p_id, p_name, p_token) in the schema cache")).toMatch(/nepodporuje/);
     expect(failureReason('new row violates check constraint "transactions_type_check"')).toMatch(/výbery hotovosti/);
+    expect(failureReason('violates check constraint "members_iban_shape"')).toBe("IBAN nie je platný.");
     expect(failureReason("čokoľvek iné")).toBe("Server zmenu odmietol.");
   });
 });

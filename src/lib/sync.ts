@@ -35,6 +35,7 @@ export function failureReason(message: string): string {
   if (/predvolené kategórie/i.test(message)) return "Predvolené kategórie sa nedajú zmazať, len skryť.";
   if (/Iné sa nedá skryť/i.test(message)) return "Kategória Iné sa nedá skryť.";
   if (/neplatn[áé] kategóri|kategória je dvakrát/i.test(message)) return "Kategórie sa nepodarilo uložiť, skús to znova.";
+  if (/members_iban_shape/i.test(message)) return "IBAN nie je platný.";
   if (/transactions_type_check/i.test(message)) return "Server výbery hotovosti ešte nepodporuje (chýba aktualizácia databázy).";
   if (/could not find the function/i.test(message)) return "Server túto zmenu ešte nepodporuje (chýba aktualizácia databázy).";
   if (/_len|too long|value too long/i.test(message)) return "Text je príliš dlhý.";

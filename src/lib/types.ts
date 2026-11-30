@@ -6,6 +6,11 @@ export type SplitMode = "equal" | "exact" | "percent" | "weight";
 export interface Member {
   id: string;
   name: string;
+  /** IBAN na prijímanie platieb pri vyrovnaní (bez medzier, migrácia 011). */
+  iban?: string;
+  /** Kedy a kto naposledy zmenil IBAN; okno Zaplatiť 7 dní po zmene upozorní. */
+  ibanChangedAt?: string;
+  ibanChangedBy?: string;
 }
 
 export interface Group {
@@ -141,9 +146,9 @@ export interface HistoryEvent {
   id: string;
   groupId: string;
   txId?: string;
-  action: "created" | "updated" | "deleted" | "member_added" | "member_removed" | "member_renamed" | "categories_updated";
+  action: "created" | "updated" | "deleted" | "member_added" | "member_removed" | "member_renamed" | "categories_updated" | "member_iban_changed";
   author?: string;
-  before?: Partial<TxSnapshot> & { name?: string; categories?: Category[] | null };
-  after?: Partial<TxSnapshot> & { name?: string; categories?: Category[] | null; moved?: { id: string; label?: string; count: number }[] };
+  before?: Partial<TxSnapshot> & { name?: string; categories?: Category[] | null; iban?: string | null };
+  after?: Partial<TxSnapshot> & { name?: string; categories?: Category[] | null; iban?: string | null; moved?: { id: string; label?: string; count: number }[] };
   at: string;
 }

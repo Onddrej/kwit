@@ -6,6 +6,8 @@ import { Icon } from "./icons";
 import { LogoMark } from "./Logo";
 import { Avatar, TxRow } from "./ui";
 import { WhyPayment } from "./WhyPayment";
+import { IbanNudge } from "./IbanNudge";
+import { shortIban } from "@/lib/iban";
 import "./myview.css";
 import { groupCategories, myShareOf, myShareTxs, totalsByCategory } from "@/lib/categories";
 import { memberColor } from "@/lib/colors";
@@ -103,7 +105,7 @@ export function WhoAmICard({ group }: { group: Group }) {
 const involved = (t: Transaction, id: string) => t.payers.some((p) => p.memberId === id) || t.shares.some((s) => s.memberId === id && s.value > 0);
 
 /** Zjednodušený pohľad: moje vyrovnanie, moje výdavky podľa kategórií a moje transakcie s mojím podielom. */
-export function MyView({ group, txs, payments, archived, onRecord }: { group: Group; txs: Transaction[]; payments: Payment[]; archived?: boolean; onRecord: (p: Payment) => void }) {
+export function MyView({ group, txs, payments, archived, onRecord, onPay }: { group: Group; txs: Transaction[]; payments: Payment[]; archived?: boolean; onRecord: (p: Payment) => void; onPay: (p: Payment) => void }) {
   const me = group.meId!;
   const u = unit(group.currency);
   const name = (id: string) => group.members.find((m) => m.id === id)?.name ?? "?";
@@ -120,6 +122,8 @@ export function MyView({ group, txs, payments, archived, onRecord }: { group: Gr
     window.setTimeout(() => setFlash(false), 2800);
   };
   const mine = payments.filter((p) => p.from === me || p.to === me);
+  const owed = mine.filter((p) => p.to === me).reduce((a, p) => a + p.amount, 0);
+  const iban = (id: string) => group.members.find((m) => m.id === id)?.iban;
   const myTxs = txs.filter((t) => involved(t, me));
   const shown = showAll ? myTxs : myTxs.slice(0, 8);
   const shareTxs = myShareTxs(txs, me);
@@ -127,7 +131,8 @@ export function MyView({ group, txs, payments, archived, onRecord }: { group: Gr
 
   return (
     <>
-      <div className="sec"><b>Vyrovnanie</b></div>
+      {owed > 0 && !archived && !iban(me) && <IbanNudge group={group} owed={owed} />}
+      <div className="sec"><b>Vyrovnanie</b>{iban(me) && <span className="ib-line"><Icon name="bank" size={13} />{shortIban(iban(me)!)}</span>}</div>
       {mine.length ? (
         <div className="card list">
           {mine.map((p) => {
@@ -139,9 +144,14 @@ export function MyView({ group, txs, payments, archived, onRecord }: { group: Gr
                 <div className="pay-main">
                   <div className="pay-names"><b>{out ? `Zaplať ${name(p.to)}` : `${name(p.from)} ti dlží`}</b></div>
                   <span className={`amt pill ${out ? "neg" : "pos"}`}>{fmt(p.amount)} {u}</span>
+                  {out && (iban(p.to) ? <span className="ib-line"><Icon name="bank" size={13} />{shortIban(iban(p.to)!)}</span> : <span className="ib-none">{name(p.to)} zatiaľ nezadal(a) IBAN</span>)}
                   {out && <button type="button" className="whylink" onClick={() => setWhy(p)}>Prečo práve {name(p.to)}?</button>}
                 </div>
-                {!archived && <button className="btn sm" onClick={() => onRecord(p)}>{out ? "Zaplatené" : "Prijaté"}</button>}
+                {out && iban(p.to) ? (
+                  <button className="btn sm" onClick={() => onPay(p)}>Zaplatiť</button>
+                ) : (
+                  !archived && <button className="btn sm" onClick={() => onRecord(p)}>{out ? "Zaplatené" : "Prijaté"}</button>
+                )}
               </div>
             );
           })}

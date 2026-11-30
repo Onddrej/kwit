@@ -5,6 +5,7 @@ import { categoryChanges, categoryOf, DEFAULT_CATEGORIES, findCategory, groupCat
 import { GROUP_TONES, tint, toneIndex } from "@/lib/colors";
 import type { Group, HistoryEvent } from "@/lib/types";
 import { fmt, fmtDate, fmtDateTime, fmtWhen, unit } from "@/lib/format";
+import { shortIban } from "@/lib/iban";
 
 /** Čo sa pri úprave zmenilo (pred → po). */
 function diffs(e: HistoryEvent, u: string, group: Group): string[] {
@@ -39,6 +40,7 @@ export function eventText(e: HistoryEvent, group: Group): string {
     case "member_added": return `Pribudol člen ${e.after?.name ?? ""}`;
     case "member_removed": return `Odstránený člen ${e.before?.name ?? ""}`;
     case "member_renamed": return `Člen ${e.before?.name ?? ""} premenovaný na ${e.after?.name ?? ""}`;
+    case "member_iban_changed": return `${subject} ${e.after?.iban ? (e.before?.iban ? "zmenil(a)" : "pridal(a)") : "odstránil(a)"} IBAN člena ${e.after?.name ?? e.before?.name ?? ""}`;
     case "categories_updated": return `${subject} upravil(a) kategórie výdavkov`;
   }
 }
@@ -56,14 +58,16 @@ const ACTION: Record<"created" | "updated" | "deleted", { icon: IconName; label:
 export function ActivityRow({ event: e, group, href, now }: { event: HistoryEvent; group: Group; href?: string; now?: Date }) {
   const snap = e.after ?? e.before;
   const isCats = e.action === "categories_updated";
-  const isMember = e.action === "member_added" || e.action === "member_removed" || e.action === "member_renamed";
+  const isIban = e.action === "member_iban_changed";
+  const isMember = e.action === "member_added" || e.action === "member_removed" || e.action === "member_renamed" || isIban;
   const isSettlement = snap?.category === "settlement";
   const isTransfer = snap?.type === "transfer";
   const isCash = snap?.type === "withdrawal";
   const cats = groupCategories(group);
   const cat = findCategory(cats, categoryOf({ category: snap?.category ?? undefined }, cats));
   const who = group.members.find((m) => m.id === e.author)?.name;
-  const lead = isCats ? (who ? `${who} · správca` : "správca") : !isMember ? who : e.action === "member_added" ? "pridaný do skupiny" : e.action === "member_removed" ? "odstránený zo skupiny" : `premenovaný, predtým ${e.before?.name ?? ""}`.trim();
+  const ibanLine = (v?: string | null) => (v ? shortIban(v) : "bez IBAN");
+  const lead = isCats ? (who ? `${who} · správca` : "správca") : isIban ? `${who ?? "Niekto"} · IBAN ${ibanLine(e.before?.iban)} → ${ibanLine(e.after?.iban)}` : !isMember ? who : e.action === "member_added" ? "pridaný do skupiny" : e.action === "member_removed" ? "odstránený zo skupiny" : `premenovaný, predtým ${e.before?.name ?? ""}`.trim();
   const title = isCats
     ? "Kategórie výdavkov upravené"
     : isMember
@@ -75,6 +79,7 @@ export function ActivityRow({ event: e, group, href, now }: { event: HistoryEven
 
   let tile: { cls: string; style?: { background: string; color: string }; icon?: IconName; catIcon?: string; size: number };
   if (isCats) tile = { cls: "e", icon: "settings", size: 18 };
+  else if (isIban) tile = { cls: "e", icon: "bank", size: 18 };
   else if (isMember) tile = { cls: "e", icon: e.action === "member_added" ? "userplus" : e.action === "member_removed" ? "userminus" : "edit", size: 18 };
   else if (isSettlement) tile = { cls: "s", icon: "check2", size: 19 };
   else if (isTransfer) tile = { cls: "t", icon: "swap", size: 18 };

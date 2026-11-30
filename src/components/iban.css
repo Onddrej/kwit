@@ -1,0 +1,32 @@
+/* IBAN: pole s kontrolou, okno Zaplatiť a výzva na pridanie */
+.ib-input { font-family: ui-monospace, "Cascadia Mono", Consolas, monospace; letter-spacing: 0.02em; }
+.ib-msg { font-size: 12px; margin: 6px 4px 0; min-height: 16px; color: var(--mu); }
+.ib-msg.ok { color: var(--ac-dk); }
+.ib-msg.bad { color: var(--neg); }
+.ib-line { display: inline-flex; align-items: center; gap: 5px; font-family: ui-monospace, "Cascadia Mono", Consolas, monospace; font-size: 12px; color: var(--mu); }
+.ib-line svg { color: var(--ac); }
+.ib-none { font-size: 12px; color: var(--mu); }
+
+.ps-to { display: flex; align-items: center; gap: 10px; margin: 12px 0; }
+.ps-to .ps-amt { margin-left: auto; font-family: var(--font-head), sans-serif; font-size: 22px; font-weight: 800; font-variant-numeric: tabular-nums; }
+.ps-row { display: flex; align-items: center; gap: 10px; padding: 10px 12px; background: var(--bg); border-radius: 14px; }
+.ps-row + .ps-row { margin-top: 6px; }
+.ps-row .grow { min-width: 0; }
+.ps-lab { font-size: 11px; font-weight: 700; color: var(--mu); text-transform: uppercase; letter-spacing: 0.06em; }
+.ps-val { font-weight: 600; overflow-wrap: anywhere; user-select: all; }
+.ps-val.mono { font-family: ui-monospace, "Cascadia Mono", Consolas, monospace; font-size: 13.5px; }
+.ps-copy { margin-left: auto; color: var(--ac-dk); font-weight: 700; font-size: 12.5px; display: inline-flex; align-items: center; gap: 4px; padding: 6px 8px; border-radius: 10px; flex: none; }
+.ps-copy:active { background: var(--su2); }
+.ps-qr { display: flex; gap: 12px; align-items: center; margin-top: 12px; padding: 12px; border: 1px solid var(--ln); border-radius: 16px; }
+.ps-qr .qr { width: 112px; height: 112px; flex: none; background: #fff; }
+.ps-qr .qr svg { width: 100%; height: 100%; display: block; }
+.ps-qr b { display: block; font-size: 13.5px; }
+.ps-btns { display: flex; gap: 8px; margin-top: 14px; }
+.ps-btns .btn { flex: 1; }
+@media (min-width: 600px) { .sheet-back:has(.ps-btns) { align-items: center; } .sheet-back:has(.ps-btns) .sheet { border-radius: 24px; max-width: 420px; } }
+
+.ib-nudge { margin-top: 10px; padding: 14px; display: flex; gap: 12px; align-items: flex-start; border: 1.5px dashed var(--ac); }
+.ib-nudge .ti { background: color-mix(in srgb, var(--ac) 14%, var(--su)); color: var(--ac-dk); }
+.ib-nudge p { margin: 2px 0 10px; }
+.ib-check { display: flex; align-items: center; gap: 8px; margin-top: 8px; font-size: 13px; font-weight: 600; text-align: left; }
+.ib-check input { width: 18px; height: 18px; accent-color: var(--ac); }

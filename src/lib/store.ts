@@ -1,6 +1,7 @@
 "use client";
 
 import { money } from "./format";
+import { normalizeIban } from "./iban";
 import { cleanText, LIMITS } from "./limits";
 import { useSyncExternalStore } from "react";
 import { supabase } from "./supabase";
@@ -349,8 +350,14 @@ function fromServer(token: string, srv: Srv, prev?: Group): { group: Group; txs:
     photo: nz(g.photo),
     color: nz(g.color),
     categories: Array.isArray(g.categories) && g.categories.length ? (g.categories as Category[]) : undefined,
-    members: srv.members as Member[],
-    meId: prev?.meId && (srv.members as Member[]).some((m) => m.id === prev.meId) ? prev.meId : undefined,
+    members: (srv.members as Srv[]).map((m) => ({
+      id: m.id,
+      name: m.name,
+      ...(m.iban ? { iban: m.iban as string } : {}),
+      ...(m.ibanChangedAt ? { ibanChangedAt: m.ibanChangedAt as string } : {}),
+      ...(m.ibanChangedBy ? { ibanChangedBy: m.ibanChangedBy as string } : {}),
+    })),
+    meId: prev?.meId && (srv.members as Srv[]).some((m) => m.id === prev.meId) ? prev.meId : undefined,
     archived: g.archived,
     isOwner: g.isOwner,
     createdAt: g.createdAt,
@@ -641,6 +648,26 @@ export async function renameMember(groupId: string, memberId: string, name: stri
   setData((d) => ({
     ...d,
     groups: d.groups.map((g) => (g.id === groupId ? { ...g, members: g.members.map((m) => (m.id === memberId ? { ...m, name: n } : m)) } : g)),
+  }));
+  void sync();
+}
+
+/**
+ * Nastaví alebo zmaže (prázdny reťazec) IBAN člena. Len s pripojením (migrácia 011). Zmenu môže urobiť ktokoľvek
+ * s odkazom skupiny; server ju zapíše do histórie aktivity spolu s autorom.
+ */
+export async function setMemberIban(groupId: string, memberId: string, iban: string) {
+  const next = normalizeIban(iban) || undefined;
+  const g = byId(groupId);
+  if (!g || g.members.find((m) => m.id === memberId)?.iban === next) return;
+  await online(groupId, "set_member_iban", { p_id: memberId, p_iban: next ?? null, p_author: g.meId ?? null });
+  setData((d) => ({
+    ...d,
+    groups: d.groups.map((x) =>
+      x.id === groupId
+        ? { ...x, members: x.members.map((m) => (m.id === memberId ? { ...m, iban: next, ibanChangedAt: now(), ibanChangedBy: x.meId } : m)) }
+        : x,
+    ),
   }));
   void sync();
 }
