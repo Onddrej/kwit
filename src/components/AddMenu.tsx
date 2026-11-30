@@ -8,6 +8,7 @@ import { Popover } from "./Popover";
 import { GroupPhoto } from "./ui";
 import { fold, getRecentGroups, rememberGroup } from "@/lib/recentGroups";
 import { useData } from "@/lib/store";
+import { usesCash } from "@/lib/cash";
 
 /**
  * Tlačidlo plus: menu Nový výdavok, Nový prevod, Nová skupina.
@@ -64,7 +65,7 @@ export function AddMenu({ groupId }: { groupId?: string }) {
       >
         <Icon name="plus" />
       </button>
-      <Popover rect={rect} onClose={close} align="left" estH={view === "pick" ? 380 : 300} label="Pridať">
+      <Popover rect={rect} onClose={close} align="left" estH={view === "pick" ? 380 : 370} label="Pridať">
         <div className="am">
           {view === "menu" ? (
             <>
@@ -92,6 +93,12 @@ export function AddMenu({ groupId }: { groupId?: string }) {
                     <i className="am-ic tr"><Icon name="swap" size={20} /></i>
                     <span><b>Nový prevod</b><small>Jeden člen dá peniaze druhému</small></span>
                   </Link>
+                  {usesCash(current, (data?.transactions ?? []).filter((t) => t.groupId === current.id)) && (
+                    <Link className="am-act" href={`/groups/${current.id}/tx/new?type=withdrawal`} onClick={go}>
+                      <i className="am-ic tr"><Icon name="cash" size={20} /></i>
+                      <span><b>Výber hotovosti</b><small>Bankomat alebo zmenáreň, kurz aj s poplatkom</small></span>
+                    </Link>
+                  )}
                 </>
               )}
               <Link className="am-act" href="/groups/new" onClick={close}>

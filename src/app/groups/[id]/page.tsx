@@ -6,6 +6,7 @@ import { useEffect, useState } from "react";
 import { AuthorPicker } from "@/components/AuthorPicker";
 import { Select } from "@/components/Select";
 import { BubbleChart } from "@/components/BubbleChart";
+import { CashSection } from "@/components/CashSection";
 import { CategorySummary } from "@/components/CategorySummary";
 import { groupCategories } from "@/lib/categories";
 import { Icon } from "@/components/icons";
@@ -57,7 +58,7 @@ export default function GroupPage() {
       </main>
     );
 
-  const { group, txs, balances, payments } = view;
+  const { group, txs, all, balances, payments } = view;
   const u = unit(group.currency);
   const name = (mid: string) => group.members.find((m) => m.id === mid)?.name ?? "?";
   // zjednodušený pohľad má zmysel len pri skupine s viac než jedným členom
@@ -127,6 +128,7 @@ export default function GroupPage() {
       )}
 
       {mine && group.meId && <MyView group={group} txs={txs} payments={payments} archived={group.archived} onRecord={setConfirm} />}
+      {mine && group.meId && <CashSection group={group} all={all} />}
 
       {!mine && (
         <>
@@ -159,6 +161,8 @@ export default function GroupPage() {
             ) : (
               <div className="card" style={{ padding: 14, display: "flex", alignItems: "center", gap: 12 }}><LogoMark anim="settled-once" tone="green" size={32} /><span className="mu">Nikto nikomu nič nedlží.</span></div>
             )}
+
+            <CashSection group={group} all={all} />
 
             <CategorySummary txs={txs} currency={group.currency} name={group.name} categories={groupCategories(group)} tools={false} />
 

@@ -61,6 +61,10 @@ export interface Payer {
   amount: Cents;
   /** Len pri viacerých platiteľoch výdavku v cudzej mene: koľko zaplatil v tej mene (v centoch), ako to zadal. */
   orig?: Cents;
+  /** Výdavok v cudzej mene zaplatený z hotovosti tohto člena (z jeho výberov), nie kartou. */
+  cash?: boolean;
+  /** Len pri výbere hotovosti: poplatok bankomatu v cudzej mene (v centoch). Je už v kurze, slúži na zobrazenie. */
+  fee?: Cents;
 }
 
 /**
@@ -81,10 +85,16 @@ export type CategoryId = string;
 /** Prevody zaznamenané z navrhovaného vyrovnania majú kategóriu "settlement". */
 export type TxCategory = CategoryId;
 
+/**
+ * Typ transakcie. `withdrawal` je výber hotovosti v cudzej mene: platiteľ aj podiel je ten istý člen s rovnakou
+ * sumou (zostatky sa nemenia), `amount` je suma z účtu v mene skupiny, `originalAmount` hotovosť v ruke.
+ */
+export type TxType = "expense" | "transfer" | "withdrawal";
+
 export interface Transaction {
   id: string;
   groupId: string;
-  type: "expense" | "transfer";
+  type: TxType;
   /** Kategória výdavku; chýba pri prevodoch a pri starších záznamoch (berie sa ako "other"). */
   category?: TxCategory;
   title: string;
@@ -118,7 +128,7 @@ export interface Payment {
 /** Zjednodušený obraz transakcie v histórii zmien. */
 export interface TxSnapshot {
   title: string;
-  type: "expense" | "transfer";
+  type: TxType;
   category?: TxCategory | null;
   date: string;
   amount: Cents;

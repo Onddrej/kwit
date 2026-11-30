@@ -15,7 +15,7 @@ export function transactionsCsv(group: Group, txs: Transaction[]): string {
   for (const t of [...txs].sort((a, b) => a.date.localeCompare(b.date))) {
     rows.push([
       t.date,
-      t.type === "expense" ? "Výdavok" : "Prevod",
+      t.type === "expense" ? "Výdavok" : t.type === "withdrawal" ? "Výber hotovosti" : "Prevod",
       t.type === "expense" ? findCategory(cats, categoryOf(t, cats)).label : "",
       t.title,
       t.note ?? "",
@@ -23,7 +23,7 @@ export function transactionsCsv(group: Group, txs: Transaction[]): string {
       t.originalAmount ? money(t.originalAmount) : "",
       t.originalCurrency ?? "",
       t.exchangeRate ? String(t.exchangeRate).replace(".", ",") : "",
-      t.payers.map((p) => name(p.memberId)).join(", "),
+      t.payers.map((p) => name(p.memberId) + (p.cash ? " (hotovosť)" : "")).join(", "),
       name(t.createdBy),
     ]);
   }

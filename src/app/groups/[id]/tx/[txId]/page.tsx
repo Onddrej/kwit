@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { useState } from "react";
 import { RequireAuthor } from "@/components/AuthorPicker";
+import { CashForm } from "@/components/CashForm";
 import { TxForm } from "@/components/TxForm";
 import { Header, Loading } from "@/components/ui";
 import { useData } from "@/lib/store";
@@ -30,7 +31,11 @@ export default function EditTransaction() {
   // key: pri každom novom otvorení formulár načíta aktuálnu verziu transakcie
   return (
     <RequireAuthor group={group} onCancel={() => router.back()}>
-      <TxForm key={`${tx.id}:${bfcacheId}:${rev}`} group={group} tx={tx} events={events} onReload={() => setRev((r) => r + 1)} />
+      {tx.type === "withdrawal" ? (
+        <CashForm key={`${tx.id}:${bfcacheId}`} group={group} tx={tx} events={events} />
+      ) : (
+        <TxForm key={`${tx.id}:${bfcacheId}:${rev}`} group={group} tx={tx} events={events} onReload={() => setRev((r) => r + 1)} />
+      )}
     </RequireAuthor>
   );
 }

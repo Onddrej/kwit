@@ -11,6 +11,8 @@ import { HistoryRow } from "./History";
 import { PayerPicker, SplitPicker } from "./TxPickers";
 import { Avatar, Header } from "./ui";
 import "./addflow.css";
+import "./cash.css";
+import { fmtRate } from "./CashForm";
 import { evaluate, hasOperator, memberAmount } from "@/lib/calc";
 import { CategoryEditor } from "./CategoryEditor";
 import { CategoryIcon } from "./CategoryIcon";
@@ -20,12 +22,12 @@ import { LIMITS } from "@/lib/limits";
 import { rememberGroup } from "@/lib/recentGroups";
 import { fmt, money, parseCents, today, unit } from "@/lib/format";
 import { allocate, commonBreakdown, computeSplit, exactToBase, exactWithCommon, inputPayers, inputShares, payersToBase, type SharedItem } from "@/lib/split";
-import { deleteTransaction, saveTransaction, updateTransaction, useSyncStatus } from "@/lib/store";
+import { deleteTransaction, saveTransaction, updateTransaction, useData, useSyncStatus } from "@/lib/store";
+import { cashRate, CURRENCIES, roundRate, wallets } from "@/lib/cash";
 import { sameContent } from "@/lib/sync";
 import { type CategoryId, type Group, type HistoryEvent, type Share, type SplitMode, type Transaction } from "@/lib/types";
 
 /** Meny, v ktorých sa dá zadať suma; základná mena skupiny je vždy prvá a ostatné sa na ňu prepočítajú kurzom. */
-const FOREIGN = ["EUR", "MAD", "USD", "GBP", "CZK", "PLN", "HUF", "CHF", "TRY", "EGP", "AED", "JPY", "THB"];
 const RATES_KEY = "kwit:rates";
 
 /** Kurz meny `from` voči `to` (open.er-api.com), s lokálnou zálohou pre prípad bez internetu. */
@@ -71,7 +73,7 @@ const amountFontSize = (len: number) => (len <= 8 ? 42 : len <= 12 ? 34 : len <=
 const normalizeExpr = (text: string) => [...text].reduce((e, ch) => (/^[0-9,+−×÷]$/.test(KEYMAP[ch] ?? ch) ? applyKey(e, KEYMAP[ch] ?? ch) : e), "");
 
 /** Jedna obrazovka na pridanie aj úpravu výdavku alebo prevodu (podľa návrhu Mint Fresh). */
-export function TxForm({ group, tx, events = [], initialType = "expense", onReload }: { group: Group; tx?: Transaction; events?: HistoryEvent[]; initialType?: Transaction["type"]; onReload?: () => void }) {
+export function TxForm({ group, tx, events = [], initialType = "expense", onReload }: { group: Group; tx?: Transaction; events?: HistoryEvent[]; initialType?: "expense" | "transfer"; onReload?: () => void }) {
   const router = useRouter();
   const back = `/groups/${group.id}`;
   const members = group.members;
@@ -82,7 +84,7 @@ export function TxForm({ group, tx, events = [], initialType = "expense", onRelo
   const leaveTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
   useEffect(() => () => clearTimeout(leaveTimer.current), []);
 
-  const [type, setType] = useState<Transaction["type"]>(() => tx?.type ?? initialType);
+  const [type, setType] = useState<"expense" | "transfer">(() => (tx?.type === "transfer" ? "transfer" : tx ? "expense" : initialType));
   const [title, setTitle] = useState(tx && tx.type === "expense" ? tx.title : "");
   const [note, setNote] = useState(tx?.note ?? "");
   const [date, setDate] = useState(tx?.date ?? today());
@@ -106,6 +108,10 @@ export function TxForm({ group, tx, events = [], initialType = "expense", onRelo
   const [rateNote, setRateNote] = useState("");
   const rateReq = useRef(0);
   const foreign = cur !== group.currency;
+  // výdavok v cudzej mene zaplatený z hotovosti tohto člena (z jeho výberov): kurz sa vezme z výberov
+  const [cashFrom, setCashFrom] = useState<string | null>(() => tx?.payers.find((p) => p.cash)?.memberId ?? null);
+  const data = useData();
+  const groupTxs = (data?.transactions ?? []).filter((t) => t.groupId === group.id);
   // celý formulár (delenie, platitelia, hlásenia) je v mene zadania; na menu skupiny sa prepočíta až pri uložení
   const u = unit(cur);
   const coarse = useCoarse();
@@ -122,8 +128,8 @@ export function TxForm({ group, tx, events = [], initialType = "expense", onRelo
     if (!window.matchMedia("(pointer: coarse)").matches) amountRef.current?.focus();
   }, []);
 
-  const changeCur = (c: string) => {
-    setCur(c);
+  /** Načíta trhový kurz meny `c` (pri platbe kartou alebo bez výberov hotovosti). */
+  const loadMarket = (c: string) => {
     setRate("");
     setRateNote("");
     if (c === group.currency) return;
@@ -136,6 +142,29 @@ export function TxForm({ group, tx, events = [], initialType = "expense", onRelo
         setRateNote(r.cached ? "Posledný uložený kurz (bez internetu), uprav ho podľa potreby." : "Aktuálny kurz, môžeš ho upraviť podľa skutočnej výmeny.");
       } else setRateNote("Kurz sa nepodarilo načítať, zadaj ho ručne.");
     });
+  };
+
+  const changeCur = (c: string) => {
+    setCur(c);
+    // kto platí a má v tejto mene vybratú hotovosť, platí predvolene z nej
+    const own = payerIds.length === 1 && c !== group.currency ? wallets(group, groupTxs, c, tx?.id).find((w) => w.memberId === payerIds[0]) : undefined;
+    setCashFrom(own ? own.memberId : null);
+    if (own) {
+      rateReq.current++;
+      setRateNote("");
+    } else loadMarket(c);
+  };
+
+  /** Voľba „Platené z“: hotovosť člena (nastaví aj platiteľa) alebo karta s trhovým kurzom. */
+  const pickSource = (memberId: string | null) => {
+    if (memberId === cashFrom) return;
+    setCashFrom(memberId);
+    if (memberId) {
+      rateReq.current++;
+      setRateNote("");
+      setPayerIds([memberId]);
+      setPayerAmounts({});
+    } else loadMarket(cur);
   };
 
   // platitelia výdavku
@@ -164,7 +193,7 @@ export function TxForm({ group, tx, events = [], initialType = "expense", onRelo
   const [to, setTo] = useState(tx?.type === "transfer" ? tx.shares[0]?.memberId : members.find((m) => m.id !== defaultPayer)?.id ?? "");
 
   // odchod z rozpracovaného formulára: ak sa niečo zmenilo oproti úvodnému stavu, najprv sa opýtame
-  const snapshot = JSON.stringify([type, title, note, date, category, expr, cur, rate, payerIds, payerAmounts, mode, on, values, commonOn, commonIds, items, from, to]);
+  const snapshot = JSON.stringify([type, title, note, date, category, expr, cur, rate, cashFrom, payerIds, payerAmounts, mode, on, values, commonOn, commonIds, items, from, to]);
   const [initialSnap] = useState(snapshot);
   const dirty = snapshot !== initialSnap && !saved;
   const [askLeave, setAskLeave] = useState(false);
@@ -236,6 +265,20 @@ export function TxForm({ group, tx, events = [], initialType = "expense", onRelo
   }, [router]);
 
   const typed = evaluate(expr) ?? 0;
+  // hotovosti v mene výdavku (bez tohto výdavku, ak sa upravuje)
+  const holders = foreign && type === "expense" ? wallets(group, groupTxs, cur, tx?.id) : [];
+  const cashW = holders.find((w) => w.memberId === cashFrom);
+  const autoRate = cashW ? cashRate(cashW, typed) : null;
+  const autoStr = autoRate ? String(roundRate(autoRate)).replace(".", ",") : "";
+  // pri hotovosti kurz počíta appka; pri otvorení uloženého výdavku ostáva jeho kurz, kým sa nezmení suma alebo zdroj
+  // (úprava stavu počas vykreslenia podľa zmeneného vstupu, bez efektu)
+  const autoKey = `${cashFrom}|${typed}|${cur}|${autoStr}`;
+  const [lastAutoKey, setLastAutoKey] = useState(tx ? autoKey : "");
+  if (autoKey !== lastAutoKey) {
+    setLastAutoKey(autoKey);
+    if (autoStr) setRate(autoStr);
+  }
+  const cashOverdraw = cashW && typed > Math.max(0, cashW.left) ? cashW : null;
   const rateNum = parseFloat(rate.replace(",", ".")) || 0;
   const amount = foreign ? Math.round(typed * rateNum) : typed;
   const exprInvalid = expr !== "" && evaluate(expr) === null;
@@ -301,7 +344,7 @@ export function TxForm({ group, tx, events = [], initialType = "expense", onRelo
     };
     const name = (id: string) => members.find((m) => m.id === id)?.name ?? "?";
     // sumy zadané v cudzej mene sa prepočítajú na menu skupiny tak, aby súčty presne sedeli s prepočítanou sumou
-    const savedPayers = !foreign ? payers : multiPayer ? payersToBase(amount, payers) : payers.map((p) => ({ ...p, amount }));
+    const savedPayers = !foreign ? payers : multiPayer ? payersToBase(amount, payers) : payers.map((p) => ({ ...p, amount, ...(cashW && p.memberId === cashFrom ? { cash: true } : {}) }));
     const savedShares = foreign && mode === "exact" ? exactToBase(amount, shares) : shares;
     const data = type === "expense"
       ? { ...common, type, category, title: title.trim(), payers: savedPayers, splitMode: mode, shares: savedShares }
@@ -364,6 +407,7 @@ export function TxForm({ group, tx, events = [], initialType = "expense", onRelo
     const next = payerIds.includes(id) ? payerIds.filter((x) => x !== id) : [...payerIds, id];
     if (!next.length) return;
     setPayerIds(next);
+    if (cashFrom && next.length > 1) pickSource(null);
     const parts = allocate(typed, next.map(() => 1));
     setPayerAmounts(Object.fromEntries(next.map((pid, i) => [pid, typed ? fmt(parts[i]) : ""])));
   };
@@ -494,7 +538,7 @@ export function TxForm({ group, tx, events = [], initialType = "expense", onRelo
                 ariaLabel="Mena sumy"
                 value={cur}
                 onChange={changeCur}
-                options={[group.currency, ...FOREIGN.filter((c) => c !== group.currency)].map((c) => ({ value: c, label: unit(c) }))}
+                options={[group.currency, ...CURRENCIES.filter((c) => c !== group.currency)].map((c) => ({ value: c, label: unit(c) }))}
               />
             </div>
             <div className="amtsub tn" aria-live="polite">
@@ -506,12 +550,43 @@ export function TxForm({ group, tx, events = [], initialType = "expense", onRelo
 
           {foreign && (
             <div className="card tf-fx">
+              {holders.length > 0 && (
+                <div className="cash-src" role="radiogroup" aria-label="Platené z">
+                  <span className="f-lab" style={{ margin: "0 2px 2px" }}>Platené z</span>
+                  {holders.map((w) => {
+                    const n = members.find((m) => m.id === w.memberId)?.name ?? "?";
+                    const r = cashRate(w, typed);
+                    return (
+                      <button key={w.memberId} type="button" role="radio" aria-checked={cashFrom === w.memberId} className="cash-opt" onClick={() => pickSource(w.memberId)}>
+                        <span className="cash-radio" aria-hidden="true" />
+                        <Avatar small name={n} color={memberColor(group, w.memberId)} />
+                        <span className="grow"><b>Hotovosť · {n}</b><small className={w.left < 0 ? "neg" : undefined}>zostáva {money(w.left, cur)}</small></span>
+                        {r && <span className="rt">{fmtRate(r)} {unit(group.currency)}</span>}
+                      </button>
+                    );
+                  })}
+                  <button type="button" role="radio" aria-checked={!cashW} className="cash-opt" onClick={() => pickSource(null)}>
+                    <span className="cash-radio" aria-hidden="true" />
+                    <span className="cash-ic"><Icon name="card" size={18} /></span>
+                    <span className="grow"><b>Karta alebo iný kurz</b><small>kurz z internetu, dá sa upraviť</small></span>
+                  </button>
+                </div>
+              )}
               <div className="field">
                 <label htmlFor="tx-rate">Kurz 1 {cur} =</label>
-                <input id="tx-rate" inputMode="decimal" value={rate} onChange={(e) => setRate(e.target.value)} placeholder="0,0000" />
+                <input id="tx-rate" inputMode="decimal" value={rate} readOnly={!!cashW} onChange={(e) => setRate(e.target.value)} placeholder="0,0000" />
                 <span className="mu">{group.currency}</span>
               </div>
-              {rateNote && <div className="mu small" style={{ padding: "0 14px 8px" }}>{rateNote}</div>}
+              {cashW ? (
+                <div className="mu small" style={{ padding: "0 14px 8px" }}>Kurz z výberov hotovosti vrátane poplatkov. Iný kurz zadáš cez „Karta alebo iný kurz“.</div>
+              ) : (
+                rateNote && <div className="mu small" style={{ padding: "0 14px 8px" }}>{rateNote}</div>
+              )}
+              {cashOverdraw && (
+                <div className="banner warn" style={{ margin: "0 10px 10px" }}>
+                  <Icon name="alert" size={16} /> V hotovosti ({members.find((m) => m.id === cashOverdraw.memberId)?.name}) zostáva len {money(Math.max(0, cashOverdraw.left), cur)}. Výdavok sa uloží a zostatok pôjde do mínusu. Chýba zapísaný výber?
+                </div>
+              )}
             </div>
           )}
 
@@ -526,7 +601,12 @@ export function TxForm({ group, tx, events = [], initialType = "expense", onRelo
                 <PayerPicker
                   group={group}
                   selected={payerIds}
-                  onSet={(id) => { setPayerIds([id]); setPayerAmounts({}); }}
+                  onSet={(id) => {
+                    setPayerIds([id]);
+                    setPayerAmounts({});
+                    // iný platiteľ platí zo svojej hotovosti, ak ju má; inak kartou
+                    if (cashFrom && id !== cashFrom) pickSource(holders.some((w) => w.memberId === id) ? id : null);
+                  }}
                   onToggle={togglePayer}
                 />
                 {multiPayer && (
