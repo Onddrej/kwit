@@ -27,7 +27,7 @@ revolut.me a podobné odkazy, české QR Platba a EPC QR, overenie vlastníka ú
 - Len v telefóne: ostatní by IBAN nevideli.
 
 ## Návrh
-- Migrácia `011_member_iban.sql`: stĺpce, funkcia, rozšírenie `get_group` o iban členov, nová akcia udalosti.
+- Migrácia `012_member_iban.sql`: stĺpce, funkcia, rozšírenie `get_group` o iban členov, nová akcia udalosti.
 - `Member.iban?`, `ibanChangedAt?`, `ibanChangedBy?`; `setMemberIban` v store (online, ako `renameMember`).
 - `lib/iban.ts`: normalizácia, overenie (dĺžka podľa krajiny, mod 97), formát po 4, názov banky pre SK.
 - `PayPayment` (okno Zaplatiť) z riadkov vyrovnania v MyView aj v Celá skupina.

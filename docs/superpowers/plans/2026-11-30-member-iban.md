@@ -14,7 +14,7 @@
 - IBAN smie meniť ktokoľvek s odkazom; každá zmena = udalosť `member_iban_changed` v histórii.
 - Okno Zaplatiť upozorní na zmenu IBAN 7 dní po nej („IBAN zmenil Dano 30. 11.“).
 - QR len PAY by square. Žiadne revolut.me, QR Platba ani EPC.
-- Appka musí fungovať pred spustením `011_member_iban.sql` (bez IBAN sa nič neukáže, uloženie skončí upozornením).
+- Appka musí fungovať pred spustením `012_member_iban.sql` (bez IBAN sa nič neukáže, uloženie skončí upozornením).
 - Kwit je len svetlý; texty po slovensky.
 
 ## Review Focus
@@ -39,7 +39,7 @@
 
 ### Task 2: Databáza, typy a ukladanie
 
-**Files:** Create `supabase/011_member_iban.sql`; Modify `src/lib/types.ts`, `src/lib/store.ts` (fromServer, nové `setMemberIban`), `src/lib/sync.ts` (+test), `src/components/History.tsx`, `README.md`.
+**Files:** Create `supabase/012_member_iban.sql`; Modify `src/lib/types.ts`, `src/lib/store.ts` (fromServer, nové `setMemberIban`), `src/lib/sync.ts` (+test), `src/components/History.tsx`, `README.md`.
 
 **Interfaces:**
 - Produces: `Member.iban?: string; Member.ibanChangedAt?: string; Member.ibanChangedBy?: string`; `setMemberIban(groupId: string, memberId: string, iban: string): Promise<void>` (prázdny = zmazanie); udalosť `action: "member_iban_changed"` s `before/after: { name, memberId, iban }`.

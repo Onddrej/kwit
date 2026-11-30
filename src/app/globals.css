@@ -233,7 +233,31 @@ a.rowi:active, button.rowi:active { background: #f7fbf9; }
 .row > * { flex: 1; }
 
 /* kategórie */
-.cat-row { display: flex; align-items: center; gap: 10px; padding: 7px 0; }
+.cat-row { display: flex; align-items: center; gap: 10px; padding: 7px 6px; margin: 0 -6px; width: calc(100% + 12px); border: 0; background: transparent; color: inherit; font: inherit; text-align: left; border-radius: 12px; cursor: pointer; }
+.cat-row:disabled { cursor: default; }
+.cat-row > .grow, .cat-tx > .grow { flex: 1; min-width: 0; }
+.cat-bar { display: block; }
+.cat-row[aria-expanded="true"] { background: var(--su2); }
+@media (hover: hover) { .cat-row:not(:disabled):hover { background: var(--su2); } }
+.cat-row[aria-expanded="true"] .cat-bar { background: var(--su); }
+.cat-chev { width: 16px; flex: none; color: var(--mu); display: grid; transition: transform 0.2s; }
+.cat-chev.up { transform: rotate(180deg); }
+.cat-txs { margin: 4px 0 8px 40px; padding-left: 10px; border-left: 2px solid; animation: cat-drop 0.22s ease-out; }
+@keyframes cat-drop { from { opacity: 0; transform: translateY(-4px); } }
+.cat-txs-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; font-size: 12px; color: var(--mu); padding: 2px 0 4px; }
+.cat-sort { display: flex; gap: 2px; background: var(--su2); border-radius: 9px; padding: 2px; flex: none; }
+.cat-sort button { font-size: 12px; color: var(--mu); padding: 3px 8px; border-radius: 7px; }
+.cat-sort button[aria-pressed="true"] { background: var(--su); color: var(--tx); font-weight: 600; }
+.cat-tx { display: flex; gap: 10px; align-items: center; padding: 7px 0; border-top: 1px solid var(--ln); color: inherit; }
+.cat-tx:first-of-type { border-top: 0; }
+.cat-tx b { display: block; font-size: 13.5px; }
+.cat-tx .mu { display: block; font-size: 12px; }
+.cat-tx-bar { display: block; height: 3px; border-radius: 2px; background: var(--su2); margin-top: 4px; overflow: hidden; }
+.cat-tx-bar i { display: block; height: 100%; border-radius: 2px; }
+.cat-tx-amt { font-weight: 700; font-size: 13.5px; text-align: right; flex: none; }
+.cat-tx-amt small { display: block; font-size: 11px; color: var(--mu); font-weight: 500; }
+.cat-more { color: var(--ac); font-weight: 700; font-size: 13px; padding: 8px 0 2px; }
+@media (prefers-reduced-motion: reduce) { .cat-txs { animation: none; } .cat-chev { transition: none; } }
 .cat-ico { width: 30px; height: 30px; border-radius: 10px; background: var(--su2); display: grid; place-items: center; color: var(--ac-dk); flex: none; }
 .cat-line { display: flex; justify-content: space-between; gap: 8px; font-size: 13px; }
 .cat-bar { height: 5px; border-radius: 3px; background: var(--su2); margin-top: 5px; overflow: hidden; }
@@ -431,3 +455,6 @@ a.rowi:active, button.rowi:active { background: #f7fbf9; }
 .home-word { font-family: var(--font-head), sans-serif; font-weight: 800; font-size: 26px; letter-spacing: -0.04em; color: var(--tx); }
 .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
 @media (min-width: 900px) { .home-hdr { min-height: 0; height: 22px; margin: 0; } .home-hdr > * { display: none; } }
+
+/* pozvánky kódom a prenos skupín */
+.codebox { background: var(--su2); border-radius: 14px; padding: 14px 12px; text-align: center; font-size: 28px; font-weight: 700; letter-spacing: 0.12em; font-variant-numeric: tabular-nums; user-select: all; }

@@ -14,6 +14,7 @@ import { computeBalances } from "@/lib/balances";
 import { downloadText, transactionsCsv } from "@/lib/export";
 import { cleanText, LIMITS } from "@/lib/limits";
 import { plural } from "@/lib/format";
+import { copyText } from "@/lib/clipboard";
 import { deleteGroup, forgetGroup, pendingCount, regenerateLink, setArchived, updateGroup, useData } from "@/lib/store";
 
 export default function GroupSettings() {
@@ -41,19 +42,7 @@ export default function GroupSettings() {
   };
 
   const copy = async () => {
-    try {
-      await navigator.clipboard.writeText(link);
-    } catch {
-      const ta = document.createElement("textarea");
-      ta.value = link;
-      ta.style.position = "fixed";
-      ta.style.opacity = "0";
-      document.body.appendChild(ta);
-      ta.focus();
-      ta.select();
-      document.execCommand("copy");
-      ta.remove();
-    }
+    await copyText(link);
     setCopied(true);
     setTimeout(() => setCopied(false), 3000);
   };
@@ -113,7 +102,7 @@ export default function GroupSettings() {
         <>
           <div className="sec"><b>Zdieľanie</b></div>
           <div className="card" style={{ padding: 14 }}>
-            <p className="mu small" style={{ marginBottom: 8 }}>Kto má tento odkaz, môže skupinu pozerať aj upravovať. Pošli ho členom skupiny.</p>
+            <p className="mu small" style={{ marginBottom: 8 }}>Kto má tento odkaz, môže skupinu pozerať aj upravovať. Pošli ho členom skupiny. Ak si niekto Kwit nainštaloval na plochu, odkaz vloží v appke cez Pripojiť sa ku skupine.</p>
             <div className="linkbox">{link}</div>
             <button className="btn block" style={{ marginTop: 10 }} onClick={() => void copy()}>{copied ? "✓ Odkaz skopírovaný" : "Kopírovať odkaz"}</button>
             {group.isOwner && (
