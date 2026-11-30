@@ -129,6 +129,8 @@ export interface ExactSplit {
   items: SharedItem[];
   itemParts: number[];
   itemsTotal: number;
+  /** Sumy sú ešte predvyplnené rovným dielom: nová položka sa odráta a zvyšok sa rozdelí znova. */
+  prefilled: boolean;
   saveItem: (item: SharedItem) => void;
   removeItem: (id: string) => void;
 }
@@ -167,6 +169,20 @@ function ExactProgress({ amount, exact, u }: { amount: number; exact: ExactSplit
   );
 }
 
+/** Súhrn v režime Sumy, kým nie je zadaná celková suma: koľko je zatiaľ rozpísané. */
+function ExactTally({ exact, u }: { exact: ExactSplit; u: string }) {
+  const own = exact.own.reduce<number>((a, v) => a + (v ?? 0), 0);
+  if (own + exact.itemsTotal <= 0) return null;
+  return (
+    <div className="am-prog">
+      <div className="am-prog-t tn">
+        <span>{exact.itemsTotal > 0 ? <>Zadané <b>{fmt(own)}</b> + spoločné <b>{fmt(exact.itemsTotal)}</b></> : <>Zadané <b>{fmt(own)} {u}</b></>}</span>
+        <b className="am-prog-r">Spolu {fmt(own + exact.itemsTotal)} {u}</b>
+      </div>
+    </div>
+  );
+}
+
 /** Zoznam spoločných položiek; ťuknutím na riadok sa upraví, krížik ju zruší. */
 function ItemList({ group, exact, u, onEdit }: { group: Group; exact: ExactSplit; u: string; onEdit: (it: SharedItem) => void }) {
   if (!exact.items.length) return null;
@@ -187,14 +203,18 @@ function ItemList({ group, exact, u, onEdit }: { group: Group; exact: ExactSplit
 }
 
 /** Nová alebo upravovaná spoločná položka: názov, suma a ľudia, medzi ktorých sa delí. */
-function ItemEditor({ group, exact, u, editing, onClose }: { group: Group; exact: ExactSplit; u: string; editing: SharedItem | null; onClose: () => void }) {
+function ItemEditor({ group, exact, amount, u, editing, onClose }: { group: Group; exact: ExactSplit; amount: number; u: string; editing: SharedItem | null; onClose: () => void }) {
   const [label, setLabel] = useState(editing?.label === "Položka" ? "" : editing?.label ?? "");
   const [raw, setRaw] = useState(editing ? fmt(editing.amount) : "");
   const [ids, setIds] = useState<string[]>(editing?.memberIds ?? group.members.map((m) => m.id));
   const cents = memberAmount(raw);
-  const available = Math.max(0, exact.remainder) + (editing?.amount ?? 0);
+  // bez celkovej sumy (bloček ešte nie je dopočítaný) položka nemá limit;
+  // pri predvyplnených sumách sa dá na položku použiť celý výdavok okrem ostatných položiek
+  const noTotal = amount <= 0;
+  const available = noTotal ? Infinity : exact.prefilled ? amount - exact.itemsTotal + (editing?.amount ?? 0) : Math.max(0, exact.remainder) + (editing?.amount ?? 0);
   let err = "";
   if (cents === null) err = "Skontroluj výpočet";
+  else if (!available) err = "Nič nezostáva. Najprv niekomu zníž sumu, alebo daj Vynulovať.";
   else if (cents > available) err = `Zostáva len ${fmt(available)} ${u}`;
   else if (cents > 0 && !ids.length) err = "Vyber aspoň jedného";
   const ok = !err && !!cents && ids.length > 0;
@@ -226,7 +246,9 @@ function ItemEditor({ group, exact, u, editing, onClose }: { group: Group; exact
         })}
       </div>
       <div className={`am-dock-ok tn${err ? " neg" : ""}`}>
-        {err || (cents ? `${fmt(per)} ${u} každému z ${ids.length} · zo zvyšku zostane ${fmt(available - cents)} ${u}` : "Zadaj sumu položky")}
+        {err || (cents
+          ? noTotal ? `${fmt(per)} ${u} každému z ${ids.length}` : `${fmt(per)} ${u} každému z ${ids.length} · ${exact.prefilled ? `zvyšok ${fmt(available - cents)} ${u} sa rozdelí rovným dielom medzi všetkých` : `zo zvyšku zostane ${fmt(available - cents)} ${u}`}`
+          : "Zadaj sumu položky")}
       </div>
       <button type="button" className="btn block" disabled={!ok} onClick={save}>{editing ? "Uložiť položku" : "Pridať položku"}</button>
       <button type="button" className="am-link" onClick={onClose}>Zrušiť</button>
@@ -235,15 +257,25 @@ function ItemEditor({ group, exact, u, editing, onClose }: { group: Group; exact
 }
 
 /** Spodná lišta v režime Sumy: spoločná položka, jedno tlačidlo na rozdelenie zvyšku a po ňom stav so zrušením. */
-function ExactDock({ exact, u, onAddItem }: { exact: ExactSplit; u: string; onAddItem: () => void }) {
+function ExactDock({ exact, amount, u, onAddItem }: { exact: ExactSplit; amount: number; u: string; onAddItem: () => void }) {
   const { n, total, per, extra } = commonShare(exact);
-  const addItem = exact.remainder > 0 && (
+  const addItem = (
     <button type="button" className="btn sm block am-additem" onClick={onAddItem}>+ Spoločná položka (napr. voda pre 4)</button>
   );
+  if (amount <= 0) {
+    // bloček ešte nie je dopočítaný: dá sa zadávať, kto čo mal, aj spoločné položky; zvyšok sa rieši po zadaní sumy
+    return (
+      <div className="am-dock">
+        {addItem}
+        <small className="mu">Celkovú sumu z bločku doplň, keď ju budeš vedieť. Ak potom niečo zostane (napr. tringelt), rozdelíš to tu.</small>
+      </div>
+    );
+  }
   if (!exact.commonOn) {
     if (exact.remainder <= 0) {
       return (
         <div className="am-dock">
+          {addItem}
           <div className={`am-dock-ok tn${exact.remainder < 0 ? " neg" : ""}`}>
             {exact.remainder < 0 ? `Sumy sú o ${fmt(-exact.remainder)} ${u} vyššie ako výdavok` : "Nič nezostáva, súčet súm sedí s výdavkom"}
           </div>
@@ -297,6 +329,10 @@ export function SplitPicker({ group, currency, mode, onMode, on, setOn, values, 
   else if (mode === "exact") {
     const common = exact.commonOn ? exact.common : 0;
     if (exact.own.some((v) => v === null)) { sub = "Skontroluj výpočet"; bad = true; }
+    else if (amount <= 0) {
+      const sum = exact.own.reduce<number>((a, v) => a + (v ?? 0), 0) + exact.itemsTotal;
+      sub = sum > 0 ? `Zatiaľ ${fmt(sum)} ${u} · doplň celkovú sumu` : "Zadaj sumy";
+    }
     else if (common && diff === 0) sub = `Vlastné sumy + ${fmt(common)} ${u} spoločné`;
     else if (common) { sub = "Vyber, medzi koho sa delí spoločné"; bad = true; }
     else { sub = diff === 0 ? "Súčet sedí" : diff < 0 ? `Chýba ešte ${fmt(-diff)} ${u}` : `O ${fmt(diff)} ${u} viac`; bad = diff !== 0; }
@@ -317,7 +353,9 @@ export function SplitPicker({ group, currency, mode, onMode, on, setOn, values, 
   const rem = mode === "exact" ? -diff : mode === "percent" ? 100 - pctSum : 0;
   // na pilulke stačí „Súčet sedí“, dlhší súhrn so spoločnou časťou je v riadku Delí sa
   const pill = mode === "exact" && !bad && exact.commonOn && exact.common ? "Súčet sedí" : sub;
-  const showCommon = mode === "exact" && amount > 0 && !exact.own.some((v) => v === null) && (exact.commonOn || exact.remainder > 0 || exact.items.length > 0);
+  // spodná lišta so spoločnou položkou je v režime Sumy vždy; zaškrtávanie zvyšku len keď nejaký je
+  const showDock = mode === "exact" && !exact.own.some((v) => v === null);
+  const showCommon = showDock && amount > 0 && (exact.commonOn || exact.remainder > 0 || exact.items.length > 0);
   /** Rozpis pod riadkom v režime Sumy: výsledok výpočtu a podiel zo spoločnej časti. */
   const share = commonShare(exact);
   const exactSub = (i: number, raw: string) => {
@@ -363,12 +401,13 @@ export function SplitPicker({ group, currency, mode, onMode, on, setOn, values, 
               <>
                 <button type="button" onClick={() => onMode(mode)}>Rozdeliť rovnako</button>
                 <button type="button" onClick={() => setValues({})}>Vynulovať</button>
-                {!(mode === "exact" && amount > 0) && <span className={`am-rem ${bad ? "neg" : "pos"}`}>{pill}</span>}
+                {mode !== "exact" && <span className={`am-rem ${bad ? "neg" : "pos"}`}>{pill}</span>}
               </>
             )}
           </div>
           {mode === "exact" && amount > 0 && <ExactProgress amount={amount} exact={exact} u={u} />}
-          {mode === "exact" && amount > 0 && <ItemList group={group} exact={exact} u={u} onEdit={(item) => setEditor({ item })} />}
+          {mode === "exact" && amount <= 0 && <ExactTally exact={exact} u={u} />}
+          {mode === "exact" && <ItemList group={group} exact={exact} u={u} onEdit={(item) => setEditor({ item })} />}
           {n > 6 && <Search value={q} onChange={setQ} />}
           <div className="am-list">
             {shown.map((m) => {
@@ -433,7 +472,7 @@ export function SplitPicker({ group, currency, mode, onMode, on, setOn, values, 
             })}
             {!shown.length && <div className="am-h" style={{ textTransform: "none", letterSpacing: 0 }}>Nič sa nenašlo</div>}
           </div>
-          {showCommon && (editor ? <ItemEditor key={editor.item?.id ?? "new"} group={group} exact={exact} u={u} editing={editor.item} onClose={() => setEditor(null)} /> : <ExactDock exact={exact} u={u} onAddItem={() => setEditor({ item: null })} />)}
+          {showDock && (editor ? <ItemEditor key={editor.item?.id ?? "new"} group={group} exact={exact} amount={amount} u={u} editing={editor.item} onClose={() => setEditor(null)} /> : <ExactDock exact={exact} amount={amount} u={u} onAddItem={() => setEditor({ item: null })} />)}
           <div className="am-foot"><span /><button type="button" className="am-link" onClick={close}>Hotovo</button></div>
         </div>
       </Popover>

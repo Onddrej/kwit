@@ -29,7 +29,7 @@ niesol ten, kto vyberal, a zostatok hotovosti sa musel rátať ručne.
   `originalCurrency`, `exchangeRate` = amount ÷ originalAmount, `payers = [{ memberId, amount, fee? }]`,
   `splitMode = "exact"`, `shares = [{ memberId, value: amount }]`. `fee` je poplatok v cudzej mene (len na zobrazenie).
 - Výdavok z hotovosti: jediný platiteľ s príznakom `cash: true` v `payers`. Nová databázová štruktúra netreba,
-  len migrácia `010_cash.sql` povolí typ `withdrawal`.
+  len migrácia `011_cash.sql` povolí typ `withdrawal`.
 - Zostatok hotovosti člena v mene = súčet hotovosti z výberov − súčet výdavkov v tej mene s `cash: true` u neho.
 - Kurz pre výdavok z hotovosti: míňa sa od najstaršieho výberu; ak výdavok presiahne jeden výber, kurz sa zmieša
   (vážený priemer). Nad rámec všetkých výberov sa použije kurz posledného výberu a zostatok ide do mínusu (upozornenie).
