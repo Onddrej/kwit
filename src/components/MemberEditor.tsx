@@ -6,7 +6,9 @@ import { Avatar } from "./ui";
 import { memberColor } from "@/lib/colors";
 import { fmtSigned, plural, unit } from "@/lib/format";
 import { cleanText, LIMITS, memberNameProblem } from "@/lib/limits";
-import { removeMember, renameMember, setMe } from "@/lib/store";
+import { removeMember, renameMember, setMe, setMemberIban } from "@/lib/store";
+import { formatIban } from "@/lib/iban";
+import { IbanField, ibanState } from "./IbanField";
 import type { Group, Member } from "@/lib/types";
 
 /**
@@ -15,6 +17,7 @@ import type { Group, Member } from "@/lib/types";
  */
 export function MemberEditor({ group, member, balance, txCount, onClose }: { group: Group; member: Member; balance: number; txCount: number; onClose: () => void }) {
   const [name, setName] = useState(member.name);
+  const [iban, setIban] = useState(member.iban ? formatIban(member.iban) : "");
   const [problem, setProblem] = useState("");
   const [busy, setBusy] = useState<"" | "save" | "remove">("");
   const isMe = group.meId === member.id;
@@ -38,10 +41,22 @@ export function MemberEditor({ group, member, balance, txCount, onClose }: { gro
   };
 
   const save = () => {
-    if (cleanText(name) === member.name) return onClose();
-    const p = memberNameProblem(name, group.members.filter((m) => m.id !== member.id).map((m) => m.name));
+    const nameChanged = cleanText(name) !== member.name;
+    const ib = ibanState(iban);
+    if (!ib.valid) return setProblem("IBAN nie je platný. Oprav ho alebo pole vymaž.");
+    const ibanChanged = ib.value !== (member.iban ?? "");
+    if (!nameChanged && !ibanChanged) return onClose();
+    const p = nameChanged ? memberNameProblem(name, group.members.filter((m) => m.id !== member.id).map((m) => m.name)) : "";
     setProblem(p);
-    if (!p) void run("save", () => renameMember(group.id, member.id, name), "Meno sa nepodarilo zmeniť.");
+    if (p) return;
+    void run(
+      "save",
+      async () => {
+        if (nameChanged) await renameMember(group.id, member.id, name);
+        if (ibanChanged) await setMemberIban(group.id, member.id, ib.value);
+      },
+      "Zmenu sa nepodarilo uložiť.",
+    );
   };
 
   return (
@@ -57,6 +72,10 @@ export function MemberEditor({ group, member, balance, txCount, onClose }: { gro
           <input id="me-name" value={name} maxLength={LIMITS.member} onChange={(e) => { setName(e.target.value); setProblem(""); }} enterKeyHint="done" aria-invalid={!!problem} />
         </div>
         <p className="mu small" style={{ margin: "6px 4px 0" }}>Zmena mena sa prejaví vo všetkých transakciách.</p>
+
+        <div style={{ marginTop: 12 }}>
+          <IbanField id="me-iban" label="IBAN na prijímanie platieb" value={iban} onChange={(v) => { setIban(v); setProblem(""); }} hint="Nepovinné. Uvidia ho tí, čo mu majú poslať peniaze. Zmena sa zapíše do histórie." />
+        </div>
 
         {group.meId &&
           (isMe ? (
@@ -82,7 +101,7 @@ export function MemberEditor({ group, member, balance, txCount, onClose }: { gro
 
         <div style={{ display: "flex", gap: 8, marginTop: 14 }}>
           <button type="button" className="btn soft" style={{ flex: 1 }} onClick={onClose}>Zrušiť</button>
-          <button type="submit" className="btn" style={{ flex: 2 }} disabled={!name.trim() || !!busy}>{busy === "save" ? "Ukladám…" : "Uložiť"}</button>
+          <button type="submit" className="btn" style={{ flex: 2 }} disabled={!name.trim() || !ibanState(iban).valid || !!busy}>{busy === "save" ? "Ukladám…" : "Uložiť"}</button>
         </div>
       </form>
     </div>

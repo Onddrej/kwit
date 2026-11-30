@@ -12,6 +12,7 @@ import { groupCategories } from "@/lib/categories";
 import { Icon } from "@/components/icons";
 import { LogoMark } from "@/components/Logo";
 import { ConfirmPayment } from "@/components/ConfirmPayment";
+import { PaySheet } from "@/components/PaySheet";
 import { MyBalanceCard, MyView, ScopePill, WhoAmICard } from "@/components/MyView";
 import { Avatar, GroupCover, GroupPhoto, Header, Loading, TxRow } from "@/components/ui";
 import { memberColor } from "@/lib/colors";
@@ -40,6 +41,8 @@ export default function GroupPage() {
   const [memberError, setMemberError] = useState("");
   const [askAuthor, setAskAuthor] = useState<Payment | null>(null);
   const [confirm, setConfirm] = useState<Payment | null>(null);
+  /** platba, pri ktorej je otvorené okno Zaplatiť (IBAN, QR) */
+  const [paying, setPaying] = useState<Payment | null>(null);
   /** id člena, ktorého okno „Upraviť člena“ je otvorené */
   const [editing, setEditing] = useState<string | null>(null);
 
@@ -127,7 +130,7 @@ export default function GroupPage() {
         </>
       )}
 
-      {mine && group.meId && <MyView group={group} txs={txs} payments={payments} archived={group.archived} onRecord={setConfirm} />}
+      {mine && group.meId && <MyView group={group} txs={txs} payments={payments} archived={group.archived} onRecord={setConfirm} onPay={setPaying} />}
       {mine && group.meId && <CashSection group={group} all={all} />}
 
       {!mine && (
@@ -154,6 +157,9 @@ export default function GroupPage() {
                       <div className="pay-names"><b>{name(p.from)}</b><span className="mu">→</span><b>{name(p.to)}</b></div>
                       <span className="amt pill pos">{fmt(p.amount)} {u}</span>
                     </div>
+                    {group.members.find((m) => m.id === p.to)?.iban && (
+                      <button className="btn sm soft" aria-label={`IBAN a QR pre ${name(p.to)}`} title="IBAN a QR" onClick={() => setPaying(p)}><Icon name="bank" size={16} /></button>
+                    )}
                     {!group.archived && <button className="btn sm" onClick={() => setConfirm(p)}>Zaznamenať</button>}
                   </div>
                 ))}
@@ -276,6 +282,20 @@ export default function GroupPage() {
           onConfirm={() => {
             const p = confirm;
             setConfirm(null);
+            record(p);
+          }}
+        />
+      )}
+
+      {paying && (
+        <PaySheet
+          group={group}
+          payment={paying}
+          archived={group.archived}
+          onClose={() => setPaying(null)}
+          onPaid={() => {
+            const p = paying;
+            setPaying(null);
             record(p);
           }}
         />
