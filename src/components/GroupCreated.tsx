@@ -15,7 +15,7 @@ const duration = () => (window.matchMedia("(prefers-reduced-motion: reduce)").ma
  * Oslava po vytvorení skupiny: farba skupiny sa rozleje cez obrazovku, vyskočí dlaždica skupiny s fajkou,
  * rozletia sa konfety a postupne pribudnú členovia. Potom (alebo po ťuknutí) sa zavolá onDone.
  */
-export function GroupCreated({ group, members, currency, onDone }: { group: { name: string; photo?: string; color?: number }; members: string[]; currency: string; onDone: () => void }) {
+export function GroupCreated({ group, members, currency, onDone }: { group: { name: string; photo?: string; photoThumb?: number; color?: number }; members: string[]; currency: string; onDone: () => void }) {
   useEffect(() => {
     const t = setTimeout(onDone, duration());
     return () => clearTimeout(t);

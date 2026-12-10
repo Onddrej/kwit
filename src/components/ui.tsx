@@ -22,12 +22,13 @@ export function Avatar({ name, accent, small, large, color }: { name: string; ac
   );
 }
 
-export function GroupPhoto({ group, size = 40 }: { group: Pick<Group, "name" | "photo" | "color">; size?: number }) {
+/** Štvorcová miniatúra skupiny: výrez z obálky na mieste, ktoré si správca vybral pri orezaní (photoThumb). */
+export function GroupPhoto({ group, size = 40 }: { group: Pick<Group, "name" | "photo" | "photoThumb" | "color">; size?: number }) {
   return (
     <div className="gphoto" style={{ width: size, height: size, fontSize: Math.round(size * 0.42), ...(group.photo ? {} : { background: groupTile(group), color: "#fff" }) }}>
       {group.photo ? (
         // eslint-disable-next-line @next/next/no-img-element -- lokálna data URL, next/image tu nič neprinesie
-        <img src={group.photo} alt="" />
+        <img src={group.photo} alt="" style={group.photoThumb !== undefined ? { objectPosition: `${group.photoThumb}% 50%` } : undefined} />
       ) : (
         group.name.trim().charAt(0).toUpperCase() || "?"
       )}

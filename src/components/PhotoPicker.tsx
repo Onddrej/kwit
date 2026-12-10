@@ -4,7 +4,7 @@ import { useRef, useState } from "react";
 import { Icon } from "./icons";
 import { PhotoCropper } from "./PhotoCropper";
 
-export function PhotoPicker({ value, name, onChange }: { value?: string; name: string; onChange: (v: string | undefined) => void }) {
+export function PhotoPicker({ value, name, onChange }: { value?: string; name: string; onChange: (photo: string | undefined, thumb?: number) => void }) {
   const input = useRef<HTMLInputElement>(null);
   const [pending, setPending] = useState<File | null>(null);
   return (
@@ -44,8 +44,9 @@ export function PhotoPicker({ value, name, onChange }: { value?: string; name: s
       {pending && (
         <PhotoCropper
           file={pending}
-          onDone={(url) => {
-            onChange(url);
+          name={name}
+          onDone={(url, thumb) => {
+            onChange(url, thumb);
             setPending(null);
           }}
           onCancel={() => setPending(null)}

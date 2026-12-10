@@ -382,13 +382,36 @@ a.rowi:active, button.rowi:active { background: #f7fbf9; }
 @keyframes lgwm { 0%, 30% { opacity: 0; transform: translateY(8px); } 60%, 100% { opacity: 1; transform: none; } }
 
 /* orezanie fotky */
-.crop-frame { position: relative; overflow: hidden; border-radius: 18px; background: #16231d; touch-action: none; cursor: grab; }
+.crop-frame { position: relative; overflow: hidden; border-radius: 18px; background: #16231d; touch-action: none; cursor: grab; user-select: none; -webkit-user-select: none; }
 .crop-frame:active { cursor: grabbing; }
-.crop-square { position: absolute; left: 50%; top: 0; transform: translateX(-50%); border: 2px dashed rgba(255, 255, 255, 0.9); border-radius: 30%; pointer-events: none; display: flex; align-items: flex-end; justify-content: center; box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.25); }
-.crop-square span { font-size: 10.5px; font-weight: 700; color: #fff; text-shadow: 0 1px 3px rgba(0, 0, 0, 0.6); padding-bottom: 6px; }
+.crop-square { position: absolute; top: 0; box-sizing: border-box; border: 2px dashed rgba(255, 255, 255, 0.95); border-radius: 30%; pointer-events: none; display: flex; flex-direction: column; align-items: center; justify-content: space-between; box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.25); }
+.crop-grip { pointer-events: auto; cursor: ew-resize; touch-action: none; padding: 4px 10px 10px; border-radius: 99px; }
+.crop-grip span { display: block; padding: 4px 10px; border-radius: 99px; background: rgba(255, 255, 255, 0.92); color: var(--tx); font-size: 11px; font-weight: 700; white-space: nowrap; }
+.crop-grip:focus-visible { outline: none; }
+.crop-grip:focus-visible span { outline: 2px solid var(--ac); outline-offset: 2px; }
+.crop-label { font-size: 10.5px; font-weight: 700; color: #fff; text-shadow: 0 1px 3px rgba(0, 0, 0, 0.6); padding-bottom: 6px; }
+.crop-nudge { position: absolute; width: 44px; height: 44px; display: grid; place-items: center; z-index: 1; }
+.crop-nudge span { width: 28px; height: 28px; border-radius: 50%; background: rgba(255, 255, 255, 0.9); color: var(--tx); display: grid; place-items: center; box-shadow: 0 1px 4px rgba(0, 0, 0, 0.25); }
+.crop-nudge:disabled { opacity: 0.35; cursor: default; }
+.crop-nudge.tr { right: 0; top: 0; }
+.crop-nudge.br { right: 0; bottom: 0; }
+.crop-nudge.ml { left: 0; top: calc(50% - 22px); }
+.crop-nudge.mr { right: 0; top: calc(50% - 22px); }
+.crop-hint { text-align: center; margin: 6px 0 0; min-height: 1.4em; }
+.crop-zoom { width: 34px; text-align: right; font-weight: 700; font-variant-numeric: tabular-nums; }
+.crop-prev { margin-top: 14px; }
+.crop-prev-h { text-align: left; font-size: 11px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: #4f6b61; margin-bottom: 8px; }
+.crop-prev-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.crop-prev-box { background: var(--bg); border-radius: 16px; padding: 10px; display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.crop-prev-row { display: flex; align-items: center; gap: 10px; padding: 8px; border-radius: 14px; background: var(--su); min-width: 0; }
+.crop-prev-row b { font-size: 13px; min-width: 0; }
+.crop-mini { position: relative; overflow: hidden; border-radius: 30%; background: var(--su2); flex: none; }
+.crop-mini img, .crop-cover img { position: absolute; max-width: none; }
+.crop-cover { position: relative; width: 100%; overflow: hidden; border-radius: 12px; background: var(--su2); }
+.crop-cover::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(0, 0, 0, 0) 45%, rgba(0, 0, 0, 0.55)); }
+.crop-cover b { position: absolute; z-index: 1; left: 8px; right: 8px; bottom: 6px; color: #fff; font-size: 12px; }
 .crop-ctrl { display: flex; align-items: center; gap: 12px; margin-top: 14px; }
 .crop-ctrl input[type="range"] { flex: 1; accent-color: var(--ac); }
-.crop-thumb { position: relative; overflow: hidden; border-radius: 30%; background: var(--su2); flex: none; }
 
 /* vlastný výber a výber dátumu */
 .dd-trigger { display: inline-flex; align-items: center; gap: 6px; max-width: 100%; }

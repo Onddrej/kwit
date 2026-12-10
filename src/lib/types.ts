@@ -21,6 +21,8 @@ export interface Group {
   currency: string;
   /** Voliteľná fotka skupiny ako data URL. */
   photo?: string;
+  /** Kde v obálke (16:10) leží štvorcová miniatúra zo zoznamu skupín: 0 vľavo, 50 v strede, 100 vpravo. Bez hodnoty v strede. */
+  photoThumb?: number;
   /** Farba skupiny: index 0 až 5 v GROUP_TONES. Bez hodnoty sa odvodí z názvu. */
   color?: number;
   /** Kategórie výdavkov v poradí zobrazenia. Bez hodnoty platí predvolená sada (DEFAULT_CATEGORIES). */

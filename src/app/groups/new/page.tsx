@@ -38,6 +38,7 @@ function NewGroup() {
   const [name, setName] = useState("");
   const [currency, setCurrency] = useState("EUR");
   const [photo, setPhoto] = useState<string>();
+  const [photoThumb, setPhotoThumb] = useState<number>();
   const [color, setColor] = useState<number>();
   const [memberError, setMemberError] = useState("");
   const [me, setMe] = useState("");
@@ -64,7 +65,7 @@ function NewGroup() {
   return (
     <main className="screen form">
       <Header back="/" title="Nová skupina" />
-      <PhotoPicker value={photo} name={name} onChange={setPhoto} />
+      <PhotoPicker value={photo} name={name} onChange={(p, t) => { setPhoto(p); setPhotoThumb(t); }} />
 
       <div className="card">
         <div className="field">
@@ -112,7 +113,7 @@ function NewGroup() {
           setBusy(true);
           setError("");
           try {
-            const id = await createGroup({ name: cleanText(name), currency, photo, color, members: [cleanText(me), ...others], meIndex: 0 });
+            const id = await createGroup({ name: cleanText(name), currency, photo, photoThumb, color, members: [cleanText(me), ...others], meIndex: 0 });
             router.prefetch(`/groups/${id}`);
             setCreatedId(id);
           } catch (e) {
@@ -123,7 +124,7 @@ function NewGroup() {
       >
         {busy ? "Vytváram…" : "Vytvoriť skupinu"}
       </button>
-      {createdId && <GroupCreated group={{ name: cleanText(name), photo, color }} members={[cleanText(me), ...others]} currency={currency} onDone={openCreated} />}
+      {createdId && <GroupCreated group={{ name: cleanText(name), photo, photoThumb, color }} members={[cleanText(me), ...others]} currency={currency} onDone={openCreated} />}
     </main>
   );
 }

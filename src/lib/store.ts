@@ -348,6 +348,7 @@ function fromServer(token: string, srv: Srv, prev?: Group): { group: Group; txs:
     name: g.name,
     currency: g.currency,
     photo: nz(g.photo),
+    photoThumb: nz(g.photoThumb),
     color: nz(g.color),
     categories: Array.isArray(g.categories) && g.categories.length ? (g.categories as Category[]) : undefined,
     members: (srv.members as Srv[]).map((m) => ({
@@ -561,7 +562,7 @@ const now = () => new Date().toISOString();
 const byId = (groupId: string) => load().data.groups.find((g) => g.id === groupId);
 
 /** Založí skupinu na serveri (len prihlásený správca). Vráti id skupiny. */
-export async function createGroup(input: { name: string; currency: string; photo?: string; color?: number; members: string[]; meIndex: number }): Promise<string> {
+export async function createGroup(input: { name: string; currency: string; photo?: string; photoThumb?: number; color?: number; members: string[]; meIndex: number }): Promise<string> {
   const members: Member[] = input.members.slice(0, LIMITS.members).map((name) => ({ id: id(), name: cleanText(name).slice(0, LIMITS.member) }));
   const { data, error } = await call("create_group", {
     p_name: cleanText(input.name).slice(0, LIMITS.group),
@@ -575,6 +576,7 @@ export async function createGroup(input: { name: string; currency: string; photo
   setMe(gid, members[input.meIndex]?.id);
   // farba je len ozdoba: ak sa ju nepodarí uložiť, skupina je aj tak založená
   if (input.color !== undefined) await updateGroup(gid, { color: input.color }).catch(() => {});
+  if (input.photo && input.photoThumb !== undefined && input.photoThumb !== 50) await updateGroup(gid, { photoThumb: input.photoThumb }).catch(() => {});
   return gid;
 }
 
@@ -583,8 +585,11 @@ export function setMe(groupId: string, memberId: string | undefined) {
   setData((d) => ({ ...d, groups: d.groups.map((g) => (g.id === groupId ? { ...g, meId: memberId } : g)) }));
 }
 
-/** Zmení názov, fotku alebo farbu skupiny. Len s pripojením. Mena sa po založení nemení, preto tu chýba. */
-export async function updateGroup(groupId: string, patch: Partial<Pick<Group, "name" | "photo" | "color">>) {
+/**
+ * Zmení názov, fotku (aj s polohou miniatúry) alebo farbu skupiny. Len s pripojením. Mena sa po založení nemení,
+ * preto tu chýba.
+ */
+export async function updateGroup(groupId: string, patch: Partial<Pick<Group, "name" | "photo" | "photoThumb" | "color">>) {
   const g = byId(groupId);
   if (!g) return;
   if (typeof patch.name === "string") {
@@ -595,6 +600,15 @@ export async function updateGroup(groupId: string, patch: Partial<Pick<Group, "n
   const next = { ...g, ...patch };
   if ("name" in patch || "photo" in patch) await online(groupId, "update_group", { p_name: next.name, p_currency: g.currency, p_photo: next.photo ?? null });
   if (typeof patch.color === "number") await online(groupId, "set_group_color", { p_color: patch.color });
+  if (typeof patch.photoThumb === "number" && next.photo) {
+    try {
+      await online(groupId, "set_group_photo_thumb", { p_thumb: Math.round(Math.min(100, Math.max(0, patch.photoThumb))) });
+    } catch (e) {
+      // bez migrácie 014 server funkciu nepozná: fotka je uložená, miniatúra ostane zo stredu ako doteraz
+      if (!(e instanceof Error && /aktualizácia databázy/.test(e.message))) throw e;
+      patch = { ...patch, photoThumb: undefined };
+    }
+  }
   setData((d) => ({ ...d, groups: d.groups.map((x) => (x.id === groupId ? { ...x, ...patch } : x)) }));
   void sync();
 }

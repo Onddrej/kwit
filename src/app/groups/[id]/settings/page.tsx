@@ -50,7 +50,7 @@ export default function GroupSettings() {
   return (
     <main className="screen form">
       <Header back={`/groups/${id}`} title="Nastavenia skupiny" />
-      <PhotoPicker value={group.photo} name={group.name} onChange={(photo) => void run(() => updateGroup(id, { photo }))} />
+      <PhotoPicker value={group.photo} name={group.name} onChange={(photo, photoThumb) => void run(() => updateGroup(id, { photo, photoThumb }))} />
       <div className="card">
         <div className="field">
           <label htmlFor="s-name">Názov</label>
