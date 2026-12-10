@@ -4,7 +4,7 @@ import { useState, useSyncExternalStore } from "react";
 import { detectPlatform, isStandalone, promptInstall, useCanInstall, type Platform } from "@/lib/install";
 import { Icon } from "./icons";
 
-const STEPS: Record<Platform, { label: string; steps: string[] }> = {
+export const INSTALL_STEPS: Record<Platform, { label: string; steps: string[] }> = {
   ios: {
     label: "iPhone a iPad",
     steps: ["Otvor Kwit v Safari.", "Ťukni na tlačidlo Zdieľať (štvorec so šípkou nahor).", "Vyber Pridať na plochu a potvrď."],
@@ -37,7 +37,7 @@ export function InstallCard() {
     );
   }
 
-  const info = STEPS[platform];
+  const info = INSTALL_STEPS[platform];
   return (
     <div className="card install" style={{ marginTop: 12 }}>
       <div className="install-head">

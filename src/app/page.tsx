@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useState } from "react";
 import { Icon } from "@/components/icons";
 import { LogoMark } from "@/components/Logo";
+import { InstallNudge } from "@/components/InstallNudge";
 import { GroupPhoto, Loading } from "@/components/ui";
 import { computeBalances } from "@/lib/balances";
 import { money, moneySigned, plural } from "@/lib/format";
@@ -94,6 +95,7 @@ export default function Home() {
           ) : (
             <div className="card empty"><p className="mu">Všetky skupiny sú v archíve.</p></div>
           )}
+          <InstallNudge canTransfer={data.groups.some((g) => g.token)} />
           <div className="row" style={{ marginTop: 14, gap: 8 }}>
             <Link href="/groups/new" className="btn ghost">+ Nová skupina</Link>
             <Link href="/join" className="btn soft">Pripojiť sa</Link>

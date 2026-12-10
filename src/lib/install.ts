@@ -64,3 +64,40 @@ export function detectPlatform(): Platform {
 export function isStandalone(): boolean {
   return window.matchMedia("(display-mode: standalone)").matches || (navigator as Navigator & { standalone?: boolean }).standalone === true;
 }
+
+/* ---------- výzva na inštaláciu na domovskej obrazovke ---------- */
+
+const LATER_KEY = "kwit:install-later";
+const LATER_MS = 30 * 24 * 60 * 60 * 1000;
+const laterSubs = new Set<() => void>();
+
+function hiddenNow(): boolean {
+  try {
+    const until = Number(localStorage.getItem(LATER_KEY));
+    return Number.isFinite(until) && Date.now() < until;
+  } catch {
+    return false;
+  }
+}
+
+/** Skryje výzvu „Kwit ako aplikácia“ na 30 dní (Teraz nie, alebo inštalácia je vybavená). */
+export function hideInstallNudge() {
+  try {
+    localStorage.setItem(LATER_KEY, String(Date.now() + LATER_MS));
+  } catch {
+    /* súkromné okno: výzva sa skryje len do zatvorenia stránky */
+  }
+  laterSubs.forEach((f) => f());
+}
+
+/** True, kým má byť výzva na inštaláciu skrytá. Na serveri true, aby pri načítaní nebliklo. */
+export function useInstallNudgeHidden(): boolean {
+  return useSyncExternalStore(
+    (cb) => {
+      laterSubs.add(cb);
+      return () => laterSubs.delete(cb);
+    },
+    hiddenNow,
+    () => true,
+  );
+}
