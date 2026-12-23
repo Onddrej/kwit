@@ -10,6 +10,7 @@ const PATHS = {
   back: "M5 12l14 0 M5 12l6 6 M5 12l6 -6",
   close: "M18 6l-12 12 M6 6l12 12",
   chev: "M9 6l6 6l-6 6",
+  grip: "M9 6h.01 M15 6h.01 M9 12h.01 M15 12h.01 M9 18h.01 M15 18h.01",
   check: "M5 12l5 5l10 -10",
   check2: "M7 12l5 5l10 -10 M2 12l5 5m5 -5l5 -5",
   swap: "M7 10h14l-4 -4 M17 14h-14l4 4",

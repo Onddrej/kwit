@@ -6,6 +6,7 @@ import { Icon } from "./icons";
 import "./addflow.css";
 import { Popover } from "./Popover";
 import { GroupPhoto } from "./ui";
+import { sortGroups, useGroupOrder } from "@/lib/groupOrder";
 import { fold, getRecentGroups, rememberGroup } from "@/lib/recentGroups";
 import { useData } from "@/lib/store";
 import { usesCash } from "@/lib/cash";
@@ -16,6 +17,7 @@ import { usesCash } from "@/lib/cash";
  */
 export function AddMenu({ groupId }: { groupId?: string }) {
   const data = useData();
+  const order = useGroupOrder();
   const btn = useRef<HTMLButtonElement>(null);
   const [rect, setRect] = useState<DOMRect | null>(null);
   const [view, setView] = useState<"menu" | "pick">("menu");
@@ -23,7 +25,7 @@ export function AddMenu({ groupId }: { groupId?: string }) {
   const [recent, setRecent] = useState<string[]>([]);
   const [picked, setPicked] = useState<string | null>(null);
 
-  const groups = (data?.groups ?? []).filter((g) => !g.archived);
+  const groups = sortGroups(data?.groups ?? [], order).filter((g) => !g.archived);
   const fixed = groupId ? groups.find((g) => g.id === groupId) : undefined;
   const current = fixed ?? groups.find((g) => g.id === picked) ?? groups.find((g) => g.id === recent[0]) ?? groups[0];
   const canPick = !fixed && groups.length > 1;

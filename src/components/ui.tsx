@@ -12,6 +12,7 @@ import { CategoryIcon } from "./CategoryIcon";
 import { groupBanner, groupTile, tint } from "@/lib/colors";
 import { useData } from "@/lib/store";
 import { fmt, fmtDate, unit } from "@/lib/format";
+import { sortGroups, useGroupOrder } from "@/lib/groupOrder";
 import { getRecentGroups } from "@/lib/recentGroups";
 import { type Category, type Cents, type Group, type Member, type Transaction } from "@/lib/types";
 
@@ -82,6 +83,7 @@ export function BottomNav({ active, groupId }: { active: "groups" | "activity" |
   const router = useRouter();
   const { user } = useUser();
   const data = useData();
+  const order = useGroupOrder();
   const meGroup = data?.groups.find((g) => g.meId);
   const meName = meGroup?.members.find((m) => m.id === meGroup.meId)?.name ?? user?.email?.split("@")[0] ?? "";
   // skratka N: nový výdavok v otvorenej alebo naposledy použitej skupine (len mimo písacích polí)
@@ -91,7 +93,7 @@ export function BottomNav({ active, groupId }: { active: "groups" | "activity" |
       const t = e.target as HTMLElement | null;
       if (t && (t.tagName === "INPUT" || t.tagName === "TEXTAREA" || t.tagName === "SELECT" || t.isContentEditable)) return;
       if (document.querySelector(".pop")) return;
-      const groups = (data?.groups ?? []).filter((g) => !g.archived);
+      const groups = sortGroups(data?.groups ?? [], order).filter((g) => !g.archived);
       const target = groups.find((g) => g.id === groupId) ?? groups.find((g) => g.id === getRecentGroups()[0]) ?? groups[0];
       if (!target) return;
       e.preventDefault();
@@ -99,7 +101,7 @@ export function BottomNav({ active, groupId }: { active: "groups" | "activity" |
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [data, groupId, router]);
+  }, [data, groupId, order, router]);
   const item = (key: typeof active, href: string, icon: IconName, label: string) => (
     <Link href={href} data-k={key} className={active === key ? "on" : ""}>
       <Icon name={icon} />
