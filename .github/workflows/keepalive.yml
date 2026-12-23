@@ -1,22 +1,32 @@
-# Udrží Supabase projekt aktívny: bezplatný plán ho po 7 dňoch nečinnosti pozastaví.
-# Raz za 2 dni zavolá funkciu v databáze (neplatný odkaz vráti null, nič sa nemení ani nevytvára).
+# Udrží Supabase projekt aktívny: bezplatný plán ho pozastaví pri nízkej aktivite za 7 dní.
+# Jedna požiadavka raz za 2 dni nestačila (pauza 12/2026), Supabase odporúča aspoň pár denne.
+# Každých 6 hodín preto 5-krát zavolá funkciu v databáze (neplatný odkaz vráti null, nič sa nemení ani nevytvára).
 name: supabase-keepalive
 
 on:
   schedule:
-    - cron: "17 6 */2 * *"
+    - cron: "17 */6 * * *"
   workflow_dispatch:
 
 jobs:
   ping:
     runs-on: ubuntu-latest
+    timeout-minutes: 5
     steps:
       - name: Zavolať databázu
         run: |
-          code=$(curl -s -o /tmp/out.txt -w '%{http_code}' -X POST \
-            "https://sivswvyujfapczqghena.supabase.co/rest/v1/rpc/get_group" \
-            -H "apikey: sb_publishable_W82C1t4KIU_3VjIMfRg4zQ_O_bsRnW-" \
-            -H "Content-Type: application/json" \
-            -d '{"p_token":"keepalive"}')
-          echo "HTTP $code: $(cat /tmp/out.txt)"
-          test "$code" = "200"
+          failed=0
+          for i in 1 2 3 4 5; do
+            code=$(curl -sS -m 20 -o /tmp/out.txt -w '%{http_code}' -X POST \
+              "https://sivswvyujfapczqghena.supabase.co/rest/v1/rpc/get_group" \
+              -H "apikey: sb_publishable_W82C1t4KIU_3VjIMfRg4zQ_O_bsRnW-" \
+              -H "Content-Type: application/json" \
+              -d '{"p_token":"keepalive"}') || true
+            echo "$i: HTTP $code"
+            if [ "$code" != "200" ]; then
+              cat /tmp/out.txt 2>/dev/null || true
+              failed=1
+            fi
+            sleep 3
+          done
+          exit $failed
