@@ -673,7 +673,7 @@ export function TxForm({ group, tx, events = [], initialType = "expense", onRelo
                   <div className="mu small" style={{ marginBottom: 4 }}>Od</div>
                   <Select variant="chip-on" ariaLabel="Od" value={from} onChange={setFrom} options={members.map((m) => ({ value: m.id, label: m.name }))} />
                 </div>
-                <span className="mu"><Icon name="swap" /></span>
+                <button type="button" className="icon-btn mu" onClick={() => { setFrom(to); setTo(from); }} aria-label="Vymeniť odosielateľa a príjemcu" title="Vymeniť odosielateľa a príjemcu"><Icon name="swap" /></button>
                 <div className="center" style={{ flex: 1 }}>
                   <div className="mu small" style={{ marginBottom: 4 }}>Komu</div>
                   <Select variant="chip-on" ariaLabel="Komu" value={to} onChange={setTo} options={members.map((m) => ({ value: m.id, label: m.name }))} />
