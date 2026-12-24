@@ -7,6 +7,7 @@ import { CategoryIcon, categoryTileStyle } from "@/components/CategoryIcon";
 import { Icon } from "@/components/icons";
 import { Header, Loading } from "@/components/ui";
 import "@/components/categories.css";
+import { ask } from "@/lib/ask";
 import { categoryUsage, groupCategories, isBuiltin, isDefaultLook, moveCategory, restoreDefaults } from "@/lib/categories";
 import { plural } from "@/lib/format";
 import { LIMITS } from "@/lib/limits";
@@ -143,8 +144,8 @@ export default function GroupCategories() {
             className="btn soft block"
             style={{ marginTop: 24 }}
             disabled={busy}
-            onClick={() => {
-              if (confirm("Obnoviť predvolené kategórie? Vrátia sa ich pôvodné názvy, farby, ikony a poradie a skryté sa znova zobrazia. Vlastné kategórie ostanú.")) void run(restoreDefaults(cats));
+            onClick={async () => {
+              if (await ask({ title: "Obnoviť predvolené kategórie?", text: "Vrátia sa ich pôvodné názvy, farby, ikony a poradie a skryté sa znova zobrazia. Vlastné kategórie ostanú.", yes: "Obnoviť" })) void run(restoreDefaults(cats));
             }}
           >
             <Icon name="reset" size={17} /> Obnoviť predvolené

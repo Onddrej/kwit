@@ -1,7 +1,7 @@
 "use client";
 
 import { useRef, useState } from "react";
-import { fmtDate, today } from "@/lib/format";
+import { fieldDate, fmtDate, today } from "@/lib/format";
 import { Icon } from "./icons";
 import { Popover } from "./Popover";
 
@@ -47,7 +47,7 @@ export function DatePicker({ value, onChange, id, align = "right" }: { value: st
           setRect(btn.current?.getBoundingClientRect() ?? null);
         }}
       >
-        <span className="dd-val">{value === t ? "Dnes, " : ""}{fmtDate(base, true)}</span>
+        <span className="dd-val">{fieldDate(base)}</span>
         <Icon name="calendar" size={16} />
       </button>
       <Popover rect={rect} onClose={close} align={align} estH={360} label="Výber dátumu">

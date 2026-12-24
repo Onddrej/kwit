@@ -44,7 +44,7 @@ export default function TripDetail() {
         left={<GroupPhoto group={group} />}
         title={
           <div style={{ minWidth: 0 }}>
-            <div className="big ellip" style={{ fontSize: 20 }}>{group.name}</div>
+            <div className="big ellip" style={{ fontSize: "var(--fs-xl)" }}>{group.name}</div>
             <div className="mu small">
               {dates.length ? `${fmtDate(dates[0])} – ${fmtDate(dates[dates.length - 1])} · ` : ""}{plural(days, "deň", "dni", "dní")}
             </div>
@@ -61,7 +61,7 @@ export default function TripDetail() {
             <Donut totals={totals}>
               <div>
                 <div className="mu small">{mine ? "Moje výdavky" : "Spolu"}</div>
-                <div className="big tn" style={{ fontSize: 24 }}>{fmt(total)} {u}</div>
+                <div className="big tn" style={{ fontSize: "var(--fs-xl)" }}>{fmt(total)} {u}</div>
                 <div className="mu small tn">{fmt(Math.round(total / days))} {u} / deň</div>
               </div>
             </Donut>

@@ -2,6 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
+import { ask } from "@/lib/ask";
 import { DatePicker } from "./DatePicker";
 import { HistoryRow } from "./History";
 import { Icon } from "./icons";
@@ -113,8 +114,8 @@ export function CashForm({ group, tx, events = [] }: { group: Group; tx?: Transa
     );
   };
 
-  const remove = () => {
-    if (!tx || busy || !confirm("Naozaj zmazať tento výber hotovosti? Výdavky, ktoré sa z neho platili, si kurz ponechajú.")) return;
+  const remove = async () => {
+    if (!tx || busy || !(await ask({ title: "Zmazať výber hotovosti?", text: "Výdavky, ktoré sa z neho platili, si kurz ponechajú.", yes: "Zmazať", danger: true }))) return;
     setError("");
     setBusy(true);
     deleteTransaction(tx.id).then(

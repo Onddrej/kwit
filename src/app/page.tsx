@@ -83,7 +83,7 @@ export default function Home() {
       {rows.length === 0 ? (
         <div className="card empty">
           <div className="coinbox"><LogoMark anim="float" tone="green" size={84} /></div>
-          <div className="h1" style={{ fontSize: 22 }}>Zatiaľ žiadna skupina</div>
+          <div className="h1" style={{ fontSize: "var(--fs-xl)" }}>Zatiaľ žiadna skupina</div>
           <p className="mu">Pripoj sa odkazom od správcu skupiny, alebo sa prihlás a založ vlastnú pre výlet, byt či obedy.</p>
           <Link href="/join" className="btn block lg">Pripojiť sa ku skupine</Link>
           <Link href="/groups/new" className="btn ghost block" style={{ marginTop: 8 }}>+ Nová skupina</Link>
@@ -98,7 +98,7 @@ export default function Home() {
             <div className="mu small">Tvoj celkový zostatok</div>
             {totals.map(({ currency, total, owed, owe }, i) => (
               <div key={currency} style={i ? { marginTop: 14, paddingTop: 12, borderTop: "1px solid rgba(255, 255, 255, 0.2)" } : undefined}>
-                <div className={`big tn ${total > 0 ? "pos" : total < 0 ? "neg" : ""}`} style={{ fontSize: totals.length > 1 ? 30 : 38, margin: "4px 0 12px" }}>
+                <div className={`big tn ${total > 0 ? "pos" : total < 0 ? "neg" : ""}`} style={{ fontSize: totals.length > 1 ? "var(--fs-2xl)" : "var(--fs-3xl)", margin: "4px 0 12px" }}>
                   {moneySigned(total, currency)}
                 </div>
                 <div className="row">

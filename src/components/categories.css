@@ -1,10 +1,9 @@
 /* Kategórie výdavkov: zoznam v nastaveniach skupiny a okno na úpravu kategórie. */
 
-.ce-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 6px; }
 .ce-preview { display: flex; flex-direction: column; align-items: center; gap: 8px; margin: 2px 0 14px; }
-.ce-tile { width: 60px; height: 60px; border-radius: 20px; display: grid; place-items: center; }
-.ce-preview .catchip { display: inline-flex; align-items: center; gap: 6px; padding: 7px 13px 7px 10px; border-radius: 99px; font-size: 12.5px; font-weight: 600; min-height: 34px; border: 1.5px solid transparent; color: #fff; pointer-events: none; }
-.ce-err { color: var(--neg); font-size: 12px; margin: 6px 4px 0; }
+.ce-tile { width: 60px; height: 60px; border-radius: var(--r); display: grid; place-items: center; }
+.ce-preview .catchip { display: inline-flex; align-items: center; gap: 6px; padding: 7px 13px 7px 10px; border-radius: var(--r-full); font-size: var(--fs-sm); font-weight: 600; min-height: 36px; border: 1.5px solid transparent; color: #fff; pointer-events: none; }
+.ce-err { color: var(--neg); font-size: var(--fs-sm); margin: 6px 4px 0; }
 .ce-lab { margin: 16px 4px 8px; }
 .ce-hint { margin: 8px 4px 0; }
 
@@ -13,28 +12,28 @@
 .ce-sw[aria-checked="true"] { box-shadow: 0 0 0 2px var(--su), 0 0 0 4px currentColor; }
 .ce-sw.used::after { content: ""; position: absolute; right: -2px; bottom: -2px; width: 11px; height: 11px; border-radius: 50%; background: var(--tx); border: 2px solid var(--su); }
 
-.ce-search { display: flex; align-items: center; gap: 8px; background: var(--bg); border-radius: 14px; padding: 0 12px; min-height: 44px; color: var(--mu); border: 1.5px solid transparent; }
+.ce-search { display: flex; align-items: center; gap: 8px; background: var(--bg); border-radius: var(--r-m); padding: 0 12px; min-height: 44px; color: var(--mu); border: 1.5px solid transparent; }
 .ce-search:focus-within { border-color: var(--ac); }
-.ce-search input { border: 0; outline: 0; background: none; flex: 1; min-width: 0; font-size: 14px; color: var(--tx); padding: 10px 0; }
+.ce-search input { border: 0; outline: 0; background: none; flex: 1; min-width: 0; font-size: var(--fs-base); color: var(--tx); padding: 10px 0; }
 .ce-search button { display: flex; color: var(--mu); padding: 6px; }
-.ce-igroup { display: flex; justify-content: space-between; font-size: 12px; font-weight: 700; color: #4f6b61; margin: 14px 2px 6px; }
+.ce-igroup { display: flex; justify-content: space-between; font-size: var(--fs-sm); font-weight: 700; color: var(--mu); margin: 14px 2px 6px; }
 .ce-icons { display: grid; grid-template-columns: repeat(auto-fill, minmax(40px, 1fr)); gap: 6px; }
-.ce-ic { aspect-ratio: 1; border-radius: 12px; display: grid; place-items: center; color: #4f6b61; background: var(--bg); }
-.ce-empty { text-align: center; color: var(--mu); font-size: 13px; padding: 16px 8px; }
-.ce-note { background: var(--bg); border-radius: 14px; padding: 10px 12px; font-size: 12.5px; color: #4f6b61; margin-top: 16px; }
-.ce-confirm { background: #fff6f5; border: 1px solid #f6cdc8; border-radius: 14px; padding: 12px; margin-top: 12px; font-size: 13px; display: grid; gap: 4px; }
+.ce-ic { aspect-ratio: 1; border-radius: var(--r-m); display: grid; place-items: center; color: var(--mu); background: var(--bg); }
+.ce-empty { text-align: center; color: var(--mu); font-size: var(--fs-md); padding: 16px 8px; }
+.ce-note { background: var(--bg); border-radius: var(--r-m); padding: 10px 12px; font-size: var(--fs-sm); color: var(--mu); margin-top: 16px; }
+.ce-confirm { background: var(--neg-bg); border: 1px solid var(--neg-ln); border-radius: var(--r-m); padding: 12px; margin-top: 12px; font-size: var(--fs-md); display: grid; gap: 4px; }
 .ce-acts { display: flex; gap: 8px; margin-top: 14px; flex-wrap: wrap; }
 .ce-acts .btn { flex: 1; }
 
 /* zoznam kategórií */
-.cl-tile { width: 36px; height: 36px; border-radius: 12px; display: grid; place-items: center; flex: none; }
-.cl-row .grow small { display: block; color: var(--mu); font-size: 12px; margin-top: 1px; }
+.cl-tile { width: 36px; height: 36px; border-radius: var(--r-m); display: grid; place-items: center; flex: none; }
+.cl-row .grow small { display: block; color: var(--mu); font-size: var(--fs-sm); margin-top: 1px; }
 .cl-row.hid .cl-tile { opacity: 0.5; }
 .cl-mv { display: flex; gap: 2px; }
-.cl-mv button { width: 34px; height: 34px; border-radius: 10px; display: grid; place-items: center; color: var(--mu); background: var(--bg); }
+.cl-mv button { width: 34px; height: 34px; border-radius: var(--r-s); display: grid; place-items: center; color: var(--mu); background: var(--bg); }
 .cl-mv button:disabled { opacity: 0.35; cursor: default; }
-.cl-lock { display: flex; gap: 8px; align-items: center; background: var(--su2); color: #4f6b61; border-radius: 14px; padding: 10px 12px; font-size: 12.5px; }
-.tag.ok { background: #dff3ea; color: var(--ac-dk); }
+.cl-lock { display: flex; gap: 8px; align-items: center; background: var(--su2); color: var(--mu); border-radius: var(--r-m); padding: 10px 12px; font-size: var(--fs-sm); }
+.tag.ok { background: var(--ac-bg); color: var(--ac-dk); }
 .cat-strip { display: flex; gap: 4px; flex-wrap: wrap; margin-bottom: 8px; }
-.cat-strip span { width: 26px; height: 26px; border-radius: 9px; display: grid; place-items: center; }
+.cat-strip span { width: 26px; height: 26px; border-radius: var(--r-s); display: grid; place-items: center; }
 .catchip.add { border: 1.5px dashed var(--ac); color: var(--ac); background: transparent; }

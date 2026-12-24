@@ -7,6 +7,7 @@ import { InstallCard } from "@/components/InstallCard";
 import { TransferCard } from "@/components/TransferCard";
 import { LogoMark } from "@/components/Logo";
 import { Header, Loading } from "@/components/ui";
+import { ask } from "@/lib/ask";
 import { sendLoginLink, signOut, useUser } from "@/lib/auth";
 import { plural } from "@/lib/format";
 import { pendingCount, resetAll, useData } from "@/lib/store";
@@ -34,7 +35,7 @@ export default function Profile() {
       {user ? (
         <div className="card" style={{ padding: 16 }}>
           <div className="mu small">Prihlásený správca</div>
-          <b style={{ fontSize: 16 }}>{user.email}</b>
+          <b style={{ fontSize: "var(--fs-base)" }}>{user.email}</b>
           <p className="mu small" style={{ marginTop: 6 }}>Skupiny, ktoré založíš, uvidíš po prihlásení aj v iných zariadeniach.</p>
           <button className="btn soft block" style={{ marginTop: 12 }} onClick={() => void signOut()}>Odhlásiť sa</button>
         </div>
@@ -72,12 +73,12 @@ export default function Profile() {
       <button
         className="btn red block"
         style={{ marginTop: 16 }}
-        onClick={() => {
+        onClick={async () => {
           const n = pendingCount();
           const text = n
-            ? `Na odoslanie ešte čaká ${plural(n, "zmena", "zmeny", "zmien")}. Ak dáta odstrániš teraz, tieto zmeny sa stratia. Odstrániť aj tak?`
-            : "Odstrániť skupiny z tohto zariadenia? Na serveri ostanú a vrátiš sa k nim odkazom.";
-          if (confirm(text)) {
+            ? `Na odoslanie ešte čaká ${plural(n, "zmena", "zmeny", "zmien")}. Ak dáta odstrániš teraz, tieto zmeny sa stratia.`
+            : "Skupiny na serveri ostanú a vrátiš sa k nim odkazom.";
+          if (await ask({ title: "Odstrániť dáta zo zariadenia?", text, yes: "Odstrániť dáta", danger: true })) {
             resetAll();
             router.push("/");
           }

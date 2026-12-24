@@ -10,6 +10,7 @@ import { useState } from "react";
 import { GroupColorPicker } from "@/components/GroupColorPicker";
 import { PhotoPicker } from "@/components/PhotoPicker";
 import { Header, Loading } from "@/components/ui";
+import { ask } from "@/lib/ask";
 import { computeBalances } from "@/lib/balances";
 import { downloadText, transactionsCsv } from "@/lib/export";
 import { cleanText, LIMITS } from "@/lib/limits";
@@ -109,8 +110,8 @@ export default function GroupSettings() {
               <button
                 className="btn soft block"
                 style={{ marginTop: 8 }}
-                onClick={() => {
-                  if (confirm("Vygenerovať nový odkaz? Starý prestane platiť a ostatní budú musieť dostať nový.")) void run(() => regenerateLink(id));
+                onClick={async () => {
+                  if (await ask({ title: "Vygenerovať nový odkaz?", text: "Starý odkaz prestane platiť a ostatným budeš musieť poslať nový.", yes: "Vygenerovať" })) void run(() => regenerateLink(id));
                 }}
               >
                 Vygenerovať nový odkaz
@@ -133,14 +134,14 @@ export default function GroupSettings() {
           <div className="sec"><b>Správca</b></div>
           <button
             className="btn ghost block"
-            onClick={() => {
+            onClick={async () => {
               if (!group.archived) {
                 const bal = computeBalances(group.members, data.transactions.filter((t) => t.groupId === id));
                 const open = [...bal.values()].some((v) => v !== 0);
                 const text = open
-                  ? "V skupine sú nevyrovnané dlhy. Archivovať aj tak? Bude len na čítanie a nepočíta sa do tvojho celkového zostatku."
-                  : "Archivovať skupinu? Bude len na čítanie a presunie sa do archívu.";
-                if (!confirm(text)) return;
+                  ? "V skupine sú nevyrovnané dlhy. Bude len na čítanie a nebude sa počítať do tvojho celkového zostatku."
+                  : "Bude len na čítanie a presunie sa do archívu.";
+                if (!(await ask({ title: "Archivovať skupinu?", text, note: "Z archívu ju môžeš kedykoľvek obnoviť.", yes: "Archivovať" }))) return;
               }
               void run(async () => {
                 await setArchived(id, !group.archived);
@@ -154,8 +155,10 @@ export default function GroupSettings() {
           <button
             className="btn red block"
             style={{ marginTop: 16 }}
-            onClick={() => {
-              if (confirm(`Naozaj zmazať skupinu „${group.name}“ aj so všetkými transakciami pre všetkých?`)) {
+            onClick={async () => {
+              const n = data.transactions.filter((t) => t.groupId === id).length;
+              const text = `„${group.name}“ sa zmaže všetkým členom${n ? ` aj s ${n === 1 ? "1 transakciou" : `${n} transakciami`}` : ""}.`;
+              if (await ask({ title: "Zmazať skupinu?", text, note: "Späť sa to vrátiť nedá.", yes: "Zmazať skupinu", danger: true })) {
                 void run(async () => {
                   await deleteGroup(id);
                   router.replace("/");
@@ -170,12 +173,12 @@ export default function GroupSettings() {
         <button
           className="btn red block"
           style={{ marginTop: 24 }}
-          onClick={() => {
+          onClick={async () => {
             const n = pendingCount(id);
             const text = n
-              ? `Na odoslanie ešte čaká ${plural(n, "zmena", "zmeny", "zmien")} v tejto skupine. Ak ju odstrániš teraz, stratia sa. Odstrániť aj tak?`
-              : "Odstrániť skupinu z tohto zariadenia? Vrátiš sa k nej cez odkaz.";
-            if (confirm(text)) {
+              ? `Na odoslanie ešte čaká ${plural(n, "zmena", "zmeny", "zmien")} v tejto skupine. Ak ju odstrániš teraz, stratia sa.`
+              : "Ostatní ju uvidia ďalej. Vrátiš sa k nej cez odkaz.";
+            if (await ask({ title: "Odstrániť skupinu zo zariadenia?", text, yes: "Odstrániť", danger: true })) {
               forgetGroup(id);
               router.replace("/");
             }

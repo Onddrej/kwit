@@ -1,50 +1,46 @@
 /* Zjednodušený pohľad na skupinu: prepínač, karta zostatku, výber "Kto si?" (samostatný súbor, nezasahuje do ostatných štýlov) */
 
-.sp { display: flex; background: var(--su); border: 1px solid var(--ln); border-radius: 999px; padding: 3px; margin: 12px 0 4px; }
-.sp button { flex: 1; display: flex; align-items: center; justify-content: center; gap: 7px; padding: 9px 6px; border-radius: 999px; font-weight: 700; font-size: 13px; color: var(--mu); min-width: 0; }
+.sp { display: flex; background: var(--su); border: 1px solid var(--ln); border-radius: var(--r-full); padding: 3px; margin: 12px 0 4px; }
+.sp button { flex: 1; display: flex; align-items: center; justify-content: center; gap: 7px; padding: 9px 6px; border-radius: var(--r-full); font-weight: 700; font-size: var(--fs-md); color: var(--mu); min-width: 0; }
 .sp button.on { background: var(--ac); color: #fff; }
 .sp button .ico { color: inherit; }
 
-.mb { border-radius: var(--r); padding: 16px 18px; color: #fff; margin-top: 4px; background: linear-gradient(135deg, #126b4d, #1b8f67 62%, #26a077); box-shadow: 0 16px 34px rgba(18, 107, 77, 0.2); }
-.mb.neg { background: linear-gradient(135deg, #a8433c, #d9564d); box-shadow: 0 16px 34px rgba(168, 67, 60, 0.2); }
-.mb.zero { background: linear-gradient(135deg, #5f7a6e, #7c968a); box-shadow: 0 16px 34px rgba(95, 122, 110, 0.2); }
-.mb-lab { font-size: 12.5px; opacity: 0.88; }
-.mb-amt { font-family: var(--font-head), sans-serif; font-weight: 800; font-size: 32px; letter-spacing: -0.03em; margin: 2px 0; }
-.mb-sub { font-size: 13px; opacity: 0.92; overflow-wrap: anywhere; }
+.mb { border-radius: var(--r); padding: 16px 18px; color: #fff; margin-top: 4px; background: var(--hero); box-shadow: 0 16px 34px rgba(18, 107, 77, 0.2); }
+.mb.neg { background: linear-gradient(135deg, #9c342d, #c2453c); box-shadow: 0 16px 34px rgba(168, 67, 60, 0.2); }
+.mb.zero { background: linear-gradient(135deg, #4c6458, #5f776c); box-shadow: 0 16px 34px rgba(95, 122, 110, 0.2); }
+.mb-lab { font-size: var(--fs-sm); opacity: 0.88; }
+.mb-amt { font-family: var(--font-head), sans-serif; font-weight: 800; font-size: var(--fs-2xl); letter-spacing: -0.03em; margin: 2px 0; }
+.mb-sub { font-size: var(--fs-md); opacity: 0.92; overflow-wrap: anywhere; }
 
 .who { margin: 12px 0 16px; padding: 16px; }
-.who h3 { font-size: 18px; }
+.who h3 { font-size: var(--fs-lg); }
 .who p { margin: 3px 0 12px; }
 .who-list { display: flex; flex-wrap: wrap; gap: 8px; }
-.who-m { display: inline-flex; align-items: center; gap: 8px; padding: 6px 14px 6px 6px; border-radius: 99px; background: var(--bg); font-weight: 600; font-size: 14px; max-width: 100%; min-width: 0; }
+.who-m { display: inline-flex; align-items: center; gap: 8px; padding: 6px 14px 6px 6px; border-radius: var(--r-full); background: var(--bg); font-weight: 600; font-size: var(--fs-md); max-width: 100%; min-width: 0; }
 .who-m:hover { background: var(--su2); }
-.who-more { margin-top: 12px; color: var(--ac-dk); font-weight: 700; font-size: 13.5px; padding: 6px 2px; }
+.who-more { margin-top: 12px; color: var(--ac-dk); font-weight: 700; font-size: var(--fs-md); padding: 6px 2px; }
 .who .field { margin-top: 10px; padding-left: 0; padding-right: 0; }
 
 /* potvrdenie platby */
 .cp-row { display: flex; align-items: center; gap: 10px; margin: 14px 0 10px; }
-.cp-amt { margin-left: auto; font-family: var(--font-head), sans-serif; font-size: 22px; letter-spacing: -0.02em; }
-.cp-text { font-weight: 600; font-size: 15px; overflow-wrap: anywhere; }
-.cp-btns { display: flex; gap: 8px; margin-top: 16px; }
-.cp-btns .btn { flex: 1; }
-.cp-btns .btn:last-child { flex: 2; }
+.cp-amt { margin-left: auto; font-family: var(--font-head), sans-serif; font-size: var(--fs-xl); letter-spacing: -0.02em; }
+.cp-text { font-weight: 600; font-size: var(--fs-base); overflow-wrap: anywhere; }
 
 /* vysvetlenie „Prečo práve…?" pri platbe */
-.whylink { color: var(--ac-dk); font-weight: 700; font-size: 12px; text-decoration: underline; text-underline-offset: 2px; padding: 4px 0; text-align: left; overflow-wrap: anywhere; }
-.why-p { color: #4b5a52; font-size: 13.5px; line-height: 1.4; margin-top: 8px; overflow-wrap: anywhere; }
-.why-calc { margin-top: 14px; border-radius: 16px; background: var(--bg); padding: 4px 14px; }
+.whylink { color: var(--ac-dk); font-weight: 700; font-size: var(--fs-sm); text-decoration: underline; text-underline-offset: 2px; padding: 4px 0; text-align: left; overflow-wrap: anywhere; }
+.why-p { color: var(--mu); font-size: var(--fs-md); line-height: 1.4; margin-top: 8px; overflow-wrap: anywhere; }
+.why-calc { margin-top: 14px; border-radius: var(--r-m); background: var(--bg); padding: 4px 14px; }
 .why-calc div { display: flex; justify-content: space-between; gap: 12px; padding: 9px 0; }
 .why-calc div + div { border-top: 1px solid var(--ln); }
 .why-calc span:last-child { white-space: nowrap; }
 .why-calc div:last-child { font-weight: 700; }
-.why-calc div:last-child span:last-child { color: #b23a32; }
-.why-tip { margin-top: 14px; padding: 12px 14px; border-radius: 16px; background: var(--su2); font-size: 13px; line-height: 1.4; color: #33443b; }
-.why-tip b { display: block; color: var(--tx); font-size: 13.5px; margin-bottom: 2px; }
+.why-calc div:last-child span:last-child { color: var(--neg); }
+.why-tip { margin-top: 14px; padding: 12px 14px; border-radius: var(--r-m); background: var(--su2); font-size: var(--fs-md); line-height: 1.4; color: var(--tx); }
+.why-tip b { display: block; color: var(--tx); font-size: var(--fs-md); margin-bottom: 2px; }
 .why-btns { display: flex; flex-direction: column; gap: 8px; margin-top: 18px; }
-@media (min-width: 600px) { .sheet-back:has(.why-btns) { align-items: center; } .sheet-back:has(.why-btns) .sheet { border-radius: 24px; max-width: 420px; } }
 
 /* môj podiel ako hlavná suma riadku */
-.amtcol em { font-style: normal; font-size: 10.5px; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; color: var(--ac-dk); white-space: nowrap; }
+.amtcol em { font-style: normal; font-size: var(--fs-xs); font-weight: 700; color: var(--ac-dk); white-space: nowrap; }
 
 /* po „Skontrolovať moje transakcie": rámik okolo zoznamu, riadky sa postupne rozsvietia a podiel poskočí */
 .tx-anchor { scroll-margin-top: 12px; }
@@ -60,10 +56,9 @@
 .list.flash .rowi:nth-child(7) { --d: 1.42s; }
 .list.flash .rowi:nth-child(n + 8) { --d: 1.54s; }
 @keyframes tx-ring { 0%, 70% { opacity: 1; } 100% { opacity: 0; } }
-@keyframes tx-lit { 0%, 100% { background-color: transparent; } 30% { background-color: #dff2e8; } }
+@keyframes tx-lit { 0%, 100% { background-color: transparent; } 30% { background-color: var(--ac-bg); } }
 @keyframes tx-bump { 0%, 100% { transform: scale(1); } 30% { transform: scale(1.14); } }
 @media (prefers-reduced-motion: reduce) {
   .list.flash .rowi, .list.flash .amtcol { animation: none; }
   .list.flash::after { animation: tx-ring 2.6s step-end forwards; }
 }
-@media (min-width: 600px) { .sheet-back:has(.cp-btns) { align-items: center; } .sheet-back:has(.cp-btns) .sheet { border-radius: 24px; max-width: 420px; } }

@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState, type CSSProperties, type PointerEvent } from "react";
 import { Icon, type IconName } from "./icons";
+import { Sheet, SheetButtons } from "./Sheet";
 
 const RATIO = 1.6; // 16:10, ako obálka skupiny aj banner výletu
 const OUT_W = 800;
@@ -158,111 +159,108 @@ export function PhotoCropper({ file, name, onDone, onCancel }: { file: File; nam
   );
 
   return (
-    <div className="sheet-back" role="dialog" aria-modal="true" aria-label="Orezať fotku skupiny">
-      <div className="sheet" style={{ maxWidth: 560 }}>
-        <h2 className="big" style={{ fontSize: 20 }}>Orezať fotku</h2>
-        <p className="mu small" style={{ margin: "4px 0 12px" }}>
-          Celý rámček je obálka skupiny, čiarkovaná kocka je miniatúra v zozname skupín. Fotku priblíž a posúvaj, kocku potiahni do strán za štítok.
-        </p>
-        <div
-          ref={frame}
-          className="crop-frame"
-          style={{ height: fh }}
-          onPointerDown={down}
-          onPointerMove={move}
-          onPointerUp={up}
-          onPointerCancel={up}
-          onWheel={(e) => changeZoom(zoom - e.deltaY * 0.002)}
-        >
-          {src && (
-            // eslint-disable-next-line @next/next/no-img-element -- lokálna data URL
-            <img
-              ref={imgEl}
-              src={src}
-              alt=""
-              draggable={false}
-              onLoad={(e) => setNat({ w: e.currentTarget.naturalWidth, h: e.currentTarget.naturalHeight })}
-              style={{ position: "absolute", left: shown.x, top: shown.y, width: iw, height: ih, maxWidth: "none", userSelect: "none" }}
-            />
-          )}
-          <div className="crop-square" style={{ width: fh, height: fh, left: sqx }}>
-            <span
-              className="crop-grip"
-              data-square
-              role="slider"
-              tabIndex={0}
-              aria-label="Poloha miniatúry"
-              aria-valuemin={0}
-              aria-valuemax={100}
-              aria-valuenow={Math.round(thumb * 100)}
-              aria-valuetext={thumb < 0.34 ? "vľavo" : thumb > 0.66 ? "vpravo" : "v strede"}
-              onKeyDown={(e) => {
-                if (e.key === "ArrowLeft" || e.key === "ArrowDown") setThumb((v) => clamp01(v - KEY_STEP));
-                else if (e.key === "ArrowRight" || e.key === "ArrowUp") setThumb((v) => clamp01(v + KEY_STEP));
-                else if (e.key === "Home") setThumb(0);
-                else if (e.key === "End") setThumb(1);
-                else return;
-                e.preventDefault();
-              }}
-            >
-              <span>⇆ posuň kocku</span>
-            </span>
-            <span className="crop-label">miniatúra</span>
-          </div>
-          {nat && canY && (
-            <>
-              {arrow("chevu", "Ukázať viac z hornej časti fotky", "tr", shown.y < -0.5, 0, NUDGE)}
-              {arrow("chevd", "Ukázať viac zo spodnej časti fotky", "br", shown.y > fh - ih + 0.5, 0, -NUDGE)}
-            </>
-          )}
-          {nat && canX && (
-            <>
-              {arrow("chevl", "Ukázať viac z ľavej časti fotky", "ml", shown.x < -0.5, NUDGE, 0)}
-              {arrow("chev", "Ukázať viac z pravej časti fotky", "mr", shown.x > fw - iw + 0.5, -NUDGE, 0)}
-            </>
-          )}
+    <Sheet title="Orezať fotku" wide dirty={zoom !== 1 || pos !== null || thumb !== 0.5} onClose={onCancel}>
+      <p className="mu small" style={{ margin: "4px 0 12px" }}>
+        Celý rámček je obálka skupiny, čiarkovaná kocka je miniatúra v zozname skupín. Fotku priblíž a posúvaj, kocku potiahni do strán za štítok.
+      </p>
+      <div
+        ref={frame}
+        className="crop-frame"
+        style={{ height: fh }}
+        onPointerDown={down}
+        onPointerMove={move}
+        onPointerUp={up}
+        onPointerCancel={up}
+        onWheel={(e) => changeZoom(zoom - e.deltaY * 0.002)}
+      >
+        {src && (
+          // eslint-disable-next-line @next/next/no-img-element -- lokálna data URL
+          <img
+            ref={imgEl}
+            src={src}
+            alt=""
+            draggable={false}
+            onLoad={(e) => setNat({ w: e.currentTarget.naturalWidth, h: e.currentTarget.naturalHeight })}
+            style={{ position: "absolute", left: shown.x, top: shown.y, width: iw, height: ih, maxWidth: "none", userSelect: "none" }}
+          />
+        )}
+        <div className="crop-square" style={{ width: fh, height: fh, left: sqx }}>
+          <span
+            className="crop-grip"
+            data-square
+            role="slider"
+            tabIndex={0}
+            aria-label="Poloha miniatúry"
+            aria-valuemin={0}
+            aria-valuemax={100}
+            aria-valuenow={Math.round(thumb * 100)}
+            aria-valuetext={thumb < 0.34 ? "vľavo" : thumb > 0.66 ? "vpravo" : "v strede"}
+            onKeyDown={(e) => {
+              if (e.key === "ArrowLeft" || e.key === "ArrowDown") setThumb((v) => clamp01(v - KEY_STEP));
+              else if (e.key === "ArrowRight" || e.key === "ArrowUp") setThumb((v) => clamp01(v + KEY_STEP));
+              else if (e.key === "Home") setThumb(0);
+              else if (e.key === "End") setThumb(1);
+              else return;
+              e.preventDefault();
+            }}
+          >
+            <span>⇆ posuň kocku</span>
+          </span>
+          <span className="crop-label">miniatúra</span>
         </div>
-        <p className="mu small crop-hint" aria-live="polite">{hint}</p>
+        {nat && canY && (
+          <>
+            {arrow("chevu", "Ukázať viac z hornej časti fotky", "tr", shown.y < -0.5, 0, NUDGE)}
+            {arrow("chevd", "Ukázať viac zo spodnej časti fotky", "br", shown.y > fh - ih + 0.5, 0, -NUDGE)}
+          </>
+        )}
+        {nat && canX && (
+          <>
+            {arrow("chevl", "Ukázať viac z ľavej časti fotky", "ml", shown.x < -0.5, NUDGE, 0)}
+            {arrow("chev", "Ukázať viac z pravej časti fotky", "mr", shown.x > fw - iw + 0.5, -NUDGE, 0)}
+          </>
+        )}
+      </div>
+      <p className="mu small crop-hint" aria-live="polite">{hint}</p>
 
-        <div className="crop-ctrl">
-          <label htmlFor="crop-zoom" className="mu small">Priblíženie</label>
-          <input id="crop-zoom" type="range" min={1} max={MAX_ZOOM} step={0.01} value={zoom} onChange={(e) => changeZoom(Number(e.target.value))} />
-          <span className="small crop-zoom">{zoom.toFixed(1).replace(".", ",")}×</span>
-        </div>
+      <div className="crop-ctrl">
+        <label htmlFor="crop-zoom" className="mu small">Priblíženie</label>
+        <input id="crop-zoom" type="range" min={1} max={MAX_ZOOM} step={0.01} value={zoom} onChange={(e) => changeZoom(Number(e.target.value))} />
+        <span className="small crop-zoom">{zoom.toFixed(1).replace(".", ",")}×</span>
+      </div>
 
-        <div className="crop-prev">
-          <div className="crop-prev-h">Takto to uvidia ostatní</div>
-          <div className="crop-prev-grid">
-            <div className="crop-prev-box">
-              <span className="mu small">Zoznam skupín</span>
-              <div className="crop-prev-row">
-                <div className="crop-mini" style={{ width: LIST, height: LIST }}>
-                  {src && nat && (
-                    // eslint-disable-next-line @next/next/no-img-element -- lokálna data URL
-                    <img src={src} alt="" style={listImg} />
-                  )}
-                </div>
-                <b className="ellip">{name.trim() || "Skupina"}</b>
-              </div>
-            </div>
-            <div className="crop-prev-box">
-              <span className="mu small">Detail skupiny</span>
-              <div className="crop-cover" style={{ aspectRatio: `${COVER_RATIO}` }}>
+      <div className="crop-prev">
+        <div className="crop-prev-h">Takto to uvidia ostatní</div>
+        <div className="crop-prev-grid">
+          <div className="crop-prev-box">
+            <span className="mu small">Zoznam skupín</span>
+            <div className="crop-prev-row">
+              <div className="crop-mini" style={{ width: LIST, height: LIST }}>
                 {src && nat && (
                   // eslint-disable-next-line @next/next/no-img-element -- lokálna data URL
-                  <img src={src} alt="" style={coverImg} />
+                  <img src={src} alt="" style={listImg} />
                 )}
-                <b className="ellip">{name.trim() || "Skupina"}</b>
               </div>
+              <b className="ellip">{name.trim() || "Skupina"}</b>
+            </div>
+          </div>
+          <div className="crop-prev-box">
+            <span className="mu small">Detail skupiny</span>
+            <div className="crop-cover" style={{ aspectRatio: `${COVER_RATIO}` }}>
+              {src && nat && (
+                // eslint-disable-next-line @next/next/no-img-element -- lokálna data URL
+                <img src={src} alt="" style={coverImg} />
+              )}
+              <b className="ellip">{name.trim() || "Skupina"}</b>
             </div>
           </div>
         </div>
-
-        <div style={{ display: "flex", gap: 8, marginTop: 14 }}>
-          <button className="btn soft" style={{ flex: 1 }} onClick={onCancel}>Zrušiť</button>
-          <button className="btn" style={{ flex: 2 }} onClick={save} disabled={!nat}>Použiť fotku</button>
-        </div>
       </div>
-    </div>
+
+      <SheetButtons>
+        <button type="button" className="btn soft" onClick={onCancel}>Zrušiť</button>
+        <button type="button" className="btn" onClick={save} disabled={!nat}>Použiť fotku</button>
+      </SheetButtons>
+    </Sheet>
   );
 }

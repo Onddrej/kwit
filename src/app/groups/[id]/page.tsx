@@ -111,7 +111,7 @@ export default function GroupPage() {
           left={<GroupPhoto group={group} />}
           title={
             <div style={{ minWidth: 0 }}>
-              <div className="big ellip" style={{ fontSize: 20 }}>{group.name}</div>
+              <div className="big ellip" style={{ fontSize: "var(--fs-xl)" }}>{group.name}</div>
               <div className="mu small">{plural(group.members.length, "člen", "členovia", "členov")} · {group.currency}</div>
             </div>
           }

@@ -1,9 +1,17 @@
 import { describe, expect, it } from "vitest";
-import { dayLabel, fmtWhen, localDay } from "./format";
+import { dayLabel, fieldDate, fmtWhen, localDay } from "./format";
 
 // miestne konštruktory, aby testy dávali rovnaký výsledok v každom časovom pásme
 const at = (y: number, m: number, d: number, h = 12, min = 0) => new Date(y, m - 1, d, h, min);
 const NOW = at(2026, 11, 6, 14, 30);
+
+describe("fieldDate", () => {
+  it("rok ukáže, len keď nie je tento, a dnešok označí", () => {
+    expect(fieldDate("2026-12-24", "2026-12-24")).toBe("Dnes, 24. 12.");
+    expect(fieldDate("2026-03-05", "2026-12-24")).toBe("5. 3.");
+    expect(fieldDate("2025-12-31", "2026-01-01")).toBe("31. 12. 2025");
+  });
+});
 
 describe("localDay", () => {
   it("formátuje miestny deň z Date aj z ISO času", () => {

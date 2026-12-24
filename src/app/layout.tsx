@@ -4,6 +4,7 @@ import "./globals.css";
 import "@/components/motion.css";
 import { Suspense } from "react";
 import { AppNav } from "@/components/AppNav";
+import { AskSheet } from "@/components/AskSheet";
 import { SyncProvider } from "@/components/SyncProvider";
 import { Vitals } from "@/components/Vitals";
 
@@ -36,6 +37,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
         <Suspense fallback={null}>
           <AppNav />
         </Suspense>
+        <AskSheet />
         <Vitals />
       </body>
     </html>

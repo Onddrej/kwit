@@ -41,7 +41,7 @@ export function IbanNudge({ group, owed }: { group: Group; owed: Cents }) {
       <div className="ti"><Icon name="bank" size={18} /></div>
       <div className="grow" style={{ minWidth: 0 }}>
         <b>Pridaj svoj IBAN</b>
-        <p className="mu small">Ostatní ti dlhujú {fmt(owed)} {unit(group.currency)}. S IBAN-om ti peniaze pošlú bez pýtania, číslo si skopírujú pri platbe.</p>
+        <p className="mu">Ostatní ti dlhujú {fmt(owed)} {unit(group.currency)}. S IBAN-om ti peniaze pošlú bez pýtania, číslo si skopírujú pri platbe.</p>
         {open ? (
           <form onSubmit={(e) => { e.preventDefault(); void submit(); }}>
             <IbanField id="nudge-iban" label="Tvoj IBAN" value={iban} onChange={(v) => { setIban(v); setProblem(""); }} hint={saved ? "Predvyplnený z inej skupiny v tomto telefóne." : undefined} />
@@ -53,7 +53,7 @@ export function IbanNudge({ group, owed }: { group: Group; owed: Cents }) {
             </div>
           </form>
         ) : (
-          <button type="button" className="btn sm" onClick={() => setOpen(true)}>{saved ? "Pridať uložený IBAN" : "Pridať IBAN"}</button>
+          <button type="button" className="btn sm xs" onClick={() => setOpen(true)}>{saved ? "Pridať uložený IBAN" : "Pridať IBAN"}</button>
         )}
       </div>
     </div>

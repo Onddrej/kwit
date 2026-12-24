@@ -34,6 +34,11 @@ export function fmtDate(iso: string, withYear = false): string {
   return withYear ? `${d}. ${m}. ${y}` : `${d}. ${m}.`;
 }
 
+/** Dátum do poľa formulára: "Dnes, 24. 12.", rok len keď nie je tento ("24. 12. 2025"). */
+export function fieldDate(iso: string, now: string = today()): string {
+  return `${iso === now ? "Dnes, " : ""}${fmtDate(iso, iso.slice(0, 4) !== now.slice(0, 4))}`;
+}
+
 /** Dnešný dátum v miestnom čase vo formáte YYYY-MM-DD. */
 export function today(): string {
   const d = new Date();

@@ -1,9 +1,9 @@
 /* radenie skupín ťahaním na domovskej obrazovke */
 .go-edit { color: var(--ac); font-weight: 700; padding: 10px 6px; margin: -10px -6px; }
 .go-row { position: relative; background: var(--su); }
-.go-grip { width: 44px; height: 44px; margin: -2px -8px -2px 0; display: grid; place-items: center; flex: none; color: var(--mu); border-radius: 12px; cursor: grab; touch-action: none; }
+.go-grip { width: 44px; height: 44px; margin: -2px -8px -2px 0; display: grid; place-items: center; flex: none; color: var(--mu); border-radius: var(--r-m); cursor: grab; touch-action: none; }
 .go-list.moving { user-select: none; -webkit-user-select: none; }
 .go-list.moving .go-row { transition: transform 0.16s ease; }
-.go-list.moving .go-row.drag { transition: none; z-index: 1; border-radius: 14px; border-bottom-color: transparent; box-shadow: 0 10px 26px rgba(26, 49, 37, 0.22); }
+.go-list.moving .go-row.drag { transition: none; z-index: 1; border-radius: var(--r-m); border-bottom-color: transparent; box-shadow: 0 10px 26px rgba(26, 49, 37, 0.22); }
 .go-row.drag .go-grip { cursor: grabbing; color: var(--ac); }
 @media (prefers-reduced-motion: reduce) { .go-list.moving .go-row { transition: none; } }

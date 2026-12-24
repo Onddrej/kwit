@@ -5,6 +5,7 @@ import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { DatePicker } from "./DatePicker";
 import { Icon } from "./icons";
 import { Select } from "./Select";
+import { Sheet, SheetButtons } from "./Sheet";
 import { LogoMark } from "./Logo";
 import { applyKey, Keypad } from "./Keypad";
 import { HistoryRow } from "./History";
@@ -13,11 +14,12 @@ import { Avatar, Header } from "./ui";
 import "./addflow.css";
 import "./cash.css";
 import { fmtRate } from "./CashForm";
+import { ask } from "@/lib/ask";
 import { evaluate, hasOperator, memberAmount } from "@/lib/calc";
 import { CategoryEditor } from "./CategoryEditor";
 import { CategoryIcon } from "./CategoryIcon";
 import { categoryOf, groupCategories, OTHER, pickableCategories } from "@/lib/categories";
-import { memberColor } from "@/lib/colors";
+import { memberColor, underWhite } from "@/lib/colors";
 import { LIMITS } from "@/lib/limits";
 import { rememberGroup } from "@/lib/recentGroups";
 import { fmt, money, parseCents, today, unit } from "@/lib/format";
@@ -42,7 +44,7 @@ const useCoarse = () => useSyncExternalStore(coarseSub, () => window.matchMedia(
 const KEYMAP: Record<string, string> = { ".": ",", "*": "×", x: "×", X: "×", "/": "÷", "-": "−" };
 /** Prevedie písaný alebo vložený text na výraz kalkulačky (rovnaké pravidlá ako číselník). */
 /** Veľkosť písma sumy: dlhší výraz sa zmenší, aby sa zmestil na šírku obrazovky. */
-const amountFontSize = (len: number) => (len <= 8 ? 42 : len <= 12 ? 34 : len <= 18 ? 27 : len <= 28 ? 21 : 17);
+const amountFontSize = (len: number) => (len <= 8 ? 40 : len <= 12 ? 34 : len <= 18 ? 27 : len <= 28 ? 21 : 17);
 
 const normalizeExpr = (text: string) => [...text].reduce((e, ch) => (/^[0-9,+−×÷]$/.test(KEYMAP[ch] ?? ch) ? applyKey(e, KEYMAP[ch] ?? ch) : e), "");
 
@@ -175,10 +177,8 @@ export function TxForm({ group, tx, events = [], initialType = "expense", onRelo
   const guard = useRef(false);
   const leaving = useRef(false);
   const dirtyRef = useRef(dirty);
-  const askRef = useRef(askLeave);
   useEffect(() => {
     dirtyRef.current = dirty;
-    askRef.current = askLeave;
   });
 
   /** Odstráni zarážku z histórie a potom zavolá `then` (po dokončení návratu). */
@@ -209,9 +209,11 @@ export function TxForm({ group, tx, events = [], initialType = "expense", onRelo
   }, [dirty]);
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.key !== "Escape" || document.querySelector(".pop")) return;
-      if (askRef.current) setAskLeave(false);
-      else leaveRef.current();
+      // otvorené okno alebo ponuka si Escape spracuje sama
+      if (e.key !== "Escape" || document.querySelector(".pop, dialog[open]")) return;
+      // inak by ten istý stlačený Escape hneď zavrel aj okno, ktoré sa tu otvorí
+      e.preventDefault();
+      leaveRef.current();
     };
     const onPop = () => {
       if (leaving.current || !guard.current) return;
@@ -316,10 +318,10 @@ export function TxForm({ group, tx, events = [], initialType = "expense", onRelo
   const changedElsewhere = !!tx && !!base && !saved && !busy && !sameContent(tx, base);
   const changedBy = changedElsewhere ? members.find((m) => m.id === tx?.updatedBy)?.name : undefined;
 
-  const save = () => {
+  const save = async () => {
     // savedRef: druhý Enter alebo dvojklik počas animácie „Uložené“ nesmie uložiť výdavok ešte raz
     if (problem || savedRef.current) return;
-    if (changedElsewhere && !confirm(`Túto transakciu medzitým upravil(a) ${changedBy ?? "niekto iný"}. Ak ju uložíš, jeho/jej zmeny sa prepíšu. Uložiť aj tak?`)) return;
+    if (changedElsewhere && !(await ask({ title: "Prepísať cudzie zmeny?", text: `Túto transakciu medzitým upravil(a) ${changedBy ?? "niekto iný"}. Ak ju uložíš, jeho/jej zmeny sa prepíšu.`, yes: "Uložiť aj tak", danger: true }))) return;
     savedRef.current = true;
     const common = {
       groupId: group.id, note: note.trim() || undefined, date, amount,
@@ -359,8 +361,8 @@ export function TxForm({ group, tx, events = [], initialType = "expense", onRelo
     );
   };
 
-  const remove = () => {
-    if (!tx || busy || !confirm("Naozaj zmazať túto transakciu?")) return;
+  const remove = async () => {
+    if (!tx || busy || !(await ask({ title: tx.type === "expense" ? "Zmazať výdavok?" : "Zmazať prevod?", text: `„${tx.title}“ sa zmaže všetkým v skupine a zostatky sa prepočítajú.`, yes: "Zmazať", danger: true }))) return;
     setSaveError("");
     setBusy(true);
     deleteTransaction(tx.id).then(
@@ -409,7 +411,7 @@ export function TxForm({ group, tx, events = [], initialType = "expense", onRelo
         title={tx ? (type === "expense" ? "Upraviť výdavok" : "Upraviť prevod") : type === "expense" ? "Nový výdavok" : "Nový prevod"}
         right={
           tx ? (
-            <button className="icon-btn" style={{ color: "var(--neg)" }} aria-label="Zmazať" disabled={busy} onClick={remove}>
+            <button className="icon-btn" style={{ color: "var(--neg)" }} aria-label="Zmazať" disabled={busy} onClick={() => void remove()}>
               <Icon name="trash" />
             </button>
           ) : undefined
@@ -470,7 +472,7 @@ export function TxForm({ group, tx, events = [], initialType = "expense", onRelo
                 {pickableCategories(cats, category).map((c) => {
                   const on = category === c.id;
                   return (
-                    <button key={c.id} type="button" className="catchip" aria-pressed={on} style={on ? { background: c.color, borderColor: c.color } : undefined} onClick={() => setCategory(c.id)}>
+                    <button key={c.id} type="button" className="catchip" aria-pressed={on} style={on ? { background: underWhite(c.color) } : undefined} onClick={() => setCategory(c.id)}>
                       <span style={on ? { display: "inline-flex" } : { color: c.color, display: "inline-flex" }}><CategoryIcon name={c.icon} size={16} /></span>
                       {c.label}
                     </button>
@@ -502,7 +504,7 @@ export function TxForm({ group, tx, events = [], initialType = "expense", onRelo
                   if (e.ctrlKey || e.metaKey || e.altKey) return;
                   if (e.key === "Enter") {
                     e.preventDefault();
-                    if (!problem) save();
+                    if (!problem) void save();
                     return;
                   }
                   if (e.key === "Backspace" || e.key === "Delete") {
@@ -669,20 +671,17 @@ export function TxForm({ group, tx, events = [], initialType = "expense", onRelo
       </div>
 
       {askLeave && (
-        <div className="sheet-back" role="dialog" aria-modal="true" aria-label={tx ? "Zahodiť zmeny" : "Zahodiť výdavok"} onClick={() => setAskLeave(false)}>
-          <div className="sheet" onClick={(e) => e.stopPropagation()}>
-            <h2 className="big" style={{ fontSize: 20 }}>{tx ? "Zahodiť zmeny?" : type === "expense" ? "Zahodiť rozpracovaný výdavok?" : "Zahodiť rozpracovaný prevod?"}</h2>
-            <p className="mu small" style={{ marginTop: 4 }}>{tx ? "Zmeny, ktoré si urobil, sa neuložia." : "Čo si vyplnil, sa stratí."}</p>
-            <div className="why-btns">
-              <button type="button" className="btn" autoFocus onClick={() => setAskLeave(false)}>Pokračovať v úprave</button>
-              <button type="button" className="btn red" onClick={leave}>Zahodiť</button>
-            </div>
-          </div>
-        </div>
+        <Sheet title={tx ? "Zahodiť zmeny?" : type === "expense" ? "Zahodiť výdavok?" : "Zahodiť prevod?"} onClose={() => setAskLeave(false)}>
+          <p className="ask-text">{tx ? "Zmeny, ktoré si urobil, sa neuložia." : "Čo si vyplnil, sa stratí."}</p>
+          <SheetButtons>
+            <button type="button" className="btn soft" data-autofocus="" onClick={() => setAskLeave(false)}>Pokračovať v úprave</button>
+            <button type="button" className="btn danger" onClick={leave}>Zahodiť</button>
+          </SheetButtons>
+        </Sheet>
       )}
       {newCat && <CategoryEditor group={group} onClose={() => setNewCat(false)} onSaved={(id) => setCategory(id)} />}
       {saveError && <div className="banner warn" role="alert" style={{ marginTop: 10 }}><Icon name="alert" size={16} /> {saveError}</div>}
-      <button className="btn block lg" style={{ marginTop: 10 }} disabled={!!problem || saved || busy} onClick={save}>
+      <button className="btn block lg" style={{ marginTop: 10 }} disabled={!!problem || saved || busy} onClick={() => void save()}>
         {busy ? "Ukladám…" : tx ? "Uložiť zmeny" : type === "expense" ? "Uložiť výdavok" : "Uložiť prevod"}
       </button>
       {tx && (

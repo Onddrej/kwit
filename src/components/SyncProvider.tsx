@@ -5,7 +5,9 @@ import { initInstall } from "@/lib/install";
 import { fmtDateTime, plural } from "@/lib/format";
 import { failureReason } from "@/lib/sync";
 import { LogoMark } from "./Logo";
+import { Sheet } from "./Sheet";
 import { Splash } from "./Splash";
+import { ask } from "@/lib/ask";
 import { discardFailed, retryFailed, startSync, useFailed, useSyncStatus } from "@/lib/store";
 
 /** Spúšťa synchronizáciu so serverom a ukazuje, keď sú zmeny len lokálne alebo ich server odmietol. */
@@ -22,6 +24,9 @@ export function SyncProvider() {
     }
   }, []);
 
+  const discard = async (id: string) => {
+    if (await ask({ title: "Zahodiť zmenu?", text: "Zmena sa odstráni z tohto zariadenia a ostatní ju nikdy neuvidia.", note: "Späť sa to vrátiť nedá.", yes: "Zahodiť zmenu", danger: true })) discardFailed(id);
+  };
   const showSheet = open && failedOps.length > 0;
   return (
     <>
@@ -54,28 +59,25 @@ export function SyncProvider() {
         </div>
       )}
       {showSheet && (
-        <div className="sheet-back" role="dialog" aria-modal="true" aria-label="Neuložené zmeny" onClick={() => setOpen(false)}>
-          <div className="sheet" onClick={(e) => e.stopPropagation()}>
-            <h2 className="big" style={{ fontSize: 20 }}>Neuložené zmeny</h2>
-            <p className="mu small" style={{ margin: "4px 0 12px" }}>
-              Tieto zmeny server neprijal, preto ich ostatní nevidia. Ostávajú uložené v tomto zariadení, kým ich nepošleš znova alebo nezahodíš.
-            </p>
-            <div className="card list" style={{ boxShadow: "none", background: "var(--bg)" }}>
-              {failedOps.map((op) => (
-                <div key={op.id} className="rowi" style={{ alignItems: "flex-start" }}>
-                  <div className="grow">
-                    <b className="clamp2">{op.label}</b>
-                    <div className="small neg">{failureReason(op.error)}</div>
-                    <div className="mu small">{fmtDateTime(op.at)}</div>
-                  </div>
-                  <button type="button" className="btn sm" onClick={() => retryFailed(op.id)}>Skúsiť znova</button>
-                  <button type="button" className="btn sm red" onClick={() => { if (confirm("Naozaj zahodiť túto zmenu? Nedá sa to vrátiť.")) discardFailed(op.id); }}>Zahodiť</button>
+        <Sheet title="Neuložené zmeny" onClose={() => setOpen(false)}>
+          <p className="mu small" style={{ margin: "4px 0 12px" }}>
+            Tieto zmeny server neprijal, preto ich ostatní nevidia. Ostávajú uložené v tomto zariadení, kým ich nepošleš znova alebo nezahodíš.
+          </p>
+          <div className="card list" style={{ boxShadow: "none", background: "var(--bg)" }}>
+            {failedOps.map((op) => (
+              <div key={op.id} className="rowi" style={{ alignItems: "flex-start" }}>
+                <div className="grow">
+                  <b className="clamp2">{op.label}</b>
+                  <div className="small neg">{failureReason(op.error)}</div>
+                  <div className="mu small">{fmtDateTime(op.at)}</div>
                 </div>
-              ))}
-            </div>
-            <button type="button" className="btn soft block" style={{ marginTop: 12 }} onClick={() => setOpen(false)}>Zavrieť</button>
+                <button type="button" className="btn sm" onClick={() => retryFailed(op.id)}>Skúsiť znova</button>
+                <button type="button" className="btn sm red" onClick={() => void discard(op.id)}>Zahodiť</button>
+              </div>
+            ))}
           </div>
-        </div>
+          <button type="button" className="btn soft block" style={{ marginTop: 12 }} onClick={() => setOpen(false)}>Zavrieť</button>
+        </Sheet>
       )}
     </>
   );

@@ -54,3 +54,24 @@ export function memberColor(group: Tinted & { members: Member[] }, id: string): 
   const h = Math.round((hue(tone(group)[1]) + SHIFTS[i] + 360) % 360);
   return `hsl(${h}, 56%, ${LIGHT[i]}%)`;
 }
+
+const channels = (hex: string) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
+const luminance = (rgb: number[]) => {
+  const [r, g, b] = rgb.map((v) => v / 255).map((v) => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4));
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+};
+/** Kontrast dvoch farieb #rrggbb podľa WCAG (1 až 21). */
+export function contrast(a: string, b: string): number {
+  const [x, y] = [luminance(channels(a)), luminance(channels(b))];
+  return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05);
+}
+
+/** Farba pozadia pod biely text: stmaví ju len toľko, aby mal text kontrast aspoň 4,5. */
+export function underWhite(color: string): string {
+  if (!/^#[0-9a-f]{6}$/i.test(color)) return color;
+  let out = color;
+  for (let k = 0.98; contrast(out, "#ffffff") < 4.5; k -= 0.02) {
+    out = `#${channels(color).map((v) => Math.round(v * k).toString(16).padStart(2, "0")).join("")}`;
+  }
+  return out;
+}

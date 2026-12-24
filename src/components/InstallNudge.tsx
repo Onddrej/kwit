@@ -7,6 +7,7 @@ import { formatCode } from "@/lib/invite";
 import { createTransfer } from "@/lib/store";
 import { Icon } from "./icons";
 import { INSTALL_STEPS } from "./InstallCard";
+import { Sheet } from "./Sheet";
 
 const noop = () => () => {};
 
@@ -92,69 +93,66 @@ export function InstallNudge({ canTransfer }: { canTransfer: boolean }) {
           <b>Kwit ako aplikácia</b>
           <p className="mu small" style={{ margin: "2px 0 10px" }}>Otvorí sa z plochy bez prehliadača a funguje aj offline.</p>
           <div className="row" style={{ gap: 8, justifyContent: "flex-start" }}>
-            <button type="button" className="btn sm" onClick={() => void install()}>Nainštalovať</button>
-            <button type="button" className="btn sm soft" onClick={later}>Teraz nie</button>
+            <button type="button" className="btn sm xs" onClick={() => void install()}>Nainštalovať</button>
+            <button type="button" className="btn sm xs soft" onClick={later}>Teraz nie</button>
           </div>
         </div>
       </div>
 
       {sheet && (
-        <div className="sheet-back" role="dialog" aria-modal="true" aria-label={ios ? "Pridaj Kwit na plochu" : "Nainštaluj Kwit"} onClick={(e) => e.target === e.currentTarget && setSheet(false)}>
-          <div className="sheet">
-            <h2 className="big" style={{ fontSize: 20 }}>{ios ? "Pridaj Kwit na plochu" : "Nainštaluj Kwit"}</h2>
-            <p className="mu small" style={{ margin: "4px 0 12px" }}>
-              {withCode ? "Trvá to pol minúty. Skupiny si do appky prenesieš jedným kódom." : "Trvá to pol minúty."}
-            </p>
-            <ol className="install-steps">
-              {steps.map((s, i) => (
-                <li key={s}>
-                  <span className="install-n">{i + 1}</span>
-                  <span>{s}</span>
-                </li>
-              ))}
-              {withCode && (
-                <li>
-                  <span className="install-n">{steps.length + 1}</span>
-                  <span>Otvor Kwit z plochy, ťukni na Pripojiť sa ku skupine a do políčka na odkaz zadaj tento kód:</span>
-                </li>
-              )}
-            </ol>
-
+        <Sheet title={ios ? "Pridaj Kwit na plochu" : "Nainštaluj Kwit"} onClose={() => setSheet(false)}>
+          <p className="mu small" style={{ margin: "4px 0 12px" }}>
+            {withCode ? "Trvá to pol minúty. Skupiny si do appky prenesieš jedným kódom." : "Trvá to pol minúty."}
+          </p>
+          <ol className="install-steps">
+            {steps.map((s, i) => (
+              <li key={s}>
+                <span className="install-n">{i + 1}</span>
+                <span>{s}</span>
+              </li>
+            ))}
             {withCode && (
-              <div style={{ marginTop: 12 }}>
-                {transfer ? (
-                  <>
-                    <div className="codebox" aria-label={`Prenosový kód ${transfer.code.split("").join(" ")}`}>{formatCode(transfer.code)}</div>
-                    <div className="mu small" style={{ textAlign: "center", marginTop: 6 }}>Platí do {until} a dá sa použiť raz.</div>
-                    <button
-                      type="button"
-                      className="btn soft block"
-                      style={{ marginTop: 10 }}
-                      onClick={async () => {
-                        await copyText(transfer.code);
-                        setCopied(true);
-                      }}
-                    >
-                      {copied ? "✓ Kód skopírovaný" : "Kopírovať kód"}
-                    </button>
-                  </>
-                ) : error ? (
-                  <>
-                    <div className="banner warn" role="alert"><Icon name="alert" size={16} /> {error}</div>
-                    <button type="button" className="btn soft block" style={{ marginTop: 10 }} disabled={busy} onClick={() => void makeCode()}>Skúsiť znova</button>
-                  </>
-                ) : (
-                  <div className="codebox mu" aria-live="polite" style={{ fontSize: 15, letterSpacing: 0 }}>{busy ? "Vytváram prenosový kód…" : " "}</div>
-                )}
-                <p className="banner info" style={{ marginTop: 10, fontWeight: 500 }}>
-                  Prečo kód: appka na ploche má na iPhone vlastné úložisko, skupiny zo Safari v nej na začiatku nie sú.
-                </p>
-              </div>
+              <li>
+                <span className="install-n">{steps.length + 1}</span>
+                <span>Otvor Kwit z plochy, ťukni na Pripojiť sa ku skupine a do políčka na odkaz zadaj tento kód:</span>
+              </li>
             )}
+          </ol>
 
-            <button type="button" className="btn block" style={{ marginTop: 14 }} onClick={done}>Hotovo</button>
-          </div>
-        </div>
+          {withCode && (
+            <div style={{ marginTop: 12 }}>
+              {transfer ? (
+                <>
+                  <div className="codebox" aria-label={`Prenosový kód ${transfer.code.split("").join(" ")}`}>{formatCode(transfer.code)}</div>
+                  <div className="mu small" style={{ textAlign: "center", marginTop: 6 }}>Platí do {until} a dá sa použiť raz.</div>
+                  <button
+                    type="button"
+                    className="btn soft block"
+                    style={{ marginTop: 10 }}
+                    onClick={async () => {
+                      await copyText(transfer.code);
+                      setCopied(true);
+                    }}
+                  >
+                    {copied ? "✓ Kód skopírovaný" : "Kopírovať kód"}
+                  </button>
+                </>
+              ) : error ? (
+                <>
+                  <div className="banner warn" role="alert"><Icon name="alert" size={16} /> {error}</div>
+                  <button type="button" className="btn soft block" style={{ marginTop: 10 }} disabled={busy} onClick={() => void makeCode()}>Skúsiť znova</button>
+                </>
+              ) : (
+                <div className="codebox mu" aria-live="polite" style={{ fontSize: "var(--fs-base)", letterSpacing: 0 }}>{busy ? "Vytváram prenosový kód…" : " "}</div>
+              )}
+              <p className="banner info" style={{ marginTop: 10, fontWeight: 500 }}>
+                Prečo kód: appka na ploche má na iPhone vlastné úložisko, skupiny zo Safari v nej na začiatku nie sú.
+              </p>
+            </div>
+          )}
+
+          <button type="button" className="btn block" style={{ marginTop: 14 }} onClick={done}>Hotovo</button>
+        </Sheet>
       )}
     </>
   );

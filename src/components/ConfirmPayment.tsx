@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect } from "react";
+import { Sheet, SheetButtons } from "./Sheet";
 import { Avatar } from "./ui";
 import "./myview.css";
 import { memberColor } from "@/lib/colors";
@@ -15,12 +15,6 @@ export function ConfirmPayment({ group, payment, onConfirm, onCancel }: { group:
   const paid = me === payment.from;
   const received = me === payment.to;
 
-  useEffect(() => {
-    const key = (e: KeyboardEvent) => { if (e.key === "Escape") onCancel(); };
-    window.addEventListener("keydown", key);
-    return () => window.removeEventListener("keydown", key);
-  }, [onCancel]);
-
   const title = paid ? "Potvrdiť platbu" : received ? "Potvrdiť prijatie" : "Zaznamenať prevod";
   // bez skloňovania mien: kto komu sa vidí v riadku s avatarmi vyššie
   const text = paid
@@ -31,22 +25,19 @@ export function ConfirmPayment({ group, payment, onConfirm, onCancel }: { group:
   const yes = paid ? "Áno, zaplatené" : received ? "Áno, prijaté" : "Zaznamenať";
 
   return (
-    <div className="sheet-back" role="dialog" aria-modal="true" aria-label={title} onClick={onCancel}>
-      <div className="sheet" onClick={(e) => e.stopPropagation()}>
-        <h2 className="big" style={{ fontSize: 20 }}>{title}</h2>
-        <div className="cp-row">
-          <Avatar name={name(payment.from)} color={memberColor(group, payment.from)} />
-          <span className="mu">→</span>
-          <Avatar name={name(payment.to)} color={memberColor(group, payment.to)} />
-          <b className="cp-amt tn">{fmt(payment.amount)} {u}</b>
-        </div>
-        <p className="cp-text">{text}</p>
-        <p className="mu small" style={{ marginTop: 4 }}>Zaznamená sa ako prevod v skupine. Hneď po tom ho môžeš vrátiť späť.</p>
-        <div className="cp-btns">
-          <button type="button" className="btn soft" onClick={onCancel}>Zrušiť</button>
-          <button type="button" className="btn" autoFocus onClick={onConfirm}>{yes}</button>
-        </div>
+    <Sheet title={title} onClose={onCancel}>
+      <div className="cp-row">
+        <Avatar name={name(payment.from)} color={memberColor(group, payment.from)} />
+        <span className="mu">→</span>
+        <Avatar name={name(payment.to)} color={memberColor(group, payment.to)} />
+        <b className="cp-amt tn">{fmt(payment.amount)} {u}</b>
       </div>
-    </div>
+      <p className="cp-text">{text}</p>
+      <p className="mu small" style={{ marginTop: 4 }}>Zaznamená sa ako prevod v skupine. Hneď po tom ho môžeš vrátiť späť.</p>
+      <SheetButtons>
+        <button type="button" className="btn soft" onClick={onCancel}>Zrušiť</button>
+        <button type="button" className="btn" data-autofocus="" onClick={onConfirm}>{yes}</button>
+      </SheetButtons>
+    </Sheet>
   );
 }

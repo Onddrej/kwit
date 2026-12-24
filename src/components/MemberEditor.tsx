@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { Icon } from "./icons";
+import { Sheet, SheetButtons } from "./Sheet";
 import { Avatar } from "./ui";
 import { memberColor } from "@/lib/colors";
 import { fmtSigned, plural, unit } from "@/lib/format";
@@ -20,6 +21,7 @@ export function MemberEditor({ group, member, balance, txCount, onClose }: { gro
   const [iban, setIban] = useState(member.iban ? formatIban(member.iban) : "");
   const [problem, setProblem] = useState("");
   const [busy, setBusy] = useState<"" | "save" | "remove">("");
+  const dirty = cleanText(name) !== member.name || iban.replace(/\s/g, "") !== (member.iban ?? "");
   const isMe = group.meId === member.id;
   const blocked =
     balance !== 0
@@ -60,50 +62,43 @@ export function MemberEditor({ group, member, balance, txCount, onClose }: { gro
   };
 
   return (
-    <div className="sheet-back" role="dialog" aria-modal="true" aria-label="Upraviť člena">
-      <form className="sheet" onSubmit={(e) => { e.preventDefault(); save(); }}>
-        <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 14 }}>
-          <Avatar name={member.name} color={memberColor(group, member.id)} />
-          <h2 className="big" style={{ fontSize: 20 }}>Upraviť člena</h2>
-        </div>
+    <Sheet title="Upraviť člena" icon={<Avatar name={member.name} color={memberColor(group, member.id)} />} dirty={dirty} busy={!!busy} onClose={onClose} onSubmit={save}>
+      <div className="field me-box">
+        <label htmlFor="me-name">Meno</label>
+        <input id="me-name" value={name} maxLength={LIMITS.member} onChange={(e) => { setName(e.target.value); setProblem(""); }} enterKeyHint="done" aria-invalid={!!problem} />
+      </div>
+      <p className="mu small" style={{ margin: "6px 4px 0" }}>Zmena mena sa prejaví vo všetkých transakciách.</p>
 
-        <div className="field me-box">
-          <label htmlFor="me-name">Meno</label>
-          <input id="me-name" value={name} maxLength={LIMITS.member} onChange={(e) => { setName(e.target.value); setProblem(""); }} enterKeyHint="done" aria-invalid={!!problem} />
-        </div>
-        <p className="mu small" style={{ margin: "6px 4px 0" }}>Zmena mena sa prejaví vo všetkých transakciách.</p>
+      <div style={{ marginTop: 12 }}>
+        <IbanField id="me-iban" label="IBAN na prijímanie platieb" value={iban} onChange={(v) => { setIban(v); setProblem(""); }} hint="Nepovinné. Uvidia ho tí, čo mu majú poslať peniaze. Zmena sa zapíše do histórie." />
+      </div>
 
-        <div style={{ marginTop: 12 }}>
-          <IbanField id="me-iban" label="IBAN na prijímanie platieb" value={iban} onChange={(v) => { setIban(v); setProblem(""); }} hint="Nepovinné. Uvidia ho tí, čo mu majú poslať peniaze. Zmena sa zapíše do histórie." />
-        </div>
-
-        {group.meId &&
-          (isMe ? (
-            <div className="me-box me-who"><span>Toto si ty</span><Icon name="check" size={18} /></div>
-          ) : (
-            <button type="button" className="me-box me-who" onClick={() => setMe(group.id, member.id)}>
-              <span>Nie si to ty? Prepnúť na tohto člena</span><b>Prepnúť</b>
-            </button>
-          ))}
-
-        {blocked ? (
-          <div className="me-no">
-            <Icon name="lock" size={18} />
-            <div><b>Člena nemožno odstrániť</b>{blocked}</div>
-          </div>
+      {group.meId &&
+        (isMe ? (
+          <div className="me-box me-who"><span>Toto si ty</span><Icon name="check" size={18} /></div>
         ) : (
-          <button type="button" className="btn red block" style={{ marginTop: 14 }} disabled={!!busy} onClick={() => void run("remove", () => removeMember(group.id, member.id), "Člena sa nepodarilo odstrániť.")}>
-            {busy === "remove" ? "Odstraňujem…" : "Odstrániť člena"}
+          <button type="button" className="me-box me-who" onClick={() => setMe(group.id, member.id)}>
+            <span>Nie si to ty? Prepnúť na tohto člena</span><b>Prepnúť</b>
           </button>
-        )}
+        ))}
 
-        {problem && <div className="banner warn" style={{ marginTop: 10 }} role="alert"><Icon name="alert" size={16} /> {problem}</div>}
-
-        <div style={{ display: "flex", gap: 8, marginTop: 14 }}>
-          <button type="button" className="btn soft" style={{ flex: 1 }} onClick={onClose}>Zrušiť</button>
-          <button type="submit" className="btn" style={{ flex: 2 }} disabled={!name.trim() || !ibanState(iban).valid || !!busy}>{busy === "save" ? "Ukladám…" : "Uložiť"}</button>
+      {blocked ? (
+        <div className="me-no">
+          <Icon name="lock" size={18} />
+          <div><b>Člena nemožno odstrániť</b>{blocked}</div>
         </div>
-      </form>
-    </div>
+      ) : (
+        <button type="button" className="btn red block" style={{ marginTop: 14 }} disabled={!!busy} onClick={() => void run("remove", () => removeMember(group.id, member.id), "Člena sa nepodarilo odstrániť.")}>
+          {busy === "remove" ? "Odstraňujem…" : "Odstrániť člena"}
+        </button>
+      )}
+
+      {problem && <div className="banner warn" style={{ marginTop: 10 }} role="alert"><Icon name="alert" size={16} /> {problem}</div>}
+
+      <SheetButtons>
+        <button type="button" className="btn soft" disabled={!!busy} onClick={onClose}>Zrušiť</button>
+        <button type="submit" className="btn" disabled={!name.trim() || !ibanState(iban).valid || !!busy}>{busy === "save" ? "Ukladám…" : "Uložiť"}</button>
+      </SheetButtons>
+    </Sheet>
   );
 }

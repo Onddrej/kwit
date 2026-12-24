@@ -17,7 +17,7 @@ export function IbanField({ id, label, value, onChange, hint }: { id: string; la
   const bad = !c.ok && (c.reason === "format" || c.reason === "length" || c.reason === "checksum");
   return (
     <>
-      <div className="field me-box">
+      <div className="field me-box ib-f">
         <label htmlFor={id}>{label}</label>
         <input
           id={id}
@@ -25,7 +25,7 @@ export function IbanField({ id, label, value, onChange, hint }: { id: string; la
           value={value}
           onChange={(e) => onChange(e.target.value)}
           onBlur={() => c.ok && onChange(formatIban(c.iban))}
-          placeholder="SK00 0000 0000 0000 0000 0000"
+          placeholder="SK…"
           autoComplete="off"
           spellCheck={false}
           autoCapitalize="characters"
