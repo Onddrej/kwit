@@ -95,7 +95,7 @@ export function WhoAmICard({ group }: { group: Group }) {
           </form>
           {problem && <div className="banner warn" style={{ marginTop: 8 }} role="alert"><Icon name="alert" size={16} /> {problem}</div>}
         </>
-      ) : (
+      ) : !group.archived && (
         <button type="button" className="who-more" onClick={() => setAdding(true)}>Nie som v zozname</button>
       )}
     </div>

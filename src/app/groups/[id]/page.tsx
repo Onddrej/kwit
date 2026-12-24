@@ -249,7 +249,7 @@ export default function GroupPage() {
                 );
               })}
             </div>
-            <form
+            {!group.archived && <form
               className="card field"
               style={{ marginTop: 12 }}
               onSubmit={(e) => {
@@ -267,7 +267,7 @@ export default function GroupPage() {
               <label htmlFor="new-m">Nový člen</label>
               <input id="new-m" value={newMember} maxLength={LIMITS.member} onChange={(e) => { setNewMember(e.target.value); setMemberError(""); }} placeholder="meno" enterKeyHint="done" aria-invalid={!!memberError} />
               <button className="btn sm" type="submit" disabled={!newMember.trim() || adding}>{adding ? "Pridávam…" : "Pridať"}</button>
-            </form>
+            </form>}
             {memberError && <div className="banner warn" style={{ marginTop: 8 }} role="alert"><Icon name="alert" size={16} /> {memberError}</div>}
           </>
         )}
@@ -307,7 +307,7 @@ export default function GroupPage() {
           group={group}
           member={editMember}
           balance={balances.get(editMember.id) ?? 0}
-          txCount={txs.filter((t) => t.payers.some((p) => p.memberId === editMember.id) || t.shares.some((s) => s.memberId === editMember.id)).length}
+          txCount={all.filter((t) => t.payers.some((p) => p.memberId === editMember.id) || t.shares.some((s) => s.memberId === editMember.id)).length}
           onClose={() => setEditing(null)}
         />
       )}
