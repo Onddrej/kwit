@@ -1,7 +1,9 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
+import { useDemo } from "@/components/DemoBar";
 import { Icon } from "@/components/icons";
 import { LogoMark } from "@/components/Logo";
 import { GroupReorder } from "@/components/GroupReorder";
@@ -11,7 +13,7 @@ import { computeBalances } from "@/lib/balances";
 import { money, moneySigned, plural } from "@/lib/format";
 import { moveGroup, sortGroups } from "@/lib/groupOrder";
 import { holdGroupOrder, saveGroupOrder, useGroupOrder } from "@/lib/groupOrderStore";
-import { seedDemo, useData } from "@/lib/store";
+import { startDemo, useData } from "@/lib/store";
 import type { Group } from "@/lib/types";
 
 function GroupInfo({ g, count }: { g: Group; count: number }) {
@@ -42,6 +44,8 @@ function GroupRow({ g, mine, count }: { g: Group; mine: number | null; count: nu
 
 export default function Home() {
   const data = useData();
+  const demo = useDemo();
+  const router = useRouter();
   const order = useGroupOrder();
   const [showArchive, setShowArchive] = useState(false);
   const [sorting, setSorting] = useState(false);
@@ -89,7 +93,7 @@ export default function Home() {
           <Link href="/groups/new" className="btn ghost block" style={{ marginTop: 8 }}>+ Nová skupina</Link>
           <div className="empty-links">
             <Link href="/profile">Prihlásiť sa ako správca</Link>
-            <button onClick={() => { seedDemo(); }}>Vyskúšať s ukážkovými dátami</button>
+            <button onClick={() => { if (!startDemo()) router.push("/demo"); }}>Vyskúšať s ukážkovými dátami</button>
           </div>
         </div>
       ) : (
@@ -123,7 +127,7 @@ export default function Home() {
           ) : (
             <div className="card empty"><p className="mu">Všetky skupiny sú v archíve.</p></div>
           )}
-          <InstallNudge canTransfer={data.groups.some((g) => g.token)} />
+          {!demo && <InstallNudge canTransfer={data.groups.some((g) => g.token)} />}
           <div className="row" style={{ marginTop: 14, gap: 8 }}>
             <Link href="/groups/new" className="btn ghost">+ Nová skupina</Link>
             <Link href="/join" className="btn soft">Pripojiť sa</Link>

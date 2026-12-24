@@ -9,7 +9,9 @@ import { supabase } from "./supabase";
 import { errorKind, failureReason, type RpcError } from "./sync";
 import { OTHER } from "./categories";
 import { parseInvite } from "./invite";
-import type { Category, CategoryId, Cents, Group, HistoryEvent, Member, Transaction } from "./types";
+import { appStorage, isDemo, openDemo } from "./demo";
+import { demoData, withoutOldDemo } from "./demoData";
+import type { Category, Group, HistoryEvent, Member, Transaction } from "./types";
 
 /**
  * Dáta skupín: zdroj pravdy je Supabase, v prehliadači je lokálna kópia (rýchle načítanie, čítanie offline).
@@ -19,7 +21,7 @@ import type { Category, CategoryId, Cents, Group, HistoryEvent, Member, Transact
  * nikdy neleží stará úprava, ktorá by po týždni prepísala, čo medzitým urobili ostatní.
  * Zmena sa z fronty nikdy nezahodí potichu: pri dočasnej chybe čaká, pri odmietnutí serverom sa presunie
  * medzi neuložené (`failed`), kde ju používateľ vidí a môže ju poslať znova.
- * Skupina bez `token` je lokálna ukážka a na server sa neposiela.
+ * Skupina bez `token` je lokálna a na server sa neposiela. Ukážka (pozri demo.ts) má vlastné úložisko a server nepoužíva.
  */
 export interface Data {
   groups: Group[];
@@ -58,11 +60,11 @@ const newId = () => crypto.randomUUID();
 function load(): Persisted {
   if (state) return state;
   try {
-    const raw = localStorage.getItem(KEY);
+    const raw = appStorage.getItem(KEY);
     const parsed = raw ? (JSON.parse(raw) as Partial<Persisted>) : null;
     state = parsed?.data
       ? {
-          data: { ...emptyData, ...parsed.data },
+          data: isDemo() ? { ...emptyData, ...parsed.data } : withoutOldDemo({ ...emptyData, ...parsed.data }),
           // staršie verzie ukladali operácie bez id a popisu
           outbox: (parsed.outbox ?? []).map((o) => ({ ...o, id: o.id ?? newId(), label: o.label ?? "Zmena v skupine" })),
           failed: parsed.failed ?? [],
@@ -122,7 +124,7 @@ function persist(next: Persisted): "ok" | "low" | "none" {
   const tiers: [() => Persisted, "ok" | "low"][] = [[() => next, "ok"], [() => slim(next), "ok"], [() => minimal(next), "low"]];
   for (const [make, result] of tiers) {
     try {
-      localStorage.setItem(KEY, JSON.stringify(make()));
+      appStorage.setItem(KEY, JSON.stringify(make()));
       return result;
     } catch {
       /* plné úložisko alebo súkromné okno: skúsime menšiu kópiu */
@@ -150,7 +152,7 @@ function hookStorage() {
   if (storageHooked) return;
   storageHooked = true;
   window.addEventListener("storage", (e) => {
-    if (e.key !== KEY || status.storageFull) return;
+    if (e.key !== KEY || status.storageFull || isDemo()) return;
     state = null;
     const s = load();
     setStatus({ pending: s.outbox.length, failed: s.failed.length });
@@ -218,6 +220,7 @@ export function useSyncStatus(): SyncStatus {
 type RpcResult = { data: unknown; error: RpcError | null };
 /** Dopyt na server s časovým limitom, aby zaseknuté spojenie neblokovalo frontu ani tlačidlo Uložiť. */
 const call = async (fn: string, args: Record<string, unknown>, timeoutMs = 30000): Promise<RpcResult> => {
+  if (isDemo()) return { data: null, error: { message: "ukážka nepoužíva server", status: 400 } };
   const abort = new AbortController();
   const timer = setTimeout(() => abort.abort(), timeoutMs);
   try {
@@ -532,7 +535,7 @@ export async function syncOwned(userId: string | null) {
 let started = false;
 /** Spustí pravidelnú synchronizáciu (volá sa raz z koreňa aplikácie). */
 export function startSync() {
-  if (started) return () => {};
+  if (started || isDemo()) return () => {};
   started = true;
   hookStorage();
   const s = load();
@@ -892,60 +895,7 @@ export function resetAll() {
   commit({ data: emptyData, outbox: [], failed: [] });
 }
 
-/** Lokálne ukážkové skupiny (bez servera), aby sa dala appka hneď vyskúšať. Vráti id skupiny Maroko. */
-type DemoTx = [type: "expense" | "transfer", category: CategoryId | undefined, title: string, date: string, amount: Cents, payer: string, note?: string, extra?: Partial<Transaction> & { to?: string }];
-
-export function seedDemo(): string {
-  const groups: Group[] = [];
-  const txs: Transaction[] = [];
-  const add = (name: string, names: string[], list: DemoTx[], extra: Partial<Group> = {}) => {
-    const members: Member[] = names.map((n) => ({ id: id(), name: n }));
-    const g: Group = { id: id(), name, currency: "EUR", members, meId: members[0].id, createdAt: now(), ...extra };
-    groups.push(g);
-    const mid = (n: string) => members.find((m) => m.name === n)!.id;
-    for (const [type, category, title, date, amount, payer, note, extraTx] of list) {
-      const { to, ...rest } = extraTx ?? {};
-      const transfer = type === "transfer";
-      txs.push({
-        id: id(), groupId: g.id, type, category, title, note, date, amount,
-        payers: [{ memberId: mid(payer), amount }],
-        splitMode: transfer ? "exact" : "equal",
-        shares: transfer ? [{ memberId: mid(to ?? payer), value: amount }] : members.map((m) => ({ memberId: m.id, value: 1 })),
-        createdBy: members[0].id, updatedBy: members[0].id, createdAt: now(), updatedAt: now(),
-        ...rest,
-      });
-    }
-    return g.id;
-  };
-  const maroko = add("Maroko 2026 (ukážka)", ["Ondrej", "Peter", "Jana"], [
-    ["expense", "flights", "Letenky Viedeň – Marrákeš", "2026-09-12", 48600, "Ondrej", "Spiatočné, 3 osoby"],
-    ["expense", "lodging", "Riad v medine", "2026-09-12", 33000, "Ondrej", "4 noci"],
-    ["expense", "lodging", "Hostel Essaouira", "2026-09-16", 18900, "Jana"],
-    ["expense", "transport", "Taxi z letiska", "2026-09-12", 3200, "Jana"],
-    ["expense", "transport", "Autobus do Essaouiry", "2026-09-16", 4500, "Peter"],
-    ["expense", "food", "Tajine a čaj", "2026-09-13", 4562, "Peter", "Zadané v dirhamoch", { originalAmount: 50000, originalCurrency: "MAD", exchangeRate: 0.091241 }],
-    ["expense", "food", "Večera v medine", "2026-09-14", 4850, "Ondrej"],
-    ["expense", "food", "Raňajky na terase", "2026-09-15", 2740, "Jana"],
-    ["expense", "attractions", "Záhrady Majorelle", "2026-09-13", 3600, "Ondrej"],
-    ["expense", "attractions", "Výlet do Atlasu", "2026-09-14", 9000, "Peter", "Sprievodca a odvoz"],
-    ["expense", "drinks", "Mätový čaj a džúsy", "2026-09-15", 1380, "Jana"],
-    ["transfer", undefined, "Peter → Ondrej", "2026-09-17", 5000, "Peter", "Čiastočné vyrovnanie", { to: "Ondrej", category: "settlement" }],
-  ]);
-  add("Byt Brno (ukážka)", ["Ondrej", "Jana", "Marta"], [
-    ["expense", "other", "Nájom", "2026-10-01", 54000, "Ondrej"],
-    ["expense", "other", "Elektrina", "2026-10-05", 5360, "Jana"],
-    ["expense", "other", "Internet", "2026-10-08", 2400, "Marta"],
-    ["expense", "food", "Spoločný nákup", "2026-10-10", 4180, "Jana"],
-    ["expense", "other", "Čistiace prostriedky", "2026-10-14", 1840, "Marta"],
-  ]);
-  add("Chata Tatry (ukážka)", ["Ondrej", "Peter", "Jana", "Marta", "Tomáš"], [
-    ["expense", "lodging", "Ubytovanie", "2026-07-08", 21000, "Ondrej"],
-    ["expense", "transport", "Drevo na kúrenie", "2026-07-09", 2280, "Tomáš", "Platené hotovosťou chatárovi"],
-    ["expense", "food", "Nákup v Tescu", "2026-07-10", 6320, "Peter", "Jedlo na dva dni, bez alkoholu"],
-    ["expense", "attractions", "Lístky na lanovku", "2026-07-12", 9600, "Marta", "Skupinová zľava, 4 dospelí + 1 študent"],
-    ["expense", "food", "Večera v koliba", "2026-07-12", 4850, "Ondrej", "Halušky pre všetkých, Peter mal navyše pivo"],
-    ["transfer", undefined, "Jana → Marta", "2026-07-11", 2000, "Jana", "Vrátené za raňajky", { to: "Marta" }],
-  ], { archived: true });
-  setData((d) => ({ ...d, groups: [...d.groups, ...groups], transactions: [...d.transactions, ...txs] }));
-  return maroko;
+/** Otvorí ukážku s čerstvými ukážkovými skupinami. Vráti false, keď prehliadač nedovolí nič uložiť. */
+export function startDemo(): boolean {
+  return openDemo(KEY, JSON.stringify({ data: demoData(), outbox: [], failed: [] } satisfies Persisted));
 }

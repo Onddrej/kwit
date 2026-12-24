@@ -3,22 +3,36 @@
 import { Icon } from "@/components/icons";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { useDemo } from "@/components/DemoBar";
 import { InstallCard } from "@/components/InstallCard";
 import { TransferCard } from "@/components/TransferCard";
 import { LogoMark } from "@/components/Logo";
 import { Header, Loading } from "@/components/ui";
 import { sendLoginLink, signOut, useUser } from "@/lib/auth";
+import { exitDemo } from "@/lib/demo";
 import { plural } from "@/lib/format";
 import { pendingCount, resetAll, useData } from "@/lib/store";
 
 export default function Profile() {
   const data = useData();
+  const demo = useDemo();
   const router = useRouter();
   const { user, loading } = useUser();
   const [email, setEmail] = useState("");
   const [sent, setSent] = useState<"" | "ok" | string>("");
   const [busy, setBusy] = useState(false);
   if (!data || loading) return <Loading />;
+  // prihlásenie, prenos aj mazanie dát patria skutočnému zariadeniu, nie ukážke
+  if (demo)
+    return (
+      <main className="screen">
+        <Header title={<h1 className="h1">Profil</h1>} />
+        <div className="card empty">
+          <p className="mu">Prihlásenie, inštaláciu appky a prenos skupín nájdeš v Profile po skončení ukážky.</p>
+          <button className="btn" onClick={() => exitDemo("/profile")}>Ukončiť ukážku</button>
+        </div>
+      </main>
+    );
 
   const login = async () => {
     setBusy(true);

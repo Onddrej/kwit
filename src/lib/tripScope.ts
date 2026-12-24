@@ -1,6 +1,7 @@
 "use client";
 
 import { useSyncExternalStore } from "react";
+import { appStorage } from "./demo";
 
 /** Čie výdavky sa vo Výletoch zobrazujú: moje (môj podiel) alebo celej skupiny. Pamätá sa v zariadení. */
 export type TripScope = "mine" | "all";
@@ -14,7 +15,7 @@ function load() {
   if (loaded) return;
   loaded = true;
   try {
-    const v = localStorage.getItem(KEY);
+    const v = appStorage.getItem(KEY);
     if (v === "mine" || v === "all") current = v;
   } catch {
     // úložisko nemusí byť dostupné
@@ -24,7 +25,7 @@ function load() {
 export function setTripScope(s: TripScope) {
   current = s;
   try {
-    localStorage.setItem(KEY, s);
+    appStorage.setItem(KEY, s);
   } catch {
     // ignorujeme
   }

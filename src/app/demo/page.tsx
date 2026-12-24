@@ -1,22 +1,31 @@
 "use client";
 
+import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useRef } from "react";
-import { Loading } from "@/components/ui";
-import { seedDemo, useData } from "@/lib/store";
+import { useEffect, useState } from "react";
+import { Header, Loading } from "@/components/ui";
+import { isDemo } from "@/lib/demo";
+import { startDemo } from "@/lib/store";
 
-/** Testovacie prostredie: načíta ukážkové skupiny (len v tomto zariadení, nesynchronizujú sa) a otvorí domovskú obrazovku. */
+/** Otvorí ukážku: ukážkové skupiny s vlastným úložiskom, oddelené od skutočných skupín v zariadení. */
 export default function Demo() {
-  const data = useData();
   const router = useRouter();
-  const done = useRef(false);
+  const [failed, setFailed] = useState(false);
 
   useEffect(() => {
-    if (!data || done.current) return;
-    done.current = true;
-    if (!data.groups.some((g) => g.name.endsWith("(ukážka)"))) seedDemo();
-    router.replace("/");
-  }, [data, router]);
+    if (isDemo()) router.replace("/");
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- výsledok zápisu do úložiska sa inak zistiť nedá
+    else if (!startDemo()) setFailed(true);
+  }, [router]);
 
-  return <Loading />;
+  if (!failed) return <Loading />;
+  return (
+    <main className="screen">
+      <Header back="/" title="Ukážka" />
+      <div className="card empty">
+        <p className="mu">Ukážka sa nedá spustiť, lebo prehliadač stránkam nedovoľuje ukladať dáta. Skús to mimo súkromného okna.</p>
+        <Link className="btn" href="/">Späť na skupiny</Link>
+      </div>
+    </main>
+  );
 }

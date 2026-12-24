@@ -4,6 +4,7 @@ import "./globals.css";
 import "@/components/motion.css";
 import { Suspense } from "react";
 import { AppNav } from "@/components/AppNav";
+import { DemoBar } from "@/components/DemoBar";
 import { SyncProvider } from "@/components/SyncProvider";
 import { Vitals } from "@/components/Vitals";
 
@@ -31,6 +32,9 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
     <html lang="sk" className={`${dm.variable} ${head.variable}`}>
       <body>
         <SyncProvider />
+        <Suspense fallback={null}>
+          <DemoBar />
+        </Suspense>
         {children}
         {/* pri adrese s neznámym id (napr. /groups/[id]) sa lišta doplní až v prehliadači */}
         <Suspense fallback={null}>
