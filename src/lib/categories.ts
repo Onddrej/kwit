@@ -125,7 +125,12 @@ export function tripDays(txs: Transaction[]): number {
 
 const num = (c: Cents) => `${Math.floor(c / 100)}.${String(c % 100).padStart(2, "0")}`;
 /** Text do bunky tabuľky: tabulátor ani nový riadok by tabuľku po vložení rozbili. */
-const cellText = (s: string) => s.replace(/[\t\r\n]+/g, " ").trim();
+const cellText = (s: string) => plainCell(s.replace(/[\t\r\n]+/g, " ").trim());
+/**
+ * Text od ľudí, ktorý by Excel spustil ako vzorec (začína =, +, -, @), dostane pred seba apostrof.
+ * Bez toho by názov výdavku od iného člena mohol v tabuľke spustiť napr. HYPERLINK.
+ */
+export const plainCell = (s: string) => (/^[=+\-@\t\r]/.test(s) ? `'${s}` : s);
 
 /**
  * Tabuľka pre Excel / Google Sheets (oddelená tabulátormi). Každá kategória skupiny má riadok v poradí skupiny
@@ -135,13 +140,13 @@ const cellText = (s: string) => s.replace(/[\t\r\n]+/g, " ").trim();
  */
 export function summaryTable(txs: Transaction[], days: number, name = "", cats: readonly Category[] = DEFAULT_CATEGORIES): string {
   const rows = totalsByCategory(txs, cats);
-  const title = `${name} - ${plural(days, "deň", "dni", "dní")}`.trim();
+  const title = cellText(`${name} - ${plural(days, "deň", "dni", "dní")}`);
   const lines = [`${title}		P.D.	pozn.`];
   rows.forEach((r, i) => {
     const n = i + 2;
     const mine = txs.filter((t) => t.type === "expense" && categoryOf(t, cats) === r.id);
     const parts = mine.map((t) => num(t.amount));
-    const note = r.id === OTHER ? mine.map((t) => cellText(t.title)).filter(Boolean).join(", ") : "";
+    const note = r.id === OTHER ? cellText(mine.map((t) => t.title.replace(/[\t\r\n]+/g, " ").trim()).filter(Boolean).join(", ")) : "";
     lines.push(`${cellText(r.label)}\t=${parts.length ? parts.join("+") : "0"}\t=B${n}/${days}\t${note}`);
   });
   const last = rows.length + 1;

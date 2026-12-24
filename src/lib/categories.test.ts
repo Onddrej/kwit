@@ -90,6 +90,11 @@ describe("súhrn a tabuľka s vlastnými kategóriami", () => {
     expect(lines[7]).toBe("Iné\t=25.00+12.90+8.00\t=B8/2\tBatožina navyše, Opaľovací krém, Pohľadnice na cestu");
     expect(lines[8]).toBe("\t=SUM(B2:B8)\t=B9/2\t");
   });
+  it("názvy od ľudí sa v tabuľke nespustia ako vzorec, vlastné vzorce ostanú", () => {
+    const lines = summaryTable([tx({ title: '=HYPERLINK("http://x")', amount: 100 })], 1, "=1+1", DEFAULT_CATEGORIES).split("\n");
+    expect(lines[0]).toMatch(/^'=1\+1 - 1 deň/);
+    expect(lines[7]).toBe(`Iné\t=1.00\t=B8/1\t'=HYPERLINK("http://x")`);
+  });
   it("prázdne Iné má prázdnu poznámku", () => {
     expect(summaryTable([tx({ category: "food", amount: 100 })], 1).split("\n")[7]).toBe("Iné\t=0\t=B8/1\t");
   });

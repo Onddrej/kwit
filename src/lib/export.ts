@@ -1,9 +1,9 @@
-import { categoryOf, findCategory, groupCategories } from "./categories";
+import { categoryOf, findCategory, groupCategories, plainCell } from "./categories";
 import type { Group, Transaction } from "./types";
 
 const cell = (v: string | number | undefined) => {
-  const s = String(v ?? "");
-  return /[;"\n]/.test(s) ? `"${s.replaceAll('"', '""')}"` : s;
+  const s = plainCell(String(v ?? ""));
+  return /[;"\r\n]/.test(s) ? `"${s.replaceAll('"', '""')}"` : s;
 };
 const money = (c: number) => `${Math.floor(c / 100)},${String(c % 100).padStart(2, "0")}`;
 
