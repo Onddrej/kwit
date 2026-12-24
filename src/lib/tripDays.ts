@@ -1,6 +1,7 @@
 "use client";
 
 import { useSyncExternalStore } from "react";
+import { appStorage } from "./demo";
 
 /** Počet dní výletu zadaný ručne, pamätá sa v zariadení pre každú skupinu zvlášť. */
 const KEY = "kwit:tripDays";
@@ -11,7 +12,7 @@ let cache: Record<string, number> | null = null;
 function read(): Record<string, number> {
   if (cache) return cache;
   try {
-    const v = JSON.parse(localStorage.getItem(KEY) ?? "{}");
+    const v = JSON.parse(appStorage.getItem(KEY) ?? "{}");
     cache = v && typeof v === "object" ? v : {};
   } catch {
     cache = {};
@@ -22,7 +23,7 @@ function read(): Record<string, number> {
 export function setTripDays(groupId: string, days: number) {
   cache = { ...read(), [groupId]: Math.min(999, Math.max(1, Math.round(days))) };
   try {
-    localStorage.setItem(KEY, JSON.stringify(cache));
+    appStorage.setItem(KEY, JSON.stringify(cache));
   } catch {
     // úložisko nemusí byť dostupné
   }

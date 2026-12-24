@@ -1,6 +1,7 @@
 "use client";
 
 import { useSyncExternalStore } from "react";
+import { appStorage, isDemo } from "./demo";
 import { afterPull, ORDER_LIMIT, parseOrder, type OrderState } from "./groupOrder";
 import { supabase } from "./supabase";
 
@@ -22,7 +23,7 @@ let pushTimer: ReturnType<typeof setTimeout> | undefined;
 
 const read = () => {
   try {
-    return localStorage.getItem(KEY);
+    return appStorage.getItem(KEY);
   } catch {
     return null;
   }
@@ -34,7 +35,7 @@ function store(next: OrderState) {
   // rovnaké poradie nechá pôvodné pole, aby sa obrazovka zbytočne neprekresľovala
   state = prev.ids.join() === next.ids.join() ? { ...next, ids: prev.ids } : next;
   try {
-    localStorage.setItem(KEY, JSON.stringify(state));
+    appStorage.setItem(KEY, JSON.stringify(state));
   } catch {
     /* bez úložiska poradie platí len do zatvorenia appky */
   }
@@ -107,7 +108,7 @@ async function run() {
 
 /** Zosynchronizuje poradie s účtom. Bez `now` najviac raz za minútu. */
 export async function syncGroupOrder(now = false) {
-  if (!now && Date.now() - lastTry < PULL_EVERY) return;
+  if (isDemo() || (!now && Date.now() - lastTry < PULL_EVERY)) return;
   if (running) {
     again ||= now;
     return;

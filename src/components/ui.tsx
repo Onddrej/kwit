@@ -7,6 +7,7 @@ import { AddMenu } from "./AddMenu";
 import { Icon, type IconName } from "./icons";
 import { LogoMark } from "./Logo";
 import { useUser } from "@/lib/auth";
+import { useDemo } from "./DemoBar";
 import { categoryOf, DEFAULT_CATEGORIES, findCategory } from "@/lib/categories";
 import { CategoryIcon } from "./CategoryIcon";
 import { groupBanner, groupTile, tint } from "@/lib/colors";
@@ -83,6 +84,7 @@ export function Header({ title, back, right, left }: { title?: ReactNode; back?:
 export function BottomNav({ active, groupId }: { active: "groups" | "activity" | "trips" | "profile"; groupId?: string }) {
   const router = useRouter();
   const { user } = useUser();
+  const demo = useDemo();
   const data = useData();
   const order = useGroupOrder();
   const meGroup = data?.groups.find((g) => g.meId);
@@ -122,7 +124,7 @@ export function BottomNav({ active, groupId }: { active: "groups" | "activity" |
       {item("trips", "/trips", "trip", "Výlety")}
       <div className="nav-label l2">Osobné</div>
       {item("profile", "/profile", "user", "Profil")}
-      {user?.email && (
+      {user?.email && !demo && (
         <div className="nav-user">
           <div className="av warm">{meName.trim().charAt(0).toUpperCase() || "?"}</div>
           <div><b>{meName}</b><span>{user.email}</span></div>

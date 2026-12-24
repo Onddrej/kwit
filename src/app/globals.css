@@ -116,8 +116,8 @@ a.rowi:active, button.rowi:active { background: var(--bg); }
 .btn.lg { min-height: 50px; font-size: var(--fs-base); }
 
 /* dotyková plocha aspoň 44 px na výšku, aj keď je prvok nižší */
-.btn.sm, .chip, .catchip, .am-x, .am-link, .am-qa button, .am-chip, .cat-sort button, .ps-copy, .whylink, .who-more { position: relative; }
-:is(.btn.sm, .chip, .catchip, .am-x, .am-link, .am-qa button, .am-chip, .cat-sort button, .ps-copy, .whylink, .who-more)::after { content: ""; position: absolute; left: 0; right: 0; top: 50%; height: max(100%, 44px); transform: translateY(-50%); }
+.btn.sm, .chip, .catchip, .am-x, .am-link, .am-qa button, .am-chip, .cat-sort button, .ps-copy, .whylink, .who-more, .demobar button { position: relative; }
+:is(.btn.sm, .chip, .catchip, .am-x, .am-link, .am-qa button, .am-chip, .cat-sort button, .ps-copy, .whylink, .who-more, .demobar button)::after { content: ""; position: absolute; left: 0; right: 0; top: 50%; height: max(100%, 44px); transform: translateY(-50%); }
 
 .seg { display: flex; background: var(--su2); border-radius: var(--r-m); padding: 3px; gap: 2px; }
 .seg button { flex: 1; text-align: center; padding: 9px 4px; border-radius: var(--r-m); font-size: var(--fs-md); font-weight: 600; color: var(--mu); }
@@ -301,6 +301,11 @@ a.rowi:active, button.rowi:active { background: var(--bg); }
 .syncbars { position: fixed; top: 0; left: 0; right: 0; z-index: 40; display: flex; flex-direction: column; }
 .syncbar { display: flex; align-items: center; justify-content: center; gap: 6px; width: 100%; text-align: center; font-size: var(--fs-xs); font-weight: 700; padding: 4px 8px; background: var(--warn-bg); color: var(--warn-tx); }
 .syncbar.bad { background: var(--neg-bg); color: var(--neg); padding: 6px 8px; }
+/* ukážka: pásik na každej obrazovke, obsah sa posunie pod neho */
+.demobar { position: sticky; top: 0; z-index: 30; min-height: 48px; display: flex; align-items: center; justify-content: center; gap: 12px; padding: 6px 8px 6px 16px; background: var(--warn-bg); color: var(--warn-tx); font-size: var(--fs-md); }
+.demobar button { flex: none; min-height: 36px; padding: 0 14px; border-radius: var(--r-m); background: var(--warn-tx); color: #fff; font-weight: 700; }
+body:has(.demobar) .screen { min-height: calc(100dvh - 48px); }
+@media (min-width: 900px) { body:has(.demobar) .nav { top: 48px; } }
 /* spoločné okno (Sheet.tsx): na mobile spodný panel, od 600 px v strede obrazovky */
 .sheet-back { position: fixed; inset: 0; width: 100%; height: 100%; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; outline: none; background: rgba(16, 35, 28, 0.45); color: var(--tx); }
 .sheet-back[open] { display: flex; align-items: flex-end; justify-content: center; }
