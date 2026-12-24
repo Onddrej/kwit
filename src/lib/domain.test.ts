@@ -39,6 +39,10 @@ describe("computeSplit", () => {
     expect(r.amounts).toEqual([970, 970, 970, 970, 970]);
     expect(r.valid).toBe(true);
   });
+  it("záporné percento neprejde, aj keď súčet dá 100 %", () => {
+    expect(computeSplit(10000, "percent", [{ memberId: "a", value: 11000 }, { memberId: "b", value: -1000 }]).valid).toBe(false);
+    expect(computeSplit(10000, "percent", [{ memberId: "a", value: 10000 }, { memberId: "b", value: 0 }]).valid).toBe(true);
+  });
   it("presné sumy hlásia rozdiel", () => {
     const r = computeSplit(4850, "exact", [
       { memberId: "a", value: 1500 },

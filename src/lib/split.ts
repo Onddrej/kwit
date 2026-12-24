@@ -168,6 +168,7 @@ export function computeSplit(total: Cents, mode: SplitMode, shares: Share[]): Sp
       break;
   }
   const participants = amounts.filter((a) => a > 0).length;
-  const valid = total > 0 && diff === 0 && participants > 0;
+  // záporný podiel (napr. 110 % a −10 %) sa sčítaním vyruší, ale nedáva zmysel
+  const valid = total > 0 && diff === 0 && participants > 0 && amounts.every((a) => a >= 0);
   return { amounts, diff, valid };
 }

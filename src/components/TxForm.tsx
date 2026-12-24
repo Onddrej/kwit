@@ -24,35 +24,9 @@ import { fmt, money, parseCents, today, unit } from "@/lib/format";
 import { allocate, commonBreakdown, computeSplit, exactToBase, exactWithCommon, inputPayers, inputShares, payersToBase, type SharedItem } from "@/lib/split";
 import { deleteTransaction, saveTransaction, updateTransaction, useData, useSyncStatus } from "@/lib/store";
 import { cashRate, CURRENCIES, roundRate, wallets } from "@/lib/cash";
+import { fetchRate, rateNote, RATES_SOURCE_URL, type RateStatus } from "@/lib/rates";
 import { sameContent } from "@/lib/sync";
 import { type CategoryId, type Group, type HistoryEvent, type Share, type SplitMode, type Transaction } from "@/lib/types";
-
-/** Meny, v ktorých sa dá zadať suma; základná mena skupiny je vždy prvá a ostatné sa na ňu prepočítajú kurzom. */
-const RATES_KEY = "kwit:rates";
-
-/** Kurz meny `from` voči `to` (open.er-api.com), s lokálnou zálohou pre prípad bez internetu. */
-async function fetchRate(from: string, to: string): Promise<{ rate: number; cached: boolean } | null> {
-  const key = `${from}>${to}`;
-  try {
-    const r = await fetch(`https://open.er-api.com/v6/latest/${from}`);
-    const j = (await r.json()) as { rates?: Record<string, number> };
-    const rate = j.rates?.[to];
-    if (!rate) throw new Error("bez kurzu");
-    try {
-      const all = JSON.parse(localStorage.getItem(RATES_KEY) ?? "{}");
-      localStorage.setItem(RATES_KEY, JSON.stringify({ ...all, [key]: rate }));
-    } catch { /* nič */ }
-    return { rate, cached: false };
-  } catch {
-    try {
-      const cached = JSON.parse(localStorage.getItem(RATES_KEY) ?? "{}")[key];
-      return cached ? { rate: cached, cached: true } : null;
-    } catch {
-      return null;
-    }
-  }
-}
-
 
 const toInput = (mode: SplitMode, v: number) =>
   mode === "exact" ? fmt(v) : mode === "percent" ? String(v / 100).replace(".", ",") : String(v).replace(".", ",");
@@ -105,7 +79,7 @@ export function TxForm({ group, tx, events = [], initialType = "expense", onRelo
   // mena zadania: základná mena skupiny alebo cudzia (prepočíta sa kurzom na základnú)
   const [cur, setCur] = useState(tx?.originalCurrency ?? group.currency);
   const [rate, setRate] = useState(tx?.exchangeRate ? String(tx.exchangeRate).replace(".", ",") : "");
-  const [rateNote, setRateNote] = useState("");
+  const [rateStatus, setRateStatus] = useState<RateStatus>("");
   const rateReq = useRef(0);
   const foreign = cur !== group.currency;
   // výdavok v cudzej mene zaplatený z hotovosti tohto člena (z jeho výberov): kurz sa vezme z výberov
@@ -131,16 +105,16 @@ export function TxForm({ group, tx, events = [], initialType = "expense", onRelo
   /** Načíta trhový kurz meny `c` (pri platbe kartou alebo bez výberov hotovosti). */
   const loadMarket = (c: string) => {
     setRate("");
-    setRateNote("");
+    setRateStatus("");
     if (c === group.currency) return;
     const req = ++rateReq.current;
-    setRateNote("Načítavam kurz…");
+    setRateStatus("loading");
     void fetchRate(c, group.currency).then((r) => {
       if (req !== rateReq.current) return;
       if (r) {
         setRate(String(Math.round(r.rate * 1e6) / 1e6).replace(".", ","));
-        setRateNote(r.cached ? "Posledný uložený kurz (bez internetu), uprav ho podľa potreby." : "Aktuálny kurz, môžeš ho upraviť podľa skutočnej výmeny.");
-      } else setRateNote("Kurz sa nepodarilo načítať, zadaj ho ručne.");
+        setRateStatus(r.cached ? "cached" : "live");
+      } else setRateStatus("failed");
     });
   };
 
@@ -151,7 +125,7 @@ export function TxForm({ group, tx, events = [], initialType = "expense", onRelo
     setCashFrom(own ? own.memberId : null);
     if (own) {
       rateReq.current++;
-      setRateNote("");
+      setRateStatus("");
     } else loadMarket(c);
   };
 
@@ -161,7 +135,7 @@ export function TxForm({ group, tx, events = [], initialType = "expense", onRelo
     setCashFrom(memberId);
     if (memberId) {
       rateReq.current++;
-      setRateNote("");
+      setRateStatus("");
       setPayerIds([memberId]);
       setPayerAmounts({});
     } else loadMarket(cur);
@@ -304,7 +278,7 @@ export function TxForm({ group, tx, events = [], initialType = "expense", onRelo
     let value = 0;
     if (mode === "equal") value = on[m.id] ? 1 : 0;
     else if (mode === "exact") value = ownCents[i];
-    else if (mode === "percent") value = Math.round((parseFloat(raw.replace(",", ".")) || 0) * 100);
+    else if (mode === "percent") value = Math.max(0, Math.round((parseFloat(raw.replace(",", ".")) || 0) * 100));
     else value = Math.max(0, parseFloat(raw.replace(",", ".")) || 0);
     return { memberId: m.id, value };
   });
@@ -589,7 +563,9 @@ export function TxForm({ group, tx, events = [], initialType = "expense", onRelo
               {cashW ? (
                 <div className="mu small" style={{ padding: "0 14px 8px" }}>Kurz z výberov hotovosti vrátane poplatkov. Iný kurz zadáš cez „Karta alebo iný kurz“.</div>
               ) : (
-                rateNote && <div className="mu small" style={{ padding: "0 14px 8px" }}>{rateNote}</div>
+                <div className="mu small" style={{ padding: "0 14px 8px" }}>
+                  {rateNote(rateStatus, date, today())} <a href={RATES_SOURCE_URL} target="_blank" rel="noopener noreferrer" style={{ textDecoration: "underline" }}>Kurzy: Exchange Rate API</a>
+                </div>
               )}
               {cashOverdraw && (
                 <div className="banner warn" style={{ margin: "0 10px 10px" }}>
