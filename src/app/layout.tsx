@@ -1,11 +1,11 @@
 import type { Metadata, Viewport } from "next";
 import { DM_Sans, Plus_Jakarta_Sans } from "next/font/google";
-import { SpeedInsights } from "@vercel/speed-insights/next";
 import "./globals.css";
 import "@/components/motion.css";
 import { Suspense } from "react";
 import { AppNav } from "@/components/AppNav";
 import { SyncProvider } from "@/components/SyncProvider";
+import { Vitals } from "@/components/Vitals";
 
 const dm = DM_Sans({ subsets: ["latin", "latin-ext"], variable: "--font-dm" });
 const head = Plus_Jakarta_Sans({ subsets: ["latin", "latin-ext"], variable: "--font-head", weight: ["600", "700", "800"] });
@@ -36,7 +36,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
         <Suspense fallback={null}>
           <AppNav />
         </Suspense>
-        <SpeedInsights />
+        <Vitals />
       </body>
     </html>
   );

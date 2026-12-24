@@ -1,5 +1,5 @@
 import * as Sentry from "@sentry/nextjs";
-import { SENTRY_DSN, SENTRY_ENABLED, SENTRY_ENV } from "@/lib/sentry";
+import { SENTRY_DSN, SENTRY_ENABLED, SENTRY_ENV, SENTRY_SCRUB } from "@/lib/sentry";
 
 Sentry.init({
   dsn: SENTRY_DSN,
@@ -7,4 +7,5 @@ Sentry.init({
   environment: SENTRY_ENV,
   tracesSampleRate: 0.1,
   dataCollection: { userInfo: false },
+  ...SENTRY_SCRUB,
 });
