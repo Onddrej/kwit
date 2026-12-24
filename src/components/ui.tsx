@@ -12,7 +12,8 @@ import { CategoryIcon } from "./CategoryIcon";
 import { groupBanner, groupTile, tint } from "@/lib/colors";
 import { useData } from "@/lib/store";
 import { fmt, fmtDate, unit } from "@/lib/format";
-import { sortGroups, useGroupOrder } from "@/lib/groupOrder";
+import { sortGroups } from "@/lib/groupOrder";
+import { useGroupOrder } from "@/lib/groupOrderStore";
 import { getRecentGroups } from "@/lib/recentGroups";
 import { type Category, type Cents, type Group, type Member, type Transaction } from "@/lib/types";
 

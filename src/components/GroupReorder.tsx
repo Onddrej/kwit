@@ -117,7 +117,7 @@ export function GroupReorder({ items, onMove }: { items: { id: string; name: str
           </div>
         ))}
       </div>
-      <p className="mu small" style={{ margin: "8px 4px 0" }}>Chyť skupinu za bodky a potiahni ju. Poradie platí len v tomto zariadení.</p>
+      <p className="mu small" style={{ margin: "8px 4px 0" }}>Chyť skupinu za bodky a potiahni ju. Poradie vidíš len ty, po prihlásení na všetkých svojich zariadeniach.</p>
       <span className="sr-only" aria-live="polite">{said}</span>
     </>
   );

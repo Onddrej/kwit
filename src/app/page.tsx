@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Icon } from "@/components/icons";
 import { LogoMark } from "@/components/Logo";
 import { GroupReorder } from "@/components/GroupReorder";
@@ -9,7 +9,8 @@ import { InstallNudge } from "@/components/InstallNudge";
 import { GroupPhoto, Loading } from "@/components/ui";
 import { computeBalances } from "@/lib/balances";
 import { money, moneySigned, plural } from "@/lib/format";
-import { moveGroup, saveGroupOrder, sortGroups, useGroupOrder } from "@/lib/groupOrder";
+import { moveGroup, sortGroups } from "@/lib/groupOrder";
+import { holdGroupOrder, saveGroupOrder, useGroupOrder } from "@/lib/groupOrderStore";
 import { seedDemo, useData } from "@/lib/store";
 import type { Group } from "@/lib/types";
 
@@ -44,6 +45,10 @@ export default function Home() {
   const order = useGroupOrder();
   const [showArchive, setShowArchive] = useState(false);
   const [sorting, setSorting] = useState(false);
+  useEffect(() => {
+    holdGroupOrder(sorting);
+    return () => holdGroupOrder(false);
+  }, [sorting]);
   if (!data) return <Loading />;
 
   const allRows = sortGroups(data.groups, order).map((g) => {
@@ -51,6 +56,9 @@ export default function Home() {
     const bal = computeBalances(g.members, txs);
     return { g, mine: g.meId ? bal.get(g.meId) ?? 0 : null, count: txs.filter((t) => t.type !== "withdrawal").length };
   });
+  // aj id, ktoré toto zariadenie nemá (skupiny z iného zariadenia účtu), aby sa ich miesto nestratilo
+  const known = new Set(order);
+  const sortedIds = [...order, ...allRows.map((r) => r.g.id).filter((id) => !known.has(id))];
   const rows = allRows.filter((r) => !r.g.archived);
   const archivedRows = allRows.filter((r) => r.g.archived);
   // sumy v rôznych menách sa nesčítavajú: každá mena má vlastný zostatok (najprv mena s najviac skupinami)
@@ -108,7 +116,7 @@ export default function Home() {
           {sorting && rows.length > 1 ? (
             <GroupReorder
               items={rows.map((r) => ({ id: r.g.id, name: r.g.name, body: <GroupInfo g={r.g} count={r.count} /> }))}
-              onMove={(from, to) => saveGroupOrder(moveGroup(allRows.map((r) => r.g.id), rows.map((r) => r.g.id), from, to))}
+              onMove={(from, to) => saveGroupOrder(moveGroup(sortedIds, rows.map((r) => r.g.id), from, to))}
             />
           ) : rows.length > 0 ? (
             <div className="card list">{rows.map((r) => <GroupRow key={r.g.id} {...r} />)}</div>

@@ -4,6 +4,7 @@ import { money } from "./format";
 import { normalizeIban } from "./iban";
 import { cleanText, LIMITS } from "./limits";
 import { useSyncExternalStore } from "react";
+import { syncGroupOrder } from "./groupOrderStore";
 import { supabase } from "./supabase";
 import { errorKind, failureReason, type RpcError } from "./sync";
 import { OTHER } from "./categories";
@@ -512,6 +513,7 @@ export async function syncOwned(userId: string | null) {
   ownedFor = userId;
   ownedAt = Date.now();
   if (userId) {
+    void syncGroupOrder(true);
     const { data, error } = await call("list_my_groups", {});
     if (!error && Array.isArray(data)) {
       for (const row of data as { id: string; token: string }[]) {
@@ -539,17 +541,25 @@ export function startSync() {
   void navigator.storage?.persist?.().catch(() => {});
   void sync();
   const tick = () => {
-    if (document.visibilityState === "visible") void sync();
+    if (document.visibilityState !== "visible") return;
+    void sync();
+    void syncGroupOrder();
+  };
+  // po návrate do appky hneď, nie až o minútu: poradie skupín sa mohlo zmeniť v inom zariadení
+  const back = () => {
+    if (document.visibilityState === "visible") void syncGroupOrder(true);
   };
   const offline = () => setStatus({ offline: true });
   const timer = setInterval(tick, 15000);
   document.addEventListener("visibilitychange", tick);
+  document.addEventListener("visibilitychange", back);
   window.addEventListener("online", tick);
   window.addEventListener("offline", offline);
   return () => {
     started = false;
     clearInterval(timer);
     document.removeEventListener("visibilitychange", tick);
+    document.removeEventListener("visibilitychange", back);
     window.removeEventListener("online", tick);
     window.removeEventListener("offline", offline);
   };
