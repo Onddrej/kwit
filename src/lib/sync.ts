@@ -52,5 +52,13 @@ const CONTENT_FIELDS = ["type", "category", "title", "note", "date", "amount", "
 
 function contentKey(t: object): string {
   const r = t as Record<string, unknown>;
-  return JSON.stringify(CONTENT_FIELDS.map((f) => r[f] ?? null));
+  return JSON.stringify(CONTENT_FIELDS.map((f) => stable(r[f])));
+}
+
+/** Rovnaký tvar bez ohľadu na poradie kľúčov: databáza (jsonb) si kľúče v platiteľoch a podieloch zoradí po svojom. */
+function stable(v: unknown): unknown {
+  if (Array.isArray(v)) return v.map(stable);
+  if (v === null || typeof v !== "object") return v ?? null;
+  const r = v as Record<string, unknown>;
+  return Object.fromEntries(Object.keys(r).filter((k) => r[k] !== undefined && r[k] !== null).sort().map((k) => [k, stable(r[k])]));
 }

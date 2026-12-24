@@ -42,4 +42,12 @@ describe("sameContent", () => {
     expect(sameContent(tx, { ...tx, amount: 5000 })).toBe(false);
     expect(sameContent(tx, { ...tx, shares: [{ memberId: "a", value: 0 }] })).toBe(false);
   });
+  it("nezáleží na poradí kľúčov, databáza ich v platiteľoch a podieloch zoradí po svojom", () => {
+    expect(sameContent(tx, { ...tx, payers: [{ amount: 4850, memberId: "a" }], shares: [{ value: 1, memberId: "a" }] })).toBe(true);
+  });
+  it("poradie platiteľov a príznak hotovosti sú zmena obsahu", () => {
+    const two = [{ memberId: "a", amount: 1 }, { memberId: "b", amount: 2 }];
+    expect(sameContent({ ...tx, payers: two }, { ...tx, payers: [...two].reverse() })).toBe(false);
+    expect(sameContent(tx, { ...tx, payers: [{ memberId: "a", amount: 4850, cash: true }] })).toBe(false);
+  });
 });
