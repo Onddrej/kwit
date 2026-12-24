@@ -236,13 +236,13 @@ const isSaveOf = (txId: string) => (o: Op) => o.fn === "save_transaction" && (o.
  * Zmena, ktorá sa smie urobiť len s pripojením: pošle sa hneď a čaká sa na potvrdenie servera.
  * Pri neúspechu vyhodí chybu so zrozumiteľnou správou a volajúci lokálne nič nezapíše.
  */
-async function online(groupId: string, fn: string, args: Record<string, unknown>): Promise<void> {
+async function online(groupId: string, fn: string, args: Record<string, unknown>): Promise<unknown> {
   const g = load().data.groups.find((x) => x.id === groupId);
   if (!g?.token) return; // lokálna ukážka: server sa nepoužíva
-  const { error } = await call(fn, { p_token: g.token, ...args }, 15000);
+  const { data, error } = await call(fn, { p_token: g.token, ...args }, 15000);
   if (!error) {
     setStatus({ offline: false });
-    return;
+    return data;
   }
   if (errorKind(error) === "permanent") throw new Error(failureReason(error.message));
   setStatus({ offline: true });
@@ -608,7 +608,17 @@ export async function updateGroup(groupId: string, patch: Partial<Pick<Group, "n
     patch = { ...patch, name: n };
   }
   const next = { ...g, ...patch };
-  if ("name" in patch || "photo" in patch) await online(groupId, "update_group", { p_name: next.name, p_currency: g.currency, p_photo: next.photo ?? null });
+  if (g.token && ("name" in patch || "photo" in patch)) {
+    // server ukladá názov a fotku naraz: to, čo sa nemení, vezmeme čerstvé zo servera, lebo lokálna kópia
+    // môže byť stará alebo (pri plnom úložisku) bez fotky a prepísala by novšiu
+    const srv = (await online(groupId, "get_group", {})) as Srv | null;
+    if (!srv) throw new Error(failureReason("neplatný odkaz"));
+    await online(groupId, "update_group", {
+      p_name: "name" in patch ? next.name : srv.group.name,
+      p_currency: g.currency,
+      p_photo: ("photo" in patch ? next.photo : srv.group.photo) ?? null,
+    });
+  }
   if (typeof patch.color === "number") await online(groupId, "set_group_color", { p_color: patch.color });
   if (typeof patch.photoThumb === "number" && next.photo) {
     try {
