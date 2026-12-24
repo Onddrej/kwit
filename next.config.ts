@@ -1,10 +1,17 @@
 import type { NextConfig } from "next";
 import { withSentryConfig } from "@sentry/nextjs/config";
+import { securityHeaders } from "./src/lib/securityHeaders";
+import { SENTRY_DSN } from "./src/lib/sentry";
 
 const nextConfig: NextConfig = {
-  /* config options here */
   cacheComponents: true,
   partialPrefetching: true,
+  headers: async () => [
+    {
+      source: "/(.*)",
+      headers: securityHeaders({ dev: process.env.NODE_ENV === "development", supabaseUrl: process.env.NEXT_PUBLIC_SUPABASE_URL, sentryDsn: SENTRY_DSN }),
+    },
+  ],
 };
 
 export default withSentryConfig(nextConfig, {
