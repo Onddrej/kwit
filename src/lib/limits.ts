@@ -1,3 +1,5 @@
+import { S } from "./i18n";
+
 /** Limity vstupov. Rovnaké hodnoty sa uplatňujú vo formulároch aj v úložisku, aby sa nič dlhšie nedostalo do dát. */
 export const LIMITS = {
   group: 60,
@@ -26,8 +28,8 @@ export const sameName = (a: string, b: string) => key(a) === key(b);
 /** Dôvod, prečo meno člena nie je platné, alebo prázdny reťazec. `existing` sú už použité mená. */
 export function memberNameProblem(name: string, existing: string[]): string {
   const n = cleanText(name);
-  if (!n) return "Zadaj meno.";
-  if (n.length > LIMITS.member) return `Meno môže mať najviac ${LIMITS.member} znakov.`;
-  if (existing.some((e) => sameName(e, n))) return "Člen s týmto menom už je v skupine.";
+  if (!n) return S.limit.enterName;
+  if (n.length > LIMITS.member) return S.limit.nameTooLong(LIMITS.member);
+  if (existing.some((e) => sameName(e, n))) return S.err.memberExists;
   return "";
 }

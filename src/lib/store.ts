@@ -6,8 +6,10 @@ import { cleanText, LIMITS } from "./limits";
 import { useSyncExternalStore } from "react";
 import { syncGroupOrder } from "./groupOrderStore";
 import { supabase } from "./supabase";
-import { errorKind, failureReason, type RpcError } from "./sync";
-import { OTHER } from "./categories";
+import { errorKind, failureReason, isMissingFunction, type RpcError } from "./sync";
+import { OTHER, storedCategory } from "./categories";
+import { lang, S } from "./i18n";
+import { txTitle } from "./i18n/stored";
 import { parseInvite } from "./invite";
 import { appStorage, isDemo, openDemo } from "./demo";
 import { demoData, withoutOldDemo } from "./demoData";
@@ -66,7 +68,7 @@ function load(): Persisted {
       ? {
           data: isDemo() ? { ...emptyData, ...parsed.data } : withoutOldDemo({ ...emptyData, ...parsed.data }),
           // staršie verzie ukladali operácie bez id a popisu
-          outbox: (parsed.outbox ?? []).map((o) => ({ ...o, id: o.id ?? newId(), label: o.label ?? "Zmena v skupine" })),
+          outbox: (parsed.outbox ?? []).map((o) => ({ ...o, id: o.id ?? newId(), label: o.label ?? S.op.fallback })),
           failed: parsed.failed ?? [],
         }
       : { data: emptyData, outbox: [], failed: [] };
@@ -247,9 +249,9 @@ async function online(groupId: string, fn: string, args: Record<string, unknown>
     setStatus({ offline: false });
     return data;
   }
-  if (errorKind(error) === "permanent") throw new Error(failureReason(error.message));
+  if (errorKind(error) === "permanent") throw new Error(failureReason(error.message), { cause: error });
   setStatus({ offline: true });
-  throw new Error("Bez pripojenia sa táto zmena nedá uložiť. Skús to znova, keď budeš online.");
+  throw new Error(S.err.offlineChange);
 }
 
 let flushing = false;
@@ -583,7 +585,7 @@ export async function createGroup(input: { name: string; currency: string; photo
     p_photo: input.photo ?? null,
     p_members: members,
   });
-  if (error || !data) throw new Error(error && errorKind(error) !== "permanent" ? "Server je nedostupný. Skús to znova s pripojením na internet." : "Skupinu sa nepodarilo vytvoriť. Si prihlásený?");
+  if (error || !data) throw new Error(error && errorKind(error) !== "permanent" ? S.err.network : S.err.createGroup);
   const { id: gid, token } = data as { id: string; token: string };
   await joinGroup(token);
   setMe(gid, members[input.meIndex]?.id);
@@ -615,7 +617,7 @@ export async function updateGroup(groupId: string, patch: Partial<Pick<Group, "n
     // server ukladá názov a fotku naraz: to, čo sa nemení, vezmeme čerstvé zo servera, lebo lokálna kópia
     // môže byť stará alebo (pri plnom úložisku) bez fotky a prepísala by novšiu
     const srv = (await online(groupId, "get_group", {})) as Srv | null;
-    if (!srv) throw new Error(failureReason("neplatný odkaz"));
+    if (!srv) throw new Error(S.err.linkInvalid);
     await online(groupId, "update_group", {
       p_name: "name" in patch ? next.name : srv.group.name,
       p_currency: g.currency,
@@ -628,7 +630,7 @@ export async function updateGroup(groupId: string, patch: Partial<Pick<Group, "n
       await online(groupId, "set_group_photo_thumb", { p_thumb: Math.round(Math.min(100, Math.max(0, patch.photoThumb))) });
     } catch (e) {
       // bez migrácie 014 server funkciu nepozná: fotka je uložená, miniatúra ostane zo stredu ako doteraz
-      if (!(e instanceof Error && /aktualizácia databázy/.test(e.message))) throw e;
+      if (!(e instanceof Error && isMissingFunction((e.cause as RpcError | undefined)?.message ?? ""))) throw e;
       patch = { ...patch, photoThumb: undefined };
     }
   }
@@ -643,7 +645,7 @@ export async function updateGroup(groupId: string, patch: Partial<Pick<Group, "n
 export async function saveCategories(groupId: string, next: Category[], moved: string[] = []) {
   const g = byId(groupId);
   if (!g) return;
-  const clean: Category[] = next.map((c) => ({
+  const clean: Category[] = next.map(storedCategory).map((c) => ({
     id: c.id,
     label: cleanText(c.label).slice(0, LIMITS.category),
     icon: c.icon,
@@ -655,7 +657,7 @@ export async function saveCategories(groupId: string, next: Category[], moved: s
     if (error) {
       if (errorKind(error) === "permanent") throw new Error(failureReason(error.message));
       setStatus({ offline: true });
-      throw new Error("Bez pripojenia sa kategórie nedajú uložiť. Skús to znova, keď budeš online.");
+      throw new Error(S.err.offlineCategories);
     }
     setStatus({ offline: false });
   }
@@ -743,7 +745,7 @@ export async function deleteGroup(groupId: string) {
   const g = byId(groupId);
   if (g?.token) {
     const { error } = await call("delete_group", { p_group_id: groupId });
-    if (error) throw new Error("Skupinu sa nepodarilo zmazať.");
+    if (error) throw new Error(S.err.deleteGroup);
   }
   forgetGroup(groupId);
 }
@@ -751,14 +753,14 @@ export async function deleteGroup(groupId: string) {
 /** Správca: archivuje alebo obnoví skupinu (archivovaná je len na čítanie). */
 export async function setArchived(groupId: string, archived: boolean) {
   const { error } = await call("set_archived", { p_group_id: groupId, p_archived: archived });
-  if (error) throw new Error("Zmenu sa nepodarilo uložiť.");
+  if (error) throw new Error(S.saveFailed);
   setData((d) => ({ ...d, groups: d.groups.map((g) => (g.id === groupId ? { ...g, archived } : g)) }));
 }
 
 /** Správca: vygeneruje nový odkaz, starý prestane platiť. */
 export async function regenerateLink(groupId: string): Promise<string> {
   const { data, error } = await call("regenerate_token", { p_group_id: groupId });
-  if (error || typeof data !== "string") throw new Error("Odkaz sa nepodarilo vymeniť.");
+  if (error || typeof data !== "string") throw new Error(S.err.newLink);
   const s = load();
   commit({
     ...s,
@@ -771,12 +773,11 @@ export async function regenerateLink(groupId: string): Promise<string> {
 
 /* ---------- pozvánky a prenos medzi zariadeniami ---------- */
 
-const NET_ERROR = "Server je nedostupný. Skús to znova s pripojením na internet.";
 const codeError = (e: RpcError) =>
-  errorKind(e) !== "permanent" ? NET_ERROR
-  : /priveľa pokusov/i.test(e.message) ? "Priveľa nesprávnych pokusov. Skús to znova o 15 minút."
-  : /could not find the function/i.test(e.message) ? "Server prenos skupín ešte nepodporuje (chýba aktualizácia databázy)."
-  : "Kód sa nepodarilo overiť.";
+  errorKind(e) !== "permanent" ? S.err.network
+  : /priveľa pokusov/i.test(e.message) ? S.err.tooManyTries
+  : isMissingFunction(e.message) ? S.err.noTransfer
+  : S.err.codeCheck;
 
 /**
  * Pripojí skupinu (alebo skupiny) podľa toho, čo človek vložil: odkaz na pozvánku alebo prenosový kód.
@@ -784,15 +785,15 @@ const codeError = (e: RpcError) =>
  */
 export async function redeemInvite(input: string): Promise<string[]> {
   const inv = parseInvite(input);
-  if (!inv) throw new Error("Toto nevyzerá ako odkaz na pozvánku. Skopíruj celý odkaz zo správy, ktorú ti poslali.");
+  if (!inv) throw new Error(S.err.notInvite);
   let tokens: string[];
   if (inv.kind === "token") tokens = [inv.token];
   else {
     const { data, error } = await call("redeem_transfer", { p_code: inv.code }, 15000);
     if (error) throw new Error(codeError(error));
     const res = data as string[] | null;
-    if (!res) throw new Error("Kód neplatí. Platí 15 minút a dá sa použiť len raz, vytvor si nový.");
-    if (!res.length) throw new Error("Skupiny z tohto kódu už nie sú dostupné.");
+    if (!res) throw new Error(S.err.codeInvalid);
+    if (!res.length) throw new Error(S.err.codeGroupsGone);
     tokens = res;
   }
   const ids: string[] = [];
@@ -800,16 +801,16 @@ export async function redeemInvite(input: string): Promise<string[]> {
     const id = await joinGroup(t);
     if (id) ids.push(id);
   }
-  if (!ids.length) throw new Error(inv.kind === "token" ? "Odkaz už neplatí, alebo sa nepodarilo pripojiť k serveru." : NET_ERROR);
+  if (!ids.length) throw new Error(inv.kind === "token" ? S.err.joinFailed : S.err.network);
   return ids;
 }
 
 /** Vytvorí prenosový kód pre všetky skupiny tohto zariadenia (platí 15 minút, dá sa použiť raz). */
 export async function createTransfer(): Promise<{ code: string; expiresAt: string }> {
   const tokens = load().data.groups.flatMap((g) => (g.token ? [g.token] : []));
-  if (!tokens.length) throw new Error("V tomto zariadení nie je žiadna skupina na prenesenie.");
+  if (!tokens.length) throw new Error(S.err.nothingToTransfer);
   const { data, error } = await call("create_transfer", { p_tokens: tokens }, 15000);
-  if (error) throw new Error(/žiadne skupiny/i.test(error.message) ? "Skupiny z tohto zariadenia už na serveri nie sú." : codeError(error));
+  if (error) throw new Error(/žiadne skupiny/i.test(error.message) ? S.err.groupsNotOnServer : codeError(error));
   return data as { code: string; expiresAt: string };
 }
 
@@ -832,8 +833,13 @@ const txPayload = (t: Transaction) => ({
 });
 
 const cleanTx = (input: NewTx): NewTx => ({ ...input, title: cleanText(input.title).slice(0, LIMITS.title), note: cleanText(input.note ?? "").slice(0, LIMITS.note) || undefined });
-const TX_LABEL = { expense: "Výdavok", transfer: "Prevod", withdrawal: "Výber hotovosti" } as const;
-const txLabel = (tx: Transaction, g?: Group) => `${TX_LABEL[tx.type] ?? "Transakcia"} „${tx.title}“ · ${money(tx.amount, g?.currency ?? "EUR")}`;
+const txLabel = (tx: Pick<Transaction, "type" | "title" | "amount">, g?: Group) => `${S.op.labelled(S[tx.type] ?? S.op.tx, txTitle(tx))} · ${money(tx.amount, g?.currency ?? "EUR")}`;
+
+/** Popis zmeny v jazyku appky; pri zmazaní už transakcia nie je, preto ostane popis z času, keď zmena vznikla. */
+export function opLabel(op: Op): string {
+  const g = byId(op.groupId);
+  return op.fn === "save_transaction" && g ? `${txLabel(op.args.p_tx as Transaction, g)} · ${g.name}` : op.label;
+}
 
 /**
  * Pridá nový výdavok alebo prevod. Funguje aj bez pripojenia: zapíše sa hneď do zariadenia a na server
@@ -855,7 +861,7 @@ export function saveTransaction(input: NewTx): string {
  */
 export async function updateTransaction(txId: string, input: NewTx): Promise<void> {
   const existing = load().data.transactions.find((x) => x.id === txId);
-  if (!existing) throw new Error("Táto transakcia už neexistuje.");
+  if (!existing) throw new Error(S.err.txGone);
   const g = byId(existing.groupId);
   const author = g?.meId;
   const tx: Transaction = { ...existing, ...cleanTx(input), id: existing.id, groupId: existing.groupId, updatedBy: author, updatedAt: now() };
@@ -882,7 +888,7 @@ export async function deleteTransaction(txId: string): Promise<void> {
     const s = load();
     commit({ ...s, data: drop(s.data), outbox: s.outbox.filter((o) => !isSaveOf(txId)(o)) });
     // výdavok sa mohol práve odosielať a na serveri už byť: pošleme aj zmazanie (ak tam nie je, nič sa nestane)
-    enqueue(tx.groupId, "delete_transaction", args, `Zmazanie „${tx.title}“`);
+    enqueue(tx.groupId, "delete_transaction", args, S.op.deleted(txTitle(tx)));
     return;
   }
   await online(tx.groupId, "delete_transaction", args);
@@ -897,5 +903,5 @@ export function resetAll() {
 
 /** Otvorí ukážku s čerstvými ukážkovými skupinami. Vráti false, keď prehliadač nedovolí nič uložiť. */
 export function startDemo(): boolean {
-  return openDemo(KEY, JSON.stringify({ data: demoData(), outbox: [], failed: [] } satisfies Persisted));
+  return openDemo(KEY, JSON.stringify({ data: demoData(), outbox: [], failed: [] } satisfies Persisted), lang);
 }

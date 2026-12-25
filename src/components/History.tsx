@@ -3,6 +3,8 @@ import { Icon, type IconName } from "./icons";
 import { CategoryIcon } from "./CategoryIcon";
 import { categoryChanges, categoryOf, DEFAULT_CATEGORIES, findCategory, groupCategories } from "@/lib/categories";
 import { GROUP_TONES, tint, toneIndex } from "@/lib/colors";
+import { S } from "@/lib/i18n";
+import { txTitle } from "@/lib/i18n/stored";
 import type { Group, HistoryEvent } from "@/lib/types";
 import { fmt, fmtDate, fmtDateTime, fmtWhen, unit } from "@/lib/format";
 import { shortIban } from "@/lib/iban";
@@ -16,40 +18,42 @@ function diffs(e: HistoryEvent, u: string, group: Group): string[] {
   const b = e.before;
   const a = e.after;
   const out: string[] = [];
-  if (b.title !== a.title) out.push(`Názov: ${b.title} → ${a.title}`);
-  if (b.amount !== a.amount) out.push(`Suma: ${fmt(b.amount ?? 0)} ${u} → ${fmt(a.amount ?? 0)} ${u}`);
-  if (b.date !== a.date) out.push(`Dátum: ${fmtDate(b.date ?? "")} → ${fmtDate(a.date ?? "")}`);
-  if ((b.category ?? "other") !== (a.category ?? "other") && a.type === "expense") out.push(`Kategória: ${catLabel(b.category)} → ${catLabel(a.category)}`);
-  if ((b.note ?? "") !== (a.note ?? "")) out.push("Poznámka upravená");
-  return out.length ? out : ["Zmenené delenie alebo platitelia"];
+  if (b.title !== a.title) out.push(S.history.titleChange(b.title ?? "", a.title ?? ""));
+  if (b.amount !== a.amount) out.push(S.history.amountChange(`${fmt(b.amount ?? 0)} ${u}`, `${fmt(a.amount ?? 0)} ${u}`));
+  if (b.date !== a.date) out.push(S.history.dateChange(fmtDate(b.date ?? ""), fmtDate(a.date ?? "")));
+  if ((b.category ?? "other") !== (a.category ?? "other") && a.type === "expense") out.push(S.history.categoryChange(catLabel(b.category), catLabel(a.category)));
+  if ((b.note ?? "") !== (a.note ?? "")) out.push(S.history.noteChange);
+  return out.length ? out : [S.history.splitChange];
 }
+
+const snapTitle = (snap: HistoryEvent["after"]) => (snap?.type ? txTitle({ type: snap.type, title: snap.title ?? "" }) : snap?.title ?? "");
 
 /** Jedna veta o udalosti, napr. „Jana pridala výdavok Večera · 48,50 €“. */
 export function eventText(e: HistoryEvent, group: Group): string {
   const who = group.members.find((m) => m.id === e.author)?.name;
   const u = unit(group.currency);
-  const subject = who ?? "Niekto";
+  const subject = who ?? S.someone;
   const snap = e.after ?? e.before;
-  const label = snap?.category === "settlement" ? "vyrovnanie" : snap?.type === "transfer" ? "prevod" : snap?.type === "withdrawal" ? "výber hotovosti" : "výdavok";
-  const what = snap?.title ? `${label} ${snap.title}` : label;
+  const kind = snap?.category === "settlement" ? "settlement" : snap?.type === "transfer" || snap?.type === "withdrawal" ? snap.type : "expense";
+  const label = S.history.kind[kind];
+  const what = `${snap?.title ? S.history.what(label, snapTitle(snap)) : label}`;
   const amount = snap?.amount ? ` · ${fmt(snap.amount)} ${u}` : "";
   switch (e.action) {
-    case "created": return `${subject} pridal(a) ${what}${amount}`;
-    case "updated": return `${subject} upravil(a) ${what}${amount}`;
-    case "deleted": return `${subject} zmazal(a) ${what}${amount}`;
-    case "member_added": return `Pribudol člen ${e.after?.name ?? ""}`;
-    case "member_removed": return `Odstránený člen ${e.before?.name ?? ""}`;
-    case "member_renamed": return `Člen ${e.before?.name ?? ""} premenovaný na ${e.after?.name ?? ""}`;
-    case "member_iban_changed": return `${subject} ${e.after?.iban ? (e.before?.iban ? "zmenil(a)" : "pridal(a)") : "odstránil(a)"} IBAN člena ${e.after?.name ?? e.before?.name ?? ""}`;
-    case "categories_updated": return `${subject} upravil(a) kategórie výdavkov`;
+    case "created": return S.history.created(subject, what) + amount;
+    case "updated": return S.history.updated(subject, what) + amount;
+    case "deleted": return S.history.deleted(subject, what) + amount;
+    case "member_added": return S.history.memberAdded(e.after?.name ?? "");
+    case "member_removed": return S.history.memberRemoved(e.before?.name ?? "");
+    case "member_renamed": return S.history.memberRenamed(e.before?.name ?? "", e.after?.name ?? "");
+    case "member_iban_changed": {
+      const said = !e.after?.iban ? S.history.ibanRemoved : e.before?.iban ? S.history.ibanChanged : S.history.ibanAdded;
+      return said(subject, e.after?.name ?? e.before?.name ?? "");
+    }
+    case "categories_updated": return S.history.categories(subject);
   }
 }
 
-const ACTION: Record<"created" | "updated" | "deleted", { icon: IconName; label: string }> = {
-  created: { icon: "plus", label: "Pridané" },
-  updated: { icon: "edit", label: "Upravené" },
-  deleted: { icon: "trash", label: "Zmazané" },
-};
+const ACTION_ICON: Record<"created" | "updated" | "deleted", IconName> = { created: "plus", updated: "edit", deleted: "trash" };
 
 /**
  * Riadok záložky Aktivita: dlaždica kategórie ako v zozname výdavkov, odznak akcie (pridané, upravené, zmazané),
@@ -66,14 +70,15 @@ export function ActivityRow({ event: e, group, href, now }: { event: HistoryEven
   const cats = groupCategories(group);
   const cat = findCategory(cats, categoryOf({ category: snap?.category ?? undefined }, cats));
   const who = group.members.find((m) => m.id === e.author)?.name;
-  const ibanLine = (v?: string | null) => (v ? shortIban(v) : "bez IBAN");
-  const lead = isCats ? (who ? `${who} · správca` : "správca") : isIban ? `${who ?? "Niekto"} · IBAN ${ibanLine(e.before?.iban)} → ${ibanLine(e.after?.iban)}` : !isMember ? who : e.action === "member_added" ? "pridaný do skupiny" : e.action === "member_removed" ? "odstránený zo skupiny" : `premenovaný, predtým ${e.before?.name ?? ""}`.trim();
+  const ibanLine = (v?: string | null) => (v ? shortIban(v) : S.history.noIban);
+  const lead = isCats ? (who ? S.history.adminOf(who) : S.history.admin) : isIban ? `${who ?? S.someone} · IBAN ${ibanLine(e.before?.iban)} → ${ibanLine(e.after?.iban)}` : !isMember ? who : e.action === "member_added" ? S.history.addedToGroup : e.action === "member_removed" ? S.history.removedFromGroup : S.history.renamedFrom(e.before?.name ?? "").trim();
   const title = isCats
-    ? "Kategórie výdavkov upravené"
+    ? S.history.categoriesTitle
     : isMember
-    ? `Člen ${snap?.name ?? ""}`.trim()
-    : snap?.title || (isSettlement ? "Vyrovnanie" : isTransfer ? "Prevod" : isCash ? "Výber hotovosti" : "Výdavok");
-  const action = isMember || isCats ? null : ACTION[e.action as keyof typeof ACTION];
+    ? S.history.memberTitle(snap?.name ?? "").trim()
+    : snapTitle(snap) || (isSettlement ? S.settlement : isTransfer ? S.transfer : isCash ? S.withdrawal : S.expense);
+  const act = e.action as keyof typeof ACTION_ICON;
+  const action = isMember || isCats ? null : { icon: ACTION_ICON[act], label: S.history.action[act] };
   const u = unit(group.currency);
   const lines = diffs(e, u, group);
 

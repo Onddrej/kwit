@@ -3,7 +3,7 @@
 import { useEffect, type CSSProperties } from "react";
 import { Avatar, GroupPhoto } from "./ui";
 import { GROUP_TONES, groupBanner, memberColor, toneIndex } from "@/lib/colors";
-import { plural } from "@/lib/format";
+import { S } from "@/lib/i18n";
 
 const SHOWN = 6;
 const PIECES = 16;
@@ -50,7 +50,7 @@ export function GroupCreated({ group, members, currency, onDone }: { group: { na
           </span>
         </div>
       </div>
-      <div className="gc-eyebrow">Skupina vytvorená</div>
+      <div className="gc-eyebrow">{S.newGroup.created}</div>
       <b className="gc-name">{group.name}</b>
       <div className="gc-members" aria-hidden="true">
         {grp.members.slice(0, SHOWN).map((m, i) => (
@@ -58,7 +58,7 @@ export function GroupCreated({ group, members, currency, onDone }: { group: { na
         ))}
         {rest > 0 && <span style={{ animationDelay: `${0.85 + SHOWN * 0.07}s` }}><div className="av gc-more">+{rest}</div></span>}
       </div>
-      <div className="gc-sub">{plural(members.length, "člen", "členovia", "členov")} · {currency}</div>
+      <div className="gc-sub">{S.members(members.length)} · {currency}</div>
     </div>
   );
 }

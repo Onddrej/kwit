@@ -3,6 +3,7 @@
 import { GroupCreated } from "@/components/GroupCreated";
 import { GroupColorPicker } from "@/components/GroupColorPicker";
 import { Select } from "@/components/Select";
+import { S } from "@/lib/i18n";
 import { cleanText, LIMITS, memberNameProblem, sameName } from "@/lib/limits";
 import { useRouter } from "next/navigation";
 import { useCallback, useState } from "react";
@@ -23,10 +24,10 @@ export default function NewGroupPage() {
   if (!user)
     return (
       <main className="screen">
-        <Header back="/" title="Nová skupina" />
+        <Header back="/" title={S.newGroup.title} />
         <div className="card empty">
-          <p className="mu">Skupiny zakladá správca, ktorý sa musí prihlásiť. Ostatní sa pripájajú odkazom a účet nepotrebujú.</p>
-          <Link className="btn" href="/profile">Prihlásiť sa</Link>
+          <p className="mu">{S.newGroup.loginText}</p>
+          <Link className="btn" href="/profile">{S.newGroup.login}</Link>
         </div>
       </main>
     );
@@ -53,55 +54,55 @@ function NewGroup() {
   const used = [me, ...others];
   const addOther = () => {
     if (!draft.trim()) return setDraft("");
-    const p = used.length >= LIMITS.members ? `Skupina môže mať najviac ${LIMITS.members} členov.` : memberNameProblem(draft, used.filter((x) => x.trim()));
+    const p = used.length >= LIMITS.members ? S.limit.maxMembers(LIMITS.members) : memberNameProblem(draft, used.filter((x) => x.trim()));
     setMemberError(p);
     if (p) return;
     setOthers([...others, cleanText(draft)]);
     setDraft("");
   };
-  const meProblem = me.trim() && others.some((o) => sameName(o, me)) ? "Toto meno už v skupine je." : "";
+  const meProblem = me.trim() && others.some((o) => sameName(o, me)) ? S.newGroup.nameTaken : "";
   const valid = cleanText(name) && cleanText(me) && !meProblem;
 
   return (
     <main className="screen form">
-      <Header back="/" title="Nová skupina" />
+      <Header back="/" title={S.newGroup.title} />
       <PhotoPicker value={photo} name={name} onChange={(p, t) => { setPhoto(p); setPhotoThumb(t); }} />
 
       <div className="card">
         <div className="field">
-          <label htmlFor="g-name">Názov</label>
-          <input id="g-name" value={name} maxLength={LIMITS.group} onChange={(e) => setName(e.target.value)} placeholder="napr. Chata Tatry" autoFocus />
+          <label htmlFor="g-name">{S.title}</label>
+          <input id="g-name" value={name} maxLength={LIMITS.group} onChange={(e) => setName(e.target.value)} placeholder={S.newGroup.namePlaceholder} autoFocus />
         </div>
         <div className="field">
-          <label htmlFor="g-cur">Mena</label>
+          <label htmlFor="g-cur">{S.currency}</label>
           <Select id="g-cur" variant="field" value={currency} onChange={setCurrency} options={CURRENCIES.map((c) => ({ value: c, label: c }))} />
         </div>
       </div>
 
-      <p className="mu small" style={{ margin: "8px 4px 0" }}>Menu neskôr nezmeníš. Výdavky zadané v inej mene sa hneď prepočítajú na {currency}.</p>
+      <p className="mu small" style={{ margin: "8px 4px 0" }}>{S.newGroup.currencyHint(currency)}</p>
 
-      <div className="sec"><b>Farba skupiny</b></div>
+      <div className="sec"><b>{S.settings.color}</b></div>
       <GroupColorPicker name={name} value={color} onChange={setColor} />
 
-      <div className="sec"><b>Členovia</b><span className="mu small">{(me.trim() ? 1 : 0) + others.length}</span></div>
+      <div className="sec"><b>{S.groupPage.members}</b><span className="mu small">{(me.trim() ? 1 : 0) + others.length}</span></div>
       <div className="card list">
         <div className="field">
-          <label htmlFor="g-me">Ty</label>
-          <input id="g-me" value={me} maxLength={LIMITS.member} onChange={(e) => setMe(e.target.value)} placeholder="tvoje meno" />
+          <label htmlFor="g-me">{S.newGroup.you}</label>
+          <input id="g-me" value={me} maxLength={LIMITS.member} onChange={(e) => setMe(e.target.value)} placeholder={S.who.yourName} />
         </div>
         {others.map((o, i) => (
           <div className="rowi row-in" key={i}>
             <Avatar name={o} />
             <b className="grow">{o}</b>
-            <button className="icon-btn" aria-label={`Odobrať ${o}`} onClick={() => setOthers(others.filter((_, j) => j !== i))}><Icon name="close" size={18} /></button>
+            <button className="icon-btn" aria-label={S.newGroup.remove(o)} onClick={() => setOthers(others.filter((_, j) => j !== i))}><Icon name="close" size={18} /></button>
           </div>
         ))}
         <form className="field" onSubmit={(e) => { e.preventDefault(); addOther(); }}>
-          <label htmlFor="g-add" style={{ color: "var(--ac)", fontWeight: 700 }}>+ Člen</label>
-          <input id="g-add" value={draft} maxLength={LIMITS.member} onChange={(e) => { setDraft(e.target.value); setMemberError(""); }} onBlur={addOther} placeholder="meno, potom Enter" enterKeyHint="done" />
+          <label htmlFor="g-add" style={{ color: "var(--ac)", fontWeight: 700 }}>{S.newGroup.addMember}</label>
+          <input id="g-add" value={draft} maxLength={LIMITS.member} onChange={(e) => { setDraft(e.target.value); setMemberError(""); }} onBlur={addOther} placeholder={S.newGroup.addPlaceholder} enterKeyHint="done" />
         </form>
       </div>
-      <p className="mu small" style={{ margin: "8px 4px 0" }}>Členovia nepotrebujú účet. Ďalších môžeš pridať aj neskôr.</p>
+      <p className="mu small" style={{ margin: "8px 4px 0" }}>{S.newGroup.membersHint}</p>
 
       {(memberError || meProblem) && <div className="banner warn" style={{ marginTop: 10 }} role="alert"><Icon name="alert" size={16} /> {memberError || meProblem}</div>}
       {error && <div className="banner warn" style={{ marginTop: 10 }}><Icon name="alert" size={16} /> {error}</div>}
@@ -117,12 +118,12 @@ function NewGroup() {
             router.prefetch(`/groups/${id}`);
             setCreatedId(id);
           } catch (e) {
-            setError(e instanceof Error ? e.message : "Nepodarilo sa vytvoriť skupinu.");
+            setError(e instanceof Error ? e.message : S.newGroup.failed);
             setBusy(false);
           }
         }}
       >
-        {busy ? "Vytváram…" : "Vytvoriť skupinu"}
+        {busy ? S.newGroup.creating : S.newGroup.create}
       </button>
       {createdId && <GroupCreated group={{ name: cleanText(name), photo, photoThumb, color }} members={[cleanText(me), ...others]} currency={currency} onDone={openCreated} />}
     </main>

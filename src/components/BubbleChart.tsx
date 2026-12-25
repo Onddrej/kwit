@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import { layoutBubbles } from "@/lib/bubbles";
 import { memberColor } from "@/lib/colors";
 import { fmtSigned } from "@/lib/format";
+import { S } from "@/lib/i18n";
 import type { Cents, Member } from "@/lib/types";
 
 /** Veľkosť bubliny = výška zostatku, farba = člen. Plná bublina je v pluse, obrysová v mínuse. */
@@ -32,7 +33,7 @@ export function BubbleChart({ members, balances, height = 220, groupName, groupC
         {allZero ? (
           <div className="coinbox" style={{ height, justifyContent: "center" }}>
             <LogoMark anim="settled-once" tone="green" size={72} />
-            <span className="mu">Všetci sú vyrovnaní</span>
+            <span className="mu">{S.bubbles.settled}</span>
           </div>
         ) : (
           layout.map((b) => {
@@ -55,9 +56,9 @@ export function BubbleChart({ members, balances, height = 220, groupName, groupC
         )}
       </div>
       <div className="legend">
-        <span><i style={{ background: "var(--mu)" }} />plná = v pluse</span>
-        <span><i style={{ background: "transparent", border: "2px solid var(--mu)" }} />obrys = v mínuse</span>
-        <span>veľkosť = suma</span>
+        <span><i style={{ background: "var(--mu)" }} />{S.bubbles.full}</span>
+        <span><i style={{ background: "transparent", border: "2px solid var(--mu)" }} />{S.bubbles.outline}</span>
+        <span>{S.bubbles.size}</span>
       </div>
     </div>
   );

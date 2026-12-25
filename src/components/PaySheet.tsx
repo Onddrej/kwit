@@ -7,6 +7,7 @@ import { Avatar } from "./ui";
 import "./iban.css";
 import { memberColor } from "@/lib/colors";
 import { fmt, fmtDate, localDay, unit } from "@/lib/format";
+import { S } from "@/lib/i18n";
 import { checkIban, formatIban, recentIbanChange } from "@/lib/iban";
 import { payBySquare, qrSvg } from "@/lib/payqr";
 import type { Group, Payment } from "@/lib/types";
@@ -39,8 +40,8 @@ function CopyRow({ label, value, copy, mono }: { label: string; value: string; c
         <div className="ps-lab">{label}</div>
         <div className={`ps-val${mono ? " mono" : ""}`}>{value}</div>
       </div>
-      <button type="button" className="ps-copy" onClick={run} aria-label={`Kopírovať: ${label}`}>
-        <Icon name={done ? "check" : "copy"} size={15} />{done ? "Skopírované" : "Kopírovať"}
+      <button type="button" className="ps-copy" onClick={run} aria-label={S.pay.copyOf(label)}>
+        <Icon name={done ? "check" : "copy"} size={15} />{done ? S.pay.copied : S.pay.copy}
       </button>
     </div>
   );
@@ -61,7 +62,7 @@ export function PaySheet({ group, payment, onClose, onPaid, archived }: { group:
 
   if (!to?.iban) return null;
   return (
-    <Sheet title={`Zaplatiť: ${to.name}`} onClose={onClose}>
+    <Sheet title={S.pay.title(to.name)} onClose={onClose}>
       <div className="ps-to">
         <Avatar name={name(payment.from)} color={memberColor(group, payment.from)} />
         <span className="mu">→</span>
@@ -70,21 +71,21 @@ export function PaySheet({ group, payment, onClose, onPaid, archived }: { group:
       </div>
       {changed && (
         <div className="banner warn" style={{ marginBottom: 8 }}>
-          <Icon name="alert" size={16} /> IBAN zmenil(a) {changed.by} ({fmtDate(localDay(changed.at))}). Ak si nie si istý, over si ho priamo u príjemcu.
+          <Icon name="alert" size={16} /> {S.pay.changed(changed.by, fmtDate(localDay(changed.at)))}
         </div>
       )}
       <CopyRow label={c.ok && c.bank ? `IBAN · ${c.bank}` : "IBAN"} value={formatIban(to.iban)} copy={to.iban} mono />
-      <CopyRow label="Suma" value={`${fmt(payment.amount)} ${unit(group.currency)}`} copy={fmt(payment.amount)} />
-      <CopyRow label="Správa pre príjemcu" value={message} copy={message} />
+      <CopyRow label={S.amount} value={`${fmt(payment.amount)} ${unit(group.currency)}`} copy={fmt(payment.amount)} />
+      <CopyRow label={S.pay.message} value={message} copy={message} />
       {qr && (
         <div className="ps-qr">
-          <div className="qr" role="img" aria-label="QR kód PAY by square" dangerouslySetInnerHTML={{ __html: qr }} />
-          <div><b>Naskenuj v bankovej appke</b><span className="mu small">PAY by square vyplní IBAN, sumu aj správu naraz.</span></div>
+          <div className="qr" role="img" aria-label={S.pay.qr} dangerouslySetInnerHTML={{ __html: qr }} />
+          <div><b>{S.pay.scan}</b><span className="mu small">{S.pay.scanText}</span></div>
         </div>
       )}
       <SheetButtons>
-        <button type="button" className="btn soft" onClick={onClose}>Zavrieť</button>
-        {!archived && <button type="button" className="btn" onClick={onPaid}>Zaplatené</button>}
+        <button type="button" className="btn soft" onClick={onClose}>{S.close}</button>
+        {!archived && <button type="button" className="btn" onClick={onPaid}>{S.mine.paid}</button>}
       </SheetButtons>
     </Sheet>
   );

@@ -6,8 +6,9 @@ import { CategorySummary } from "@/components/CategorySummary";
 import { Donut, Legend } from "@/components/CategoryViz";
 import { GroupPhoto, Header, Loading } from "@/components/ui";
 import { groupCategories, myShareTxs, totalsByCategory, tripDays } from "@/lib/categories";
-import { fmt, fmtDate, plural, unit } from "@/lib/format";
+import { fmt, fmtDate, unit } from "@/lib/format";
 import { ScopeToggle } from "@/components/ScopeToggle";
+import { S } from "@/lib/i18n";
 import { useTripScope } from "@/lib/tripScope";
 import { useTripDaysMap } from "@/lib/tripDays";
 import { useGroup } from "@/lib/useGroup";
@@ -22,8 +23,8 @@ export default function TripDetail() {
   if (!view.group)
     return (
       <main className="screen">
-        <Header back="/trips" title="Výlet" />
-        <div className="card empty"><p className="mu">Tento výlet neexistuje.</p><Link className="btn" href="/trips">Späť na výlety</Link></div>
+        <Header back="/trips" title={S.trips.trip} />
+        <div className="card empty"><p className="mu">{S.trips.missing}</p><Link className="btn" href="/trips">{S.trips.back}</Link></div>
       </main>
     );
 
@@ -46,23 +47,23 @@ export default function TripDetail() {
           <div style={{ minWidth: 0 }}>
             <div className="big ellip" style={{ fontSize: "var(--fs-xl)" }}>{group.name}</div>
             <div className="mu small">
-              {dates.length ? `${fmtDate(dates[0])} – ${fmtDate(dates[dates.length - 1])} · ` : ""}{plural(days, "deň", "dni", "dní")}
+              {dates.length ? `${fmtDate(dates[0])} – ${fmtDate(dates[dates.length - 1])} · ` : ""}{S.days(days)}
             </div>
           </div>
         }
-        right={<Link href={`/groups/${group.id}`} className="btn sm soft">Skupina</Link>}
+        right={<Link href={`/groups/${group.id}`} className="btn sm soft">{S.group}</Link>}
       />
       {group.meId && allTotal > 0 && <ScopeToggle />}
       {allTotal > 0 && total === 0 ? (
-        <div className="card empty"><p className="mu">V tomto výlete nemáš žiadne výdavky.</p></div>
+        <div className="card empty"><p className="mu">{S.trips.noneMine}</p></div>
       ) : allTotal > 0 ? (
         <>
           <div className="card" style={{ padding: 16, display: "flex", flexDirection: "column", alignItems: "center", gap: 12 }}>
             <Donut totals={totals}>
               <div>
-                <div className="mu small">{mine ? "Moje výdavky" : "Spolu"}</div>
+                <div className="mu small">{mine ? S.trips.mine : S.total}</div>
                 <div className="big tn" style={{ fontSize: "var(--fs-xl)" }}>{fmt(total)} {u}</div>
-                <div className="mu small tn">{fmt(Math.round(total / days))} {u} / deň</div>
+                <div className="mu small tn">{fmt(Math.round(total / days))} {u} {S.perDay}</div>
               </div>
             </Donut>
             <Legend totals={totals} />
@@ -70,7 +71,7 @@ export default function TripDetail() {
           <CategorySummary txs={scoped} currency={group.currency} name={group.name} categories={groupCategories(group)} members={group.members} mine={mine} autoDays={tripDays(txs)} groupId={group.id} />
         </>
       ) : (
-        <div className="card empty"><p className="mu">Zatiaľ žiadne výdavky.</p></div>
+        <div className="card empty"><p className="mu">{S.trips.none}</p></div>
       )}
     </main>
   );

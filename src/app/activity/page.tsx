@@ -4,6 +4,7 @@ import { startTransition, useEffect, useState } from "react";
 import { ActivityRow } from "@/components/History";
 import { Header, Loading } from "@/components/ui";
 import { dayLabel, localDay } from "@/lib/format";
+import { S } from "@/lib/i18n";
 import { useData } from "@/lib/store";
 import type { Group, HistoryEvent } from "@/lib/types";
 
@@ -67,19 +68,19 @@ export default function Activity() {
 
   return (
     <main className="screen">
-      <Header title={<h1 className="h1">Aktivita</h1>} />
+      <Header title={<h1 className="h1">{S.nav.activity}</h1>} />
       {events.length ? (
         <>
           {(active.length > 1 || hasMe) && (
-            <div className="act-filters" role="group" aria-label="Filter aktivity">
-              <button type="button" className={`chip${unfiltered ? " on" : ""}`} aria-pressed={unfiltered} onClick={clearFilters}>Všetko</button>
+            <div className="act-filters" role="group" aria-label={S.activity.filter}>
+              <button type="button" className={`chip${unfiltered ? " on" : ""}`} aria-pressed={unfiltered} onClick={clearFilters}>{S.activity.everything}</button>
               {active.length > 1 && active.map((g) => (
                 <button type="button" key={g.id} className={`chip${group === g.id ? " on" : ""}`} aria-pressed={group === g.id} onClick={() => pickGroup(g.id)}>{g.name}</button>
               ))}
               {hasMe && (
                 <>
                   <span className="act-sep" aria-hidden="true" />
-                  <button type="button" className={`chip${mine ? " on" : ""}`} aria-pressed={mine} onClick={toggleMine}>Len moje</button>
+                  <button type="button" className={`chip${mine ? " on" : ""}`} aria-pressed={mine} onClick={toggleMine}>{S.activity.onlyMine}</button>
                 </>
               )}
             </div>
@@ -97,14 +98,14 @@ export default function Activity() {
               </section>
             ))
           ) : (
-            <div className="card empty"><p className="mu">Pre tento filter tu zatiaľ nič nie je.</p></div>
+            <div className="card empty"><p className="mu">{S.activity.noMatch}</p></div>
           )}
           {full && filtered.length > shown.length && (
-            <button type="button" className="btn soft block" style={{ marginTop: 16 }} onClick={() => setLimit((l) => l + PAGE)}>Zobraziť staršie</button>
+            <button type="button" className="btn soft block" style={{ marginTop: 16 }} onClick={() => setLimit((l) => l + PAGE)}>{S.activity.older}</button>
           )}
         </>
       ) : (
-        <div className="card empty"><p className="mu">Zatiaľ tu nič nie je. Zmeny v skupinách sa zobrazia tu.</p></div>
+        <div className="card empty"><p className="mu">{S.activity.empty}</p></div>
       )}
     </main>
   );

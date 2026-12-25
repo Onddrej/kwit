@@ -8,9 +8,11 @@ import { Icon, type IconName } from "./icons";
 import { LogoMark } from "./Logo";
 import { useUser } from "@/lib/auth";
 import { useDemo } from "./DemoBar";
-import { categoryOf, DEFAULT_CATEGORIES, findCategory } from "@/lib/categories";
+import { categoryOf, findCategory, groupCategories } from "@/lib/categories";
 import { CategoryIcon } from "./CategoryIcon";
 import { groupBanner, groupTile, tint } from "@/lib/colors";
+import { S } from "@/lib/i18n";
+import { txTitle } from "@/lib/i18n/stored";
 import { useData } from "@/lib/store";
 import { fmt, fmtDate, unit } from "@/lib/format";
 import { sortGroups } from "@/lib/groupOrder";
@@ -47,7 +49,7 @@ export function GroupCover({ group, subtitle, back, right }: { group: Pick<Group
         // eslint-disable-next-line @next/next/no-img-element -- data URL
         <img src={group.photo} alt="" />
       )}
-      <Link className="cover-btn cl" href={back} aria-label="Späť">
+      <Link className="cover-btn cl" href={back} aria-label={S.back}>
         <Icon name="back" />
       </Link>
       {right && <div className="cover-btn cr">{right}</div>}
@@ -65,11 +67,11 @@ export function Header({ title, back, right, left }: { title?: ReactNode; back?:
     <div className="hdr">
       <div className="hdr-left">
         {back === true ? (
-          <button className="icon-btn" onClick={() => router.back()} aria-label="Späť">
+          <button className="icon-btn" onClick={() => router.back()} aria-label={S.back}>
             <Icon name="back" />
           </button>
         ) : back ? (
-          <Link className="icon-btn" href={back} aria-label="Späť">
+          <Link className="icon-btn" href={back} aria-label={S.back}>
             <Icon name="back" />
           </Link>
         ) : null}
@@ -112,18 +114,18 @@ export function BottomNav({ active, groupId }: { active: "groups" | "activity" |
     </Link>
   );
   return (
-    <nav className="nav" aria-label="Hlavná navigácia">
-      <Link href="/" className="nav-logo lg-hoverbox" aria-label="Kwit, domov">
+    <nav className="nav" aria-label={S.nav.label}>
+      <Link href="/" className="nav-logo lg-hoverbox" aria-label={S.nav.home}>
         <LogoMark tile anim="hover" size={36} />
         <span>kwit</span>
       </Link>
-      <div className="nav-label l1">Menu</div>
-      {item("groups", "/", "home", "Skupiny")}
-      {item("activity", "/activity", "act", "Aktivita")}
+      <div className="nav-label l1">{S.nav.menu}</div>
+      {item("groups", "/", "home", S.nav.groups)}
+      {item("activity", "/activity", "act", S.nav.activity)}
       <AddMenu groupId={groupId} />
-      {item("trips", "/trips", "trip", "Výlety")}
-      <div className="nav-label l2">Osobné</div>
-      {item("profile", "/profile", "user", "Profil")}
+      {item("trips", "/trips", "trip", S.nav.trips)}
+      <div className="nav-label l2">{S.nav.personal}</div>
+      {item("profile", "/profile", "user", S.nav.profile)}
       {user?.email && !demo && (
         <div className="nav-user">
           <div className="av warm">{meName.trim().charAt(0).toUpperCase() || "?"}</div>
@@ -135,7 +137,7 @@ export function BottomNav({ active, groupId }: { active: "groups" | "activity" |
 }
 
 /** Riadok transakcie. So `share` je hlavnou sumou vpravo podiel člena a celková suma je malým pod ním. */
-export function TxRow({ tx, members, currency, href, extra, share, categories = DEFAULT_CATEGORIES }: { tx: Transaction; members: Member[]; currency: string; href: string; extra?: ReactNode; share?: Cents; categories?: readonly Category[] }) {
+export function TxRow({ tx, members, currency, href, extra, share, categories = groupCategories() }: { tx: Transaction; members: Member[]; currency: string; href: string; extra?: ReactNode; share?: Cents; categories?: readonly Category[] }) {
   const u = unit(currency);
   const name = (id: string) => members.find((m) => m.id === id)?.name ?? "?";
   const isTransfer = tx.type === "transfer";
@@ -147,13 +149,13 @@ export function TxRow({ tx, members, currency, href, extra, share, categories = 
       <div
         className={`ti ${isSettlement ? "s" : isTransfer ? "t" : "e"}`}
         style={!isTransfer ? { background: tint(cat.color, 0.16), color: cat.color } : undefined}
-        title={isSettlement ? "Vyrovnanie" : isTransfer ? "Prevod" : cat.label}>
+        title={isSettlement ? S.settlement : isTransfer ? S.transfer : cat.label}>
         {isSettlement ? <Icon name="check2" size={19} /> : isTransfer ? <Icon name="swap" size={18} /> : <CategoryIcon name={cat.icon} size={18} />}
       </div>
       <div className="grow">
-        <div className="tx-head"><b className="clamp2">{tx.title}</b>{tx.pending && <span className="tag wait">čaká na odoslanie</span>}</div>
+        <div className="tx-head"><b className="clamp2">{txTitle(tx)}</b>{tx.pending && <span className="tag wait">{S.tx.waiting}</span>}</div>
         <div className="mu small clamp2">
-          {isSettlement ? "Vyrovnanie" : isTransfer ? "Prevod" : `${cat.label} · platil ${payers}`} · {fmtDate(tx.date)}
+          {isSettlement ? S.settlement : isTransfer ? S.transfer : `${cat.label} · ${S.tx.paidBy(payers)}`} · {fmtDate(tx.date)}
           {extra}
         </div>
         {tx.note && <span className="note">{tx.note}</span>}
@@ -162,9 +164,9 @@ export function TxRow({ tx, members, currency, href, extra, share, categories = 
         <div className="amt">{fmt(tx.amount)} {u}</div>
       ) : (
         <div className="amtcol">
-          <em>tvoj podiel</em>
+          <em>{S.tx.yourShare}</em>
           <span className="amt">{fmt(share)} {u}</span>
-          <small className="tn">z {fmt(tx.amount)} {u}</small>
+          <small className="tn">{S.tx.ofTotal(`${fmt(tx.amount)} ${u}`)}</small>
         </div>
       )}
     </Link>

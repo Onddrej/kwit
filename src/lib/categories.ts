@@ -1,4 +1,5 @@
-import { plural } from "./format";
+import { lang, S } from "./i18n";
+import { sk } from "./i18n/sk";
 import { cleanText, LIMITS, sameName } from "./limits";
 import { computeSplit } from "./split";
 import type { Category, CategoryId, Cents, Transaction } from "./types";
@@ -6,50 +7,63 @@ import type { Category, CategoryId, Cents, Transaction } from "./types";
 /** Záchytná kategória: výdavky bez kategórie alebo s neznámou kategóriou. Nedá sa skryť ani zmazať. */
 export const OTHER = "other";
 
-/** Predvolená sada kategórií (farby rovnaké ako v návrhu design-vylety.html). */
+/**
+ * Predvolená sada kategórií (farby rovnaké ako v návrhu design-vylety.html). Názvy sú v dátach vždy slovenské,
+ * do jazyka appky ich prekladá `localCategory`.
+ */
 export const DEFAULT_CATEGORIES: readonly Category[] = [
-  { id: "flights", label: "Letenky", icon: "plane", color: "#3b62b8" },
-  { id: "lodging", label: "Ubytovanie", icon: "bed", color: "#16a37f" },
-  { id: "transport", label: "Doprava", icon: "train", color: "#e0a030" },
-  { id: "food", label: "Jedlo", icon: "tools-kitchen-2", color: "#e5584b" },
-  { id: "attractions", label: "Atrakcie", icon: "ticket", color: "#8a63d2" },
-  { id: "drinks", label: "Pitie", icon: "beer", color: "#2aa7c9" },
-  { id: OTHER, label: "Iné", icon: "box", color: "#9aaaa3" },
+  { id: "flights", label: sk.categories.flights, icon: "plane", color: "#3b62b8" },
+  { id: "lodging", label: sk.categories.lodging, icon: "bed", color: "#16a37f" },
+  { id: "transport", label: sk.categories.transport, icon: "train", color: "#e0a030" },
+  { id: "food", label: sk.categories.food, icon: "tools-kitchen-2", color: "#e5584b" },
+  { id: "attractions", label: sk.categories.attractions, icon: "ticket", color: "#8a63d2" },
+  { id: "drinks", label: sk.categories.drinks, icon: "beer", color: "#2aa7c9" },
+  { id: OTHER, label: sk.categories.other, icon: "box", color: "#9aaaa3" },
 ];
 
 /**
  * Farby kategórií: šesť predvolených, sivá a 11 ďalších s rovnakou sýtosťou (48–76 %) a svetlosťou (36–61 %)
- * ako predvolené, zoradené podľa odtieňa. Hnedá a sivá sú zámerne tlmené.
+ * ako predvolené, zoradené podľa odtieňa. Hnedá a sivá sú zámerne tlmené. Názvy farieb sú v `S.palette` v rovnakom poradí.
  */
-export const CATEGORY_PALETTE: readonly { color: string; name: string }[] = [
-  { color: "#e5584b", name: "červená" },
-  { color: "#df713a", name: "oranžová" },
-  { color: "#e0a030", name: "jantárová" },
-  { color: "#bca324", name: "horčicová" },
-  { color: "#7aa333", name: "olivová" },
-  { color: "#3aa64c", name: "zelená" },
-  { color: "#16a37f", name: "mätová" },
-  { color: "#2aa7c9", name: "tyrkysová" },
-  { color: "#3085cf", name: "nebeská" },
-  { color: "#3b62b8", name: "modrá" },
-  { color: "#575ac7", name: "indigová" },
-  { color: "#8a63d2", name: "levanduľová" },
-  { color: "#a74fc4", name: "fialová" },
-  { color: "#c445a4", name: "purpurová" },
-  { color: "#db4d81", name: "ružová" },
-  { color: "#99334d", name: "vínová" },
-  { color: "#946342", name: "hnedá" },
-  { color: "#9aaaa3", name: "sivá" },
+export const CATEGORY_PALETTE: readonly { color: string }[] = [
+  { color: "#e5584b" },
+  { color: "#df713a" },
+  { color: "#e0a030" },
+  { color: "#bca324" },
+  { color: "#7aa333" },
+  { color: "#3aa64c" },
+  { color: "#16a37f" },
+  { color: "#2aa7c9" },
+  { color: "#3085cf" },
+  { color: "#3b62b8" },
+  { color: "#575ac7" },
+  { color: "#8a63d2" },
+  { color: "#a74fc4" },
+  { color: "#c445a4" },
+  { color: "#db4d81" },
+  { color: "#99334d" },
+  { color: "#946342" },
+  { color: "#9aaaa3" },
 ];
 
 const DEFAULT_IDS = new Set(DEFAULT_CATEGORIES.map((c) => c.id));
 /** Je to predvolená kategória (dá sa upraviť a skryť, ale nie zmazať)? */
 export const isBuiltin = (id: string) => DEFAULT_IDS.has(id);
 
-/** Kategórie skupiny v poradí zobrazenia. „Iné“ je v zozname vždy. */
+const relabel = (c: Category, from: typeof sk.categories, to: typeof sk.categories): Category => {
+  const id = c.id as keyof typeof sk.categories;
+  return isBuiltin(c.id) && c.label === from[id] ? { ...c, label: to[id] } : c;
+};
+/** Predvolená kategória, ktorú nikto nepremenoval, sa ukáže v jazyku appky. */
+export const localCategory = (c: Category): Category => (lang === "sk" ? c : relabel(c, sk.categories, S.categories));
+/** Opak `localCategory` pred uložením: v dátach skupiny je predvolený názov vždy rovnaký, nech ho uloží ktokoľvek. */
+export const storedCategory = (c: Category): Category => (lang === "sk" ? c : relabel(c, S.categories, sk.categories));
+
+/** Kategórie skupiny v poradí zobrazenia a v jazyku appky. „Iné“ je v zozname vždy. */
 export function groupCategories(g?: { categories?: Category[] } | null): readonly Category[] {
   const list = g?.categories?.length ? g.categories : DEFAULT_CATEGORIES;
-  return list.some((c) => c.id === OTHER) ? list : [...list, DEFAULT_CATEGORIES[DEFAULT_CATEGORIES.length - 1]];
+  const all = list.some((c) => c.id === OTHER) ? list : [...list, DEFAULT_CATEGORIES[DEFAULT_CATEGORIES.length - 1]];
+  return lang === "sk" ? all : all.map(localCategory);
 }
 
 /** Id kategórie výdavku v rámci kategórií skupiny; bez kategórie, prevod alebo neznáma kategória → „Iné“. */
@@ -60,7 +74,7 @@ export function categoryOf(tx: Pick<Transaction, "category">, cats: readonly Cat
 
 /** Kategória podľa id; neznáme id → „Iné“. */
 export function findCategory(cats: readonly Category[], id?: string | null): Category {
-  return cats.find((c) => c.id === id) ?? cats.find((c) => c.id === OTHER) ?? DEFAULT_CATEGORIES[DEFAULT_CATEGORIES.length - 1];
+  return cats.find((c) => c.id === id) ?? cats.find((c) => c.id === OTHER) ?? localCategory(DEFAULT_CATEGORIES[DEFAULT_CATEGORIES.length - 1]);
 }
 
 /** Kategórie, ktoré sa ponúknu vo formulári: viditeľné a k tomu aktuálna kategória výdavku, aj keď je skrytá. */
@@ -75,7 +89,7 @@ export interface CategoryTotal extends Category {
  * Súčet výdavkov po kategóriách skupiny (prevody sa nepočítajú) v poradí skupiny. Viditeľné kategórie sú vždy,
  * aj s nulou; skrytá len vtedy, ak má výdavky.
  */
-export function totalsByCategory(txs: Transaction[], cats: readonly Category[] = DEFAULT_CATEGORIES): CategoryTotal[] {
+export function totalsByCategory(txs: Transaction[], cats: readonly Category[] = groupCategories()): CategoryTotal[] {
   const rows: CategoryTotal[] = cats.map((c) => ({ ...c, total: 0, count: 0 }));
   for (const tx of txs) {
     if (tx.type !== "expense") continue;
@@ -138,10 +152,10 @@ export const plainCell = (s: string) => (/^[=+\-@\t\r]/.test(s) ? `'${s}` : s);
  * cena na deň je vzorec a súčet je SUM. Riadok „Iné“ má v poznámke názvy svojich výdavkov oddelené „, “.
  * Desatinná bodka (anglické nastavenie Excelu).
  */
-export function summaryTable(txs: Transaction[], days: number, name = "", cats: readonly Category[] = DEFAULT_CATEGORIES): string {
+export function summaryTable(txs: Transaction[], days: number, name = "", cats: readonly Category[] = groupCategories()): string {
   const rows = totalsByCategory(txs, cats);
-  const title = cellText(`${name} - ${plural(days, "deň", "dni", "dní")}`);
-  const lines = [`${title}		P.D.	pozn.`];
+  const title = cellText(`${name} - ${S.days(days)}`);
+  const lines = [`${title}		${S.summary.perDayHead}	${S.summary.noteHead}`];
   rows.forEach((r, i) => {
     const n = i + 2;
     const mine = txs.filter((t) => t.type === "expense" && categoryOf(t, cats) === r.id);
@@ -162,9 +176,9 @@ export const newCategoryId = () => "c_" + Math.random().toString(36).slice(2, 8)
 /** Dôvod, prečo názov kategórie nie je platný, alebo prázdny reťazec. */
 export function categoryLabelProblem(label: string, cats: readonly Category[], selfId?: string): string {
   const n = cleanText(label);
-  if (!n) return "Zadaj názov.";
-  if (n.length > LIMITS.category) return `Názov môže mať najviac ${LIMITS.category} znakov.`;
-  if (cats.some((c) => c.id !== selfId && sameName(c.label, n))) return "Takú kategóriu už skupina má.";
+  if (!n) return S.limit.enterTitle;
+  if (n.length > LIMITS.category) return S.limit.titleTooLong(LIMITS.category);
+  if (cats.some((c) => c.id !== selfId && sameName(c.label, n))) return S.err.categoryExists;
   return "";
 }
 
@@ -192,37 +206,39 @@ export function moveCategory(cats: readonly Category[], id: string, dir: -1 | 1)
 /** Vráti predvoleným kategóriám pôvodný názov, ikonu, farbu a poradie a zobrazí ich. Vlastné ostanú pred „Iné“. */
 export function restoreDefaults(cats: readonly Category[]): Category[] {
   const custom = cats.filter((c) => !isBuiltin(c.id));
-  const base = DEFAULT_CATEGORIES.map((c) => ({ ...c }));
+  const base = DEFAULT_CATEGORIES.map((c) => ({ ...localCategory(c) }));
   return [...base.slice(0, -1), ...custom, base[base.length - 1]];
 }
 
 /** Zhoduje sa kategória s predvolenou podobou (pre štítok „upravená“)? */
 export function isDefaultLook(c: Category): boolean {
   const d = DEFAULT_CATEGORIES.find((x) => x.id === c.id);
-  return !!d && d.label === c.label && d.icon === c.icon && d.color === c.color;
+  return !!d && localCategory(d).label === localCategory(c).label && d.icon === c.icon && d.color === c.color;
 }
 
-/** Čo sa v kategóriách zmenilo (pre históriu aktivity). */
-export function categoryChanges(before: readonly Category[], after: readonly Category[], moved: { id: string; label?: string; count: number }[] = []): string[] {
+/** Čo sa v kategóriách zmenilo (pre históriu aktivity). Vstupom sú uložené kategórie, texty sú v jazyku appky. */
+export function categoryChanges(was: readonly Category[], is: readonly Category[], moved: { id: string; label?: string; count: number }[] = []): string[] {
+  const before = was.map(localCategory);
+  const after = is.map(localCategory);
   const out: string[] = [];
   for (const a of after) {
     const b = before.find((x) => x.id === a.id);
     if (!b) {
-      out.push(`Pridaná kategória ${a.label}`);
+      out.push(S.cat.added(a.label));
       continue;
     }
-    if (b.label !== a.label) out.push(`Kategória ${b.label} premenovaná na ${a.label}`);
-    if (b.icon !== a.icon || b.color !== a.color) out.push(`Kategória ${a.label}: nová ${b.icon !== a.icon && b.color !== a.color ? "ikona a farba" : b.icon !== a.icon ? "ikona" : "farba"}`);
-    if (!b.hidden && a.hidden) out.push(`Kategória ${a.label} skrytá`);
-    if (b.hidden && !a.hidden) out.push(`Kategória ${a.label} znova zobrazená`);
+    if (b.label !== a.label) out.push(S.cat.renamed(b.label, a.label));
+    if (b.icon !== a.icon || b.color !== a.color) out.push(S.cat.newLook(a.label, b.icon !== a.icon, b.color !== a.color));
+    if (!b.hidden && a.hidden) out.push(S.cat.hidden(a.label));
+    if (b.hidden && !a.hidden) out.push(S.cat.shown(a.label));
   }
   const other = findCategory(after, OTHER).label;
   for (const b of before) {
     if (after.some((x) => x.id === b.id)) continue;
     const m = moved.find((x) => x.id === b.id);
-    out.push(m?.count ? `Zmazaná kategória ${b.label}, ${plural(m.count, "výdavok presunutý", "výdavky presunuté", "výdavkov presunutých")} do ${other}` : `Zmazaná kategória ${b.label}`);
+    out.push(m?.count ? S.cat.deletedMoved(b.label, m.count, other) : S.cat.deleted(b.label));
   }
   const order = (l: readonly Category[]) => l.filter((c) => after.some((x) => x.id === c.id) && before.some((x) => x.id === c.id)).map((c) => c.id).join();
-  if (!out.length && order(before) !== order(after)) out.push("Zmenené poradie kategórií");
+  if (!out.length && order(before) !== order(after)) out.push(S.cat.reordered);
   return out;
 }

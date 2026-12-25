@@ -2,6 +2,7 @@
 
 import { useEffect, useId, useLayoutEffect, useRef, type FormEvent, type ReactNode } from "react";
 import { askDiscard } from "@/lib/ask";
+import { S } from "@/lib/i18n";
 import { Icon } from "./icons";
 
 /**
@@ -67,7 +68,7 @@ export function Sheet({ title, icon, wide, dirty, busy, onClose, onSubmit, child
       <div className="sheet-h">
         {icon}
         <h2 className="big" id={titleId}>{title}</h2>
-        <button type="button" className="icon-btn" aria-label="Zavrieť" disabled={busy} onClick={() => void requestClose()}><Icon name="close" /></button>
+        <button type="button" className="icon-btn" aria-label={S.close} disabled={busy} onClick={() => void requestClose()}><Icon name="close" /></button>
       </div>
       {children}
     </>

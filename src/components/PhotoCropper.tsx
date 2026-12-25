@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState, type CSSProperties, type PointerEvent } from "react";
 import { Icon, type IconName } from "./icons";
 import { Sheet, SheetButtons } from "./Sheet";
+import { S } from "@/lib/i18n";
 
 const RATIO = 1.6; // 16:10, ako obálka skupiny aj banner výletu
 const OUT_W = 800;
@@ -136,12 +137,12 @@ export function PhotoCropper({ file, name, onDone, onCancel }: { file: File; nam
   const hint = !nat
     ? ""
     : canX && canY
-      ? "Ťahaj fotku do ľubovoľnej strany."
+      ? S.photo.dragAny
       : canY
-        ? "Ťahaj hore a dole. Do strán pôjde po priblížení."
+        ? S.photo.dragY
         : canX
-          ? "Ťahaj do strán. Hore a dole pôjde po priblížení."
-          : "Priblíž fotku, potom ju môžeš posúvať.";
+          ? S.photo.dragX
+          : S.photo.zoomFirst;
 
   // náhľady v percentách, aby sedeli pri akejkoľvek šírke
   const listImg: CSSProperties = { left: pct((shown.x - sqx) / fh), top: pct(shown.y / fh), width: pct(iw / fh), height: pct(ih / fh) };
@@ -159,9 +160,9 @@ export function PhotoCropper({ file, name, onDone, onCancel }: { file: File; nam
   );
 
   return (
-    <Sheet title="Orezať fotku" wide dirty={zoom !== 1 || pos !== null || thumb !== 0.5} onClose={onCancel}>
+    <Sheet title={S.photo.crop} wide dirty={zoom !== 1 || pos !== null || thumb !== 0.5} onClose={onCancel}>
       <p className="mu small" style={{ margin: "4px 0 12px" }}>
-        Celý rámček je obálka skupiny, čiarkovaná kocka je miniatúra v zozname skupín. Fotku priblíž a posúvaj, kocku potiahni do strán za štítok.
+        {S.photo.cropText}
       </p>
       <div
         ref={frame}
@@ -190,11 +191,11 @@ export function PhotoCropper({ file, name, onDone, onCancel }: { file: File; nam
             data-square
             role="slider"
             tabIndex={0}
-            aria-label="Poloha miniatúry"
+            aria-label={S.photo.thumb}
             aria-valuemin={0}
             aria-valuemax={100}
             aria-valuenow={Math.round(thumb * 100)}
-            aria-valuetext={thumb < 0.34 ? "vľavo" : thumb > 0.66 ? "vpravo" : "v strede"}
+            aria-valuetext={thumb < 0.34 ? S.photo.left : thumb > 0.66 ? S.photo.right : S.photo.center}
             onKeyDown={(e) => {
               if (e.key === "ArrowLeft" || e.key === "ArrowDown") setThumb((v) => clamp01(v - KEY_STEP));
               else if (e.key === "ArrowRight" || e.key === "ArrowUp") setThumb((v) => clamp01(v + KEY_STEP));
@@ -204,36 +205,36 @@ export function PhotoCropper({ file, name, onDone, onCancel }: { file: File; nam
               e.preventDefault();
             }}
           >
-            <span>⇆ posuň kocku</span>
+            <span>{S.photo.moveSquare}</span>
           </span>
-          <span className="crop-label">miniatúra</span>
+          <span className="crop-label">{S.photo.thumbTag}</span>
         </div>
         {nat && canY && (
           <>
-            {arrow("chevu", "Ukázať viac z hornej časti fotky", "tr", shown.y < -0.5, 0, NUDGE)}
-            {arrow("chevd", "Ukázať viac zo spodnej časti fotky", "br", shown.y > fh - ih + 0.5, 0, -NUDGE)}
+            {arrow("chevu", S.photo.moreTop, "tr", shown.y < -0.5, 0, NUDGE)}
+            {arrow("chevd", S.photo.moreBottom, "br", shown.y > fh - ih + 0.5, 0, -NUDGE)}
           </>
         )}
         {nat && canX && (
           <>
-            {arrow("chevl", "Ukázať viac z ľavej časti fotky", "ml", shown.x < -0.5, NUDGE, 0)}
-            {arrow("chev", "Ukázať viac z pravej časti fotky", "mr", shown.x > fw - iw + 0.5, -NUDGE, 0)}
+            {arrow("chevl", S.photo.moreLeft, "ml", shown.x < -0.5, NUDGE, 0)}
+            {arrow("chev", S.photo.moreRight, "mr", shown.x > fw - iw + 0.5, -NUDGE, 0)}
           </>
         )}
       </div>
       <p className="mu small crop-hint" aria-live="polite">{hint}</p>
 
       <div className="crop-ctrl">
-        <label htmlFor="crop-zoom" className="mu small">Priblíženie</label>
+        <label htmlFor="crop-zoom" className="mu small">{S.photo.zoom}</label>
         <input id="crop-zoom" type="range" min={1} max={MAX_ZOOM} step={0.01} value={zoom} onChange={(e) => changeZoom(Number(e.target.value))} />
         <span className="small crop-zoom">{zoom.toFixed(1).replace(".", ",")}×</span>
       </div>
 
       <div className="crop-prev">
-        <div className="crop-prev-h">Takto to uvidia ostatní</div>
+        <div className="crop-prev-h">{S.photo.preview}</div>
         <div className="crop-prev-grid">
           <div className="crop-prev-box">
-            <span className="mu small">Zoznam skupín</span>
+            <span className="mu small">{S.photo.list}</span>
             <div className="crop-prev-row">
               <div className="crop-mini" style={{ width: LIST, height: LIST }}>
                 {src && nat && (
@@ -241,25 +242,25 @@ export function PhotoCropper({ file, name, onDone, onCancel }: { file: File; nam
                   <img src={src} alt="" style={listImg} />
                 )}
               </div>
-              <b className="ellip">{name.trim() || "Skupina"}</b>
+              <b className="ellip">{name.trim() || S.group}</b>
             </div>
           </div>
           <div className="crop-prev-box">
-            <span className="mu small">Detail skupiny</span>
+            <span className="mu small">{S.photo.detail}</span>
             <div className="crop-cover" style={{ aspectRatio: `${COVER_RATIO}` }}>
               {src && nat && (
                 // eslint-disable-next-line @next/next/no-img-element -- lokálna data URL
                 <img src={src} alt="" style={coverImg} />
               )}
-              <b className="ellip">{name.trim() || "Skupina"}</b>
+              <b className="ellip">{name.trim() || S.group}</b>
             </div>
           </div>
         </div>
       </div>
 
       <SheetButtons>
-        <button type="button" className="btn soft" onClick={onCancel}>Zrušiť</button>
-        <button type="button" className="btn" onClick={save} disabled={!nat}>Použiť fotku</button>
+        <button type="button" className="btn soft" onClick={onCancel}>{S.cancel}</button>
+        <button type="button" className="btn" onClick={save} disabled={!nat}>{S.photo.use}</button>
       </SheetButtons>
     </Sheet>
   );

@@ -4,6 +4,7 @@ import { useState, type ReactNode } from "react";
 import { Icon } from "./icons";
 import { Sheet } from "./Sheet";
 import { memberColor } from "@/lib/colors";
+import { S } from "@/lib/i18n";
 import { LIMITS, memberNameProblem, sameName } from "@/lib/limits";
 import { Avatar } from "./ui";
 import { addMember, setMe } from "@/lib/store";
@@ -26,15 +27,15 @@ export function AuthorPicker({ group, onPick, onCancel }: { group: Group; onPick
     try {
       pick(await addMember(group.id, name));
     } catch (e) {
-      setProblem(e instanceof Error ? e.message : "Člena sa nepodarilo pridať.");
+      setProblem(e instanceof Error ? e.message : S.who.addFailed);
       setBusy(false);
     }
   };
 
   return (
-    <Sheet title="Kto si?" busy={busy} dirty={adding && !!name.trim()} onClose={onCancel}>
+    <Sheet title={S.who.title} busy={busy} dirty={adding && !!name.trim()} onClose={onCancel}>
       <p className="mu small" style={{ margin: "4px 0 12px" }}>
-        Pri úprave sa zapíše, kto ju urobil. Voľba sa zapamätá v tomto zariadení.
+        {S.who.text}
       </p>
       <div className="card list" style={{ boxShadow: "none", background: "var(--bg)" }}>
         {group.members.map((m) => (
@@ -53,24 +54,24 @@ export function AuthorPicker({ group, onPick, onCancel }: { group: Group; onPick
               e.preventDefault();
               const existing = group.members.find((m) => sameName(m.name, name));
               if (existing) return pick(existing.id);
-              const p = group.members.length >= LIMITS.members ? `Skupina môže mať najviac ${LIMITS.members} členov.` : memberNameProblem(name, group.members.map((m) => m.name));
+              const p = group.members.length >= LIMITS.members ? S.limit.maxMembers(LIMITS.members) : memberNameProblem(name, group.members.map((m) => m.name));
               setProblem(p);
               if (!p) void add();
             }}
           >
-            <label htmlFor="ap-name">Meno</label>
-            <input id="ap-name" value={name} maxLength={LIMITS.member} onChange={(e) => { setName(e.target.value); setProblem(""); }} autoFocus placeholder="tvoje meno" />
-            <button className="btn sm" type="submit" disabled={!name.trim() || busy}>{busy ? "Pridávam…" : "Pridať"}</button>
+            <label htmlFor="ap-name">{S.who.name}</label>
+            <input id="ap-name" value={name} maxLength={LIMITS.member} onChange={(e) => { setName(e.target.value); setProblem(""); }} autoFocus placeholder={S.who.yourName} />
+            <button className="btn sm" type="submit" disabled={!name.trim() || busy}>{busy ? S.adding : S.add}</button>
           </form>
           {problem && <div className="banner warn" style={{ marginTop: 8 }} role="alert"><Icon name="alert" size={16} /> {problem}</div>}
         </>
       ) : (
         <button className="btn ghost block" style={{ marginTop: 10 }} onClick={() => setAdding(true)}>
-          Nie som v zozname
+          {S.who.notListed}
         </button>
       )}
       <button type="button" className="btn soft block" style={{ marginTop: 8 }} disabled={busy} onClick={onCancel}>
-        Zrušiť
+        {S.cancel}
       </button>
     </Sheet>
   );

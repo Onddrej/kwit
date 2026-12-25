@@ -9,7 +9,7 @@ import { Header, Loading } from "@/components/ui";
 import "@/components/categories.css";
 import { ask } from "@/lib/ask";
 import { categoryUsage, groupCategories, isBuiltin, isDefaultLook, moveCategory, restoreDefaults } from "@/lib/categories";
-import { plural } from "@/lib/format";
+import { S } from "@/lib/i18n";
 import { LIMITS } from "@/lib/limits";
 import { saveCategories, useData } from "@/lib/store";
 import type { Category } from "@/lib/types";
@@ -25,7 +25,7 @@ export default function GroupCategories() {
   const [msg, setMsg] = useState("");
   if (!data) return <Loading />;
   const group = data.groups.find((g) => g.id === id);
-  if (!group) return <main className="screen"><Header back="/" title="Skupina neexistuje" /></main>;
+  if (!group) return <main className="screen"><Header back="/" title={S.groupMissing} /></main>;
 
   const cats = draft ?? [...groupCategories(group)];
   const txs = data.transactions.filter((t) => t.groupId === id);
@@ -42,7 +42,7 @@ export default function GroupCategories() {
       await saveCategories(id, next);
       return true;
     } catch (e) {
-      setMsg(e instanceof Error ? e.message : "Kategórie sa nepodarilo uložiť.");
+      setMsg(e instanceof Error ? e.message : S.cat.saveFailed);
       return false;
     } finally {
       setBusy(false);
@@ -51,30 +51,30 @@ export default function GroupCategories() {
 
   const meta = (c: Category) => {
     const n = categoryUsage(txs, c.id);
-    return n ? plural(n, "výdavok", "výdavky", "výdavkov") : "zatiaľ bez výdavkov";
+    return n ? S.expenses(n) : S.cat.unused;
   };
-  const badge = (c: Category) => (!isBuiltin(c.id) ? <span className="tag ok">vlastná</span> : isDefaultLook(c) ? null : <span className="tag">upravená</span>);
+  const badge = (c: Category) => (!isBuiltin(c.id) ? <span className="tag ok">{S.cat.customTag}</span> : isDefaultLook(c) ? null : <span className="tag">{S.cat.changedTag}</span>);
   const tile = (c: Category) => <span className="cl-tile" style={categoryTileStyle(c)}><CategoryIcon name={c.icon} size={19} /></span>;
 
   return (
     <main className="screen form">
-      <Header back={`/groups/${id}/settings`} title="Kategórie výdavkov" />
+      <Header back={`/groups/${id}/settings`} title={S.cat.pageTitle} />
       {canEdit ? (
-        <p className="mu small" style={{ margin: "0 4px 4px" }}>Platia len pre túto skupinu. Poradie je rovnaké pri výdavku, v súhrne aj v tabuľke pre Excel.</p>
+        <p className="mu small" style={{ margin: "0 4px 4px" }}>{S.cat.pageText}</p>
       ) : (
-        <div className="cl-lock"><Icon name="lock" size={16} />{group.archived ? "Skupina je archivovaná, kategórie sa nedajú meniť." : "Kategórie mení len správca skupiny. Pri výdavku si z nich vyberieš."}</div>
+        <div className="cl-lock"><Icon name="lock" size={16} />{group.archived ? S.cat.lockedArchived : S.cat.lockedAdmin}</div>
       )}
 
       <div className="sec">
-        <b>Ponúkajú sa pri výdavku</b>
+        <b>{S.cat.offered}</b>
         {canEdit && visible.length > 1 && (
           draft ? (
             <span style={{ display: "flex", gap: 12 }}>
-              <button className="mu small" onClick={() => setDraft(null)} disabled={busy}>Zrušiť</button>
-              <button className="small" style={{ color: "var(--ac)", fontWeight: 700 }} disabled={busy} onClick={() => void run(draft).then((ok) => ok && setDraft(null))}>{busy ? "Ukladám…" : "Hotovo"}</button>
+              <button className="mu small" onClick={() => setDraft(null)} disabled={busy}>{S.cancel}</button>
+              <button className="small" style={{ color: "var(--ac)", fontWeight: 700 }} disabled={busy} onClick={() => void run(draft).then((ok) => ok && setDraft(null))}>{busy ? S.saving : S.done}</button>
             </span>
           ) : (
-            <button className="small" style={{ color: "var(--ac)", fontWeight: 700 }} onClick={() => setDraft([...cats])}>Zoradiť</button>
+            <button className="small" style={{ color: "var(--ac)", fontWeight: 700 }} onClick={() => setDraft([...cats])}>{S.cat.sort}</button>
           )
         )}
       </div>
@@ -91,8 +91,8 @@ export default function GroupCategories() {
               <div key={c.id} className="rowi cl-row">
                 {body}
                 <div className="cl-mv">
-                  <button aria-label={`Posunúť ${c.label} vyššie`} disabled={i === 0} onClick={() => setDraft(moveCategory(draft, c.id, -1))}><Icon name="chevu" size={18} /></button>
-                  <button aria-label={`Posunúť ${c.label} nižšie`} disabled={i === visible.length - 1} onClick={() => setDraft(moveCategory(draft, c.id, 1))}><Icon name="chevd" size={18} /></button>
+                  <button aria-label={S.cat.up(c.label)} disabled={i === 0} onClick={() => setDraft(moveCategory(draft, c.id, -1))}><Icon name="chevu" size={18} /></button>
+                  <button aria-label={S.cat.down(c.label)} disabled={i === visible.length - 1} onClick={() => setDraft(moveCategory(draft, c.id, 1))}><Icon name="chevd" size={18} /></button>
                 </div>
               </div>
             );
@@ -108,15 +108,15 @@ export default function GroupCategories() {
       {canEdit && !draft && (
         <>
           <button className="btn ghost block" style={{ marginTop: 12 }} disabled={full} onClick={() => setEditing("new")}>
-            <Icon name="plus" size={18} /> Pridať kategóriu
+            <Icon name="plus" size={18} /> {S.cat.add}
           </button>
-          {full && <p className="mu small" style={{ margin: "6px 4px 0", textAlign: "center" }}>Skupina má najviac {LIMITS.categories} kategórií. Nepoužívanú vlastnú môžeš zmazať.</p>}
+          {full && <p className="mu small" style={{ margin: "6px 4px 0", textAlign: "center" }}>{S.cat.full(LIMITS.categories)}</p>}
         </>
       )}
 
       {hidden.length > 0 && (
         <>
-          <div className="sec"><b>Skryté</b><span className="mu small">neponúkajú sa pri výdavku</span></div>
+          <div className="sec"><b>{S.cat.hiddenHead}</b><span className="mu small">{S.cat.hiddenText}</span></div>
           <div className="card list">
             {hidden.map((c) => (
               <div key={c.id} className="rowi cl-row hid">
@@ -125,9 +125,9 @@ export default function GroupCategories() {
                 {canEdit && !draft && (
                   <>
                     <button className="btn soft sm" disabled={busy} onClick={() => void run(cats.map((x) => (x.id === c.id ? { ...x, hidden: false } : x)))}>
-                      <Icon name="eye" size={15} /> Zobraziť
+                      <Icon name="eye" size={15} /> {S.cat.show}
                     </button>
-                    <button className="icon-btn" aria-label={`Upraviť ${c.label}`} onClick={() => setEditing(c)}><Icon name="edit" size={18} /></button>
+                    <button className="icon-btn" aria-label={S.cat.editOf(c.label)} onClick={() => setEditing(c)}><Icon name="edit" size={18} /></button>
                   </>
                 )}
               </div>
@@ -145,12 +145,12 @@ export default function GroupCategories() {
             style={{ marginTop: 24 }}
             disabled={busy}
             onClick={async () => {
-              if (await ask({ title: "Obnoviť predvolené kategórie?", text: "Vrátia sa ich pôvodné názvy, farby, ikony a poradie a skryté sa znova zobrazia. Vlastné kategórie ostanú.", yes: "Obnoviť" })) void run(restoreDefaults(cats));
+              if (await ask({ title: S.cat.restoreTitle, text: S.cat.restoreText, yes: S.cat.restoreYes })) void run(restoreDefaults(cats));
             }}
           >
-            <Icon name="reset" size={17} /> Obnoviť predvolené
+            <Icon name="reset" size={17} /> {S.cat.restore}
           </button>
-          <p className="mu small" style={{ margin: "6px 4px 0", textAlign: "center" }}>Zmeny kategórií vidia všetci v skupine a zapíšu sa do aktivity.</p>
+          <p className="mu small" style={{ margin: "6px 4px 0", textAlign: "center" }}>{S.cat.pageHint}</p>
         </>
       )}
 

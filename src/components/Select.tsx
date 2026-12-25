@@ -3,6 +3,7 @@
 import { useRef, useState } from "react";
 import { Icon } from "./icons";
 import { Popover } from "./Popover";
+import { S } from "@/lib/i18n";
 
 export interface SelectOption {
   value: string;
@@ -52,7 +53,7 @@ export function Select({ value, options, onChange, ariaLabel, id, variant = "chi
         <span className="dd-val">{cur?.label}</span>
         <Icon name="chevd" size={14} />
       </button>
-      <Popover rect={rect} onClose={close} align={align ?? (variant === "field" ? "right" : "left")} estH={Math.min(320, options.length * 46 + 16)} label={ariaLabel ?? "Výber"}>
+      <Popover rect={rect} onClose={close} align={align ?? (variant === "field" ? "right" : "left")} estH={Math.min(320, options.length * 46 + 16)} label={ariaLabel ?? S.select}>
         <div
           role="listbox"
           aria-label={ariaLabel}

@@ -13,6 +13,8 @@ import "./addflow.css";
 import "./cash.css";
 import { CURRENCIES, foreignCurrencies, wallet } from "@/lib/cash";
 import { fmt, money, parseCents, today, unit } from "@/lib/format";
+import { S } from "@/lib/i18n";
+import { STORED } from "@/lib/i18n/stored";
 import { LIMITS } from "@/lib/limits";
 import { rememberGroup } from "@/lib/recentGroups";
 import { deleteTransaction, saveTransaction, updateTransaction, useData, useSyncStatus } from "@/lib/store";
@@ -64,13 +66,13 @@ export function CashForm({ group, tx, events = [] }: { group: Group; tx?: Transa
   const gu = unit(group.currency);
 
   let problem = "";
-  if (cashStr && cash === null) problem = "Hotovosť nie je platná suma.";
-  else if (hasFee && feeStr && fee === null) problem = "Poplatok nie je platná suma.";
-  else if (baseStr && base === null) problem = "Suma z účtu nie je platná suma.";
-  else if (!cash) problem = "Zadaj, koľko hotovosti si dostal.";
-  else if (!base) problem = `Zadaj, koľko ti odišlo z účtu v ${gu}.`;
-  else if (base > LIMITS.maxAmount || cash > LIMITS.maxTyped) problem = "Suma je príliš veľká.";
-  else if (!who) problem = "Vyber, kto vyberal.";
+  if (cashStr && cash === null) problem = S.cash.badCash;
+  else if (hasFee && feeStr && fee === null) problem = S.cash.badFee;
+  else if (baseStr && base === null) problem = S.cash.badBase;
+  else if (!cash) problem = S.cash.enterCash;
+  else if (!base) problem = S.cash.enterBase(gu);
+  else if (base > LIMITS.maxAmount || cash > LIMITS.maxTyped) problem = S.form.tooBig;
+  else if (!who) problem = S.cash.pickWho;
 
   const finish = (waiting: boolean) => {
     setSavedOffline(waiting);
@@ -85,7 +87,7 @@ export function CashForm({ group, tx, events = [] }: { group: Group; tx?: Transa
     const input = {
       groupId: group.id,
       type: "withdrawal" as const,
-      title: "Výber hotovosti",
+      title: STORED.withdrawal,
       note: note.trim() || undefined,
       date,
       amount,
@@ -109,20 +111,20 @@ export function CashForm({ group, tx, events = [] }: { group: Group; tx?: Transa
       (e) => {
         savedRef.current = false;
         setBusy(false);
-        setError(e instanceof Error ? e.message : "Zmenu sa nepodarilo uložiť.");
+        setError(e instanceof Error ? e.message : S.saveFailed);
       },
     );
   };
 
   const remove = async () => {
-    if (!tx || busy || !(await ask({ title: "Zmazať výber hotovosti?", text: "Výdavky, ktoré sa z neho platili, si kurz ponechajú.", yes: "Zmazať", danger: true }))) return;
+    if (!tx || busy || !(await ask({ title: S.cash.deleteTitle, text: S.cash.deleteText, yes: S.delete, danger: true }))) return;
     setError("");
     setBusy(true);
     deleteTransaction(tx.id).then(
       () => router.replace(back),
       (e) => {
         setBusy(false);
-        setError(e instanceof Error ? e.message : "Výber sa nepodarilo zmazať.");
+        setError(e instanceof Error ? e.message : S.cash.deleteFailed);
       },
     );
   };
@@ -132,20 +134,20 @@ export function CashForm({ group, tx, events = [] }: { group: Group; tx?: Transa
       {saved && (
         <div className="saved-overlay" role="status">
           <LogoMark anim="split" tone="green" size={96} />
-          <span>{savedOffline ? "Uložené len v tomto telefóne" : "Uložené"}</span>
-          {savedOffline && <small className="mu" style={{ fontWeight: 500, maxWidth: 280, textAlign: "center" }}>Si offline. Ostatní ho uvidia, až keď appku otvoríš s internetom.</small>}
+          <span>{savedOffline ? S.form.savedHere : S.form.saved}</span>
+          {savedOffline && <small className="mu" style={{ fontWeight: 500, maxWidth: 280, textAlign: "center" }}>{S.form.savedOffline}</small>}
         </div>
       )}
       <Header
-        left={<button className="icon-btn" onClick={() => router.back()} aria-label="Zavrieť"><Icon name="close" /></button>}
-        title={tx ? "Upraviť výber hotovosti" : "Výber hotovosti"}
-        right={tx ? <button className="icon-btn" style={{ color: "var(--neg)" }} aria-label="Zmazať" disabled={busy} onClick={remove}><Icon name="trash" /></button> : undefined}
+        left={<button className="icon-btn" onClick={() => router.back()} aria-label={S.close}><Icon name="close" /></button>}
+        title={tx ? S.cash.edit : S.withdrawal}
+        right={tx ? <button className="icon-btn" style={{ color: "var(--neg)" }} aria-label={S.delete} disabled={busy} onClick={remove}><Icon name="trash" /></button> : undefined}
       />
 
       {offline && !!group.token && (
         <div className={`banner ${needsOnline ? "warn" : "info"}`} role="status" style={{ marginBottom: 10 }}>
           <Icon name="alert" size={16} />
-          <span>{needsOnline ? "Si offline. Úprava a zmazanie sa dajú uložiť len s pripojením." : "Si offline. Uloží sa to do tohto telefónu a odošle sa, keď appku otvoríš s internetom."}</span>
+          <span>{needsOnline ? S.cash.offlineEdit : S.form.offlineNew}</span>
         </div>
       )}
 
@@ -153,71 +155,71 @@ export function CashForm({ group, tx, events = [] }: { group: Group; tx?: Transa
         <div className="cash-stack">
           <div className="fld-row">
             <div>
-              <span className="f-lab" id="cw-who-lab">Kto vyberal</span>
-              <div className="f-box"><Select variant="field" ariaLabel="Kto vyberal" value={who} onChange={setWho} options={members.map((m) => ({ value: m.id, label: m.name }))} /></div>
+              <span className="f-lab" id="cw-who-lab">{S.cash.who}</span>
+              <div className="f-box"><Select variant="field" ariaLabel={S.cash.who} value={who} onChange={setWho} options={members.map((m) => ({ value: m.id, label: m.name }))} /></div>
             </div>
             <div>
-              <label className="f-lab" htmlFor="cw-date">Dátum</label>
+              <label className="f-lab" htmlFor="cw-date">{S.date}</label>
               <div className="f-box"><DatePicker id="cw-date" value={date} onChange={setDate} /></div>
             </div>
           </div>
           <div className="fld-row">
             <div>
-              <span className="f-lab">Mena hotovosti</span>
+              <span className="f-lab">{S.cash.currency}</span>
               <div className="f-box">
-                <Select variant="field" ariaLabel="Mena hotovosti" value={cur} onChange={setCur}
+                <Select variant="field" ariaLabel={S.cash.currency} value={cur} onChange={setCur}
                   options={[...used, ...CURRENCIES.filter((c) => c !== group.currency && !used.includes(c))].map((c) => ({ value: c, label: c }))} />
               </div>
             </div>
             <div>
-              <label className="f-lab" htmlFor="cw-note">Poznámka</label>
-              <div className="f-box"><input id="cw-note" value={note} maxLength={LIMITS.note} onChange={(e) => setNote(e.target.value)} placeholder="napr. bankomat pri pláži" autoComplete="off" /></div>
+              <label className="f-lab" htmlFor="cw-note">{S.note}</label>
+              <div className="f-box"><input id="cw-note" value={note} maxLength={LIMITS.note} onChange={(e) => setNote(e.target.value)} placeholder={S.cash.notePlaceholder} autoComplete="off" /></div>
             </div>
           </div>
 
           <div>
-            <label className="f-lab" htmlFor="cw-cash">Dostal som v hotovosti</label>
+            <label className="f-lab" htmlFor="cw-cash">{S.cash.inHand}</label>
             <div className="f-box"><input id="cw-cash" inputMode="decimal" value={cashStr} onChange={(e) => setCashStr(e.target.value)} placeholder="0,00" autoComplete="off" /><span className="cash-unit">{unit(cur)}</span></div>
           </div>
           <button type="button" className="cash-toggle" role="switch" aria-checked={hasFee} onClick={() => setHasFee((v) => !v)}>
-            <span className={`cash-sw${hasFee ? " on" : ""}`} aria-hidden="true" />Bankomat si zobral poplatok
+            <span className={`cash-sw${hasFee ? " on" : ""}`} aria-hidden="true" />{S.cash.hasFee}
           </button>
           {hasFee && (
             <div>
-              <label className="f-lab" htmlFor="cw-fee">Poplatok bankomatu</label>
+              <label className="f-lab" htmlFor="cw-fee">{S.cash.feeLabel}</label>
               <div className="f-box"><input id="cw-fee" inputMode="decimal" value={feeStr} onChange={(e) => setFeeStr(e.target.value)} placeholder="0,00" autoComplete="off" /><span className="cash-unit">{unit(cur)}</span></div>
             </div>
           )}
           <div>
-            <label className="f-lab" htmlFor="cw-base">Z účtu mi odišlo</label>
+            <label className="f-lab" htmlFor="cw-base">{S.cash.fromAccount}</label>
             <div className="f-box"><input id="cw-base" inputMode="decimal" value={baseStr} onChange={(e) => setBaseStr(e.target.value)} placeholder="0,00" autoComplete="off" /><span className="cash-unit">{gu}</span></div>
           </div>
         </div>
 
         <div className="cash-stack">
           <div>
-            <span className="f-lab">Kurz pre výdavky z tejto hotovosti</span>
+            <span className="f-lab">{S.cash.rateFor}</span>
             <div className="cash-res" aria-live="polite">
               {ok ? (
                 <>
                   <div className="rate">1 {unit(cur)} = {fmtRate(rate)} {gu}</div>
                   {fee ? (
                     <>
-                      <div className="cash-kv"><span>Kurz banky bez poplatku</span><b>{fmtRate(bankRate)} {gu}</b></div>
-                      <div className="cash-kv"><span>Poplatok {money(fee, cur)}</span><b>{money(Math.round((base! * fee) / (cash! + fee)), group.currency)}</b></div>
+                      <div className="cash-kv"><span>{S.cash.bankRate}</span><b>{fmtRate(bankRate)} {gu}</b></div>
+                      <div className="cash-kv"><span>{S.cash.feeOf(money(fee, cur))}</span><b>{money(Math.round((base! * fee) / (cash! + fee)), group.currency)}</b></div>
                     </>
                   ) : (
-                    <div className="cash-kv"><span>Bez poplatku</span><b>kurz banky</b></div>
+                    <div className="cash-kv"><span>{S.cash.withoutFee}</span><b>{S.cash.bankRateShort}</b></div>
                   )}
-                  <div className="cash-kv"><span>Hotovosť {name} po výbere</span><b>{money(beforeLeft + cash!, cur)}</b></div>
+                  <div className="cash-kv"><span>{S.cash.after(name)}</span><b>{money(beforeLeft + cash!, cur)}</b></div>
                 </>
               ) : (
-                <span className="small" style={{ color: "var(--ac-dk)" }}>Vyplň hotovosť aj sumu z účtu.</span>
+                <span className="small" style={{ color: "var(--ac-dk)" }}>{S.cash.fill}</span>
               )}
             </div>
           </div>
           <p className="mu small" style={{ margin: "0 4px" }}>
-            Poplatok je už v kurze, preto ho netreba zapisovať ako výdavok. Výber nemení zostatky v skupine. Pri výdavku v {unit(cur)} potom vyber „Platené z: hotovosť {name}“.
+            {S.cash.hint(unit(cur), name)}
           </p>
           {problem && (cashStr || baseStr) && <div className="banner warn"><Icon name="alert" size={16} /> {problem}</div>}
         </div>
@@ -225,15 +227,15 @@ export function CashForm({ group, tx, events = [] }: { group: Group; tx?: Transa
 
       {error && <div className="banner warn" role="alert" style={{ marginTop: 10 }}><Icon name="alert" size={16} /> {error}</div>}
       <button className="btn block lg" style={{ marginTop: 14 }} disabled={!!problem || saved || busy} onClick={save}>
-        {busy ? "Ukladám…" : tx ? "Uložiť zmeny" : "Uložiť výber"}
+        {busy ? S.saving : tx ? S.saveChanges : S.cash.save}
       </button>
       {tx && (
         <>
-          <div className="sec"><b>História zmien</b></div>
+          <div className="sec"><b>{S.form.history}</b></div>
           {events.length ? (
             <div className="card list">{events.map((e) => <HistoryRow key={e.id} event={e} group={group} />)}</div>
           ) : (
-            <div className="card" style={{ padding: 14 }}><span className="mu small">Zatiaľ bez zaznamenaných zmien.</span></div>
+            <div className="card" style={{ padding: 14 }}><span className="mu small">{S.form.noHistory}</span></div>
           )}
         </>
       )}

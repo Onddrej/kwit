@@ -1,6 +1,7 @@
 "use client";
 
 import "./iban.css";
+import { S } from "@/lib/i18n";
 import { checkIban, formatIban, ibanProblem } from "@/lib/iban";
 
 /** Stav poľa IBAN: prázdne je v poriadku (= bez IBAN), inak musí prejsť kontrolou. */
@@ -34,7 +35,7 @@ export function IbanField({ id, label, value, onChange, hint }: { id: string; la
         />
       </div>
       <div id={`${id}-msg`} className={`ib-msg${c.ok ? " ok" : bad ? " bad" : ""}`} aria-live="polite">
-        {c.ok ? `Platný IBAN${c.bank ? ` · ${c.bank}` : ""}` : problem || hint || ""}
+        {c.ok ? `${S.iban.valid}${c.bank ? ` · ${c.bank}` : ""}` : problem || hint || ""}
       </div>
     </>
   );

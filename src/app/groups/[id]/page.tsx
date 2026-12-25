@@ -16,8 +16,9 @@ import { PaySheet } from "@/components/PaySheet";
 import { MyBalanceCard, MyView, ScopePill, WhoAmICard } from "@/components/MyView";
 import { Avatar, GroupCover, GroupPhoto, Header, Loading, TxRow } from "@/components/ui";
 import { memberColor } from "@/lib/colors";
+import { S } from "@/lib/i18n";
 import { LIMITS, memberNameProblem } from "@/lib/limits";
-import { fmt, fmtSigned, plural, today, unit } from "@/lib/format";
+import { fmt, fmtSigned, today, unit } from "@/lib/format";
 import { MemberEditor } from "@/components/MemberEditor";
 import { addMember, deleteTransaction, saveTransaction, setMe } from "@/lib/store";
 import type { Payment } from "@/lib/types";
@@ -34,7 +35,7 @@ export default function GroupPage() {
   const [toast, setToast] = useState<{ text: string; undo?: () => void; bad?: boolean } | null>(null);
   const [adding, setAdding] = useState(false);
   /** Zmeny členov a mazanie idú len s pripojením: neúspech sa ukáže ako upozornenie. */
-  const failed = (e: unknown) => setToast({ text: e instanceof Error ? e.message : "Zmenu sa nepodarilo uložiť.", bad: true });
+  const failed = (e: unknown) => setToast({ text: e instanceof Error ? e.message : S.saveFailed, bad: true });
   const [memberFilter, setMemberFilter] = useState("");
   const [typeFilter, setTypeFilter] = useState<"" | "expense" | "transfer">("");
   const [newMember, setNewMember] = useState("");
@@ -56,8 +57,8 @@ export default function GroupPage() {
   if (!view.group)
     return (
       <main className="screen">
-        <Header back="/" title="Skupina" />
-        <div className="card empty"><p className="mu">Táto skupina neexistuje alebo bola zmazaná.</p><Link className="btn" href="/">Späť na skupiny</Link></div>
+        <Header back="/" title={S.group} />
+        <div className="card empty"><p className="mu">{S.groupPage.missing}</p><Link className="btn" href="/">{S.backToGroups}</Link></div>
       </main>
     );
 
@@ -86,7 +87,7 @@ export default function GroupPage() {
       splitMode: "exact",
       shares: [{ memberId: p.to, value: p.amount }],
     });
-    setToast({ text: `Zaznamenaný prevod ${fmt(p.amount)} ${u}`, undo: () => void deleteTransaction(txId).catch(failed) });
+    setToast({ text: S.groupPage.recorded(`${fmt(p.amount)} ${u}`), undo: () => void deleteTransaction(txId).catch(failed) });
   };
 
   const filtered = txs.filter(
@@ -102,8 +103,8 @@ export default function GroupPage() {
         <GroupCover
           group={group}
           back="/"
-          subtitle={`${plural(group.members.length, "člen", "členovia", "členov")} · ${group.currency}`}
-          right={<Link href={`/groups/${group.id}/settings`} aria-label="Nastavenia skupiny" style={{ display: "grid", placeItems: "center", width: "100%", height: "100%" }}><Icon name="settings" /></Link>}
+          subtitle={`${S.members(group.members.length)} · ${group.currency}`}
+          right={<Link href={`/groups/${group.id}/settings`} aria-label={S.groupPage.settings} style={{ display: "grid", placeItems: "center", width: "100%", height: "100%" }}><Icon name="settings" /></Link>}
         />
       ) : (
         <Header
@@ -112,15 +113,15 @@ export default function GroupPage() {
           title={
             <div style={{ minWidth: 0 }}>
               <div className="big ellip" style={{ fontSize: "var(--fs-xl)" }}>{group.name}</div>
-              <div className="mu small">{plural(group.members.length, "člen", "členovia", "členov")} · {group.currency}</div>
+              <div className="mu small">{S.members(group.members.length)} · {group.currency}</div>
             </div>
           }
-          right={<Link href={`/groups/${group.id}/settings`} className="icon-btn" aria-label="Nastavenia skupiny"><Icon name="settings" /></Link>}
+          right={<Link href={`/groups/${group.id}/settings`} className="icon-btn" aria-label={S.groupPage.settings}><Icon name="settings" /></Link>}
         />
 
       )}
 
-      {group.archived && <div className="banner info" style={{ marginBottom: 10 }}>Archivovaná skupina, len na čítanie.</div>}
+      {group.archived && <div className="banner info" style={{ marginBottom: 10 }}>{S.groupPage.archived}</div>}
 
       {multi && (
         <>
@@ -136,7 +137,7 @@ export default function GroupPage() {
       {!mine && (
         <>
         <div className="seg" role="tablist">
-          {([["balances", "Zostatky"], ["transactions", "Transakcie"], ["members", "Členovia"]] as const).map(([k, l]) => (
+          {([["balances", S.groupPage.balances], ["transactions", S.groupPage.entries], ["members", S.groupPage.members]] as const).map(([k, l]) => (
             <button key={k} role="tab" aria-selected={tab === k} className={tab === k ? "on" : ""} onClick={() => setTab(k)}>{l}</button>
           ))}
         </div>
@@ -147,7 +148,7 @@ export default function GroupPage() {
               <BubbleChart members={group.members} balances={balances} groupName={group.name} groupColor={group.color} />
             </div>
 
-            <div className="sec"><b>Navrhované vyrovnanie</b><span className="mu small">{payments.length ? plural(payments.length, "platba", "platby", "platieb") : ""}</span></div>
+            <div className="sec"><b>{S.groupPage.suggested}</b><span className="mu small">{payments.length ? S.groupPage.payments(payments.length) : ""}</span></div>
             {payments.length ? (
               <div className="card list">
                 {payments.map((p) => (
@@ -158,31 +159,31 @@ export default function GroupPage() {
                       <span className="amt pill pos">{fmt(p.amount)} {u}</span>
                     </div>
                     {group.members.find((m) => m.id === p.to)?.iban && (
-                      <button className="btn sm soft" aria-label={`IBAN a QR pre ${name(p.to)}`} title="IBAN a QR" onClick={() => setPaying(p)}><Icon name="bank" size={16} /></button>
+                      <button className="btn sm soft" aria-label={S.groupPage.ibanQrFor(name(p.to))} title={S.groupPage.ibanQr} onClick={() => setPaying(p)}><Icon name="bank" size={16} /></button>
                     )}
-                    {!group.archived && <button className="btn sm" onClick={() => setConfirm(p)}>Zaznamenať</button>}
+                    {!group.archived && <button className="btn sm" onClick={() => setConfirm(p)}>{S.groupPage.record}</button>}
                   </div>
                 ))}
               </div>
             ) : (
-              <div className="card" style={{ padding: 14, display: "flex", alignItems: "center", gap: 12 }}><LogoMark anim="settled-once" tone="green" size={32} /><span className="mu">Nikto nikomu nič nedlží.</span></div>
+              <div className="card" style={{ padding: 14, display: "flex", alignItems: "center", gap: 12 }}><LogoMark anim="settled-once" tone="green" size={32} /><span className="mu">{S.groupPage.nobodyOwes}</span></div>
             )}
 
 <CashSection group={group} all={all} />
 
             <CategorySummary txs={txs} currency={group.currency} name={group.name} categories={groupCategories(group)} members={group.members} tools={false} />
 
-            <div className="sec"><b>Posledné transakcie</b>{txs.length > 5 && <button className="mu small" onClick={() => setTab("transactions")}>Všetky ({txs.length})</button>}</div>
+            <div className="sec"><b>{S.groupPage.latest}</b>{txs.length > 5 && <button className="mu small" onClick={() => setTab("transactions")}>{S.groupPage.allEntries(txs.length)}</button>}</div>
             {txs.length ? (
               <>
                 <div className="card list">{txs.slice(0, 5).map((t) => <TxRow key={t.id} tx={t} members={group.members} currency={group.currency} categories={groupCategories(group)} href={`/groups/${group.id}/tx/${t.id}`} />)}</div>
-                {txs.length > 5 && <button className="btn soft block" style={{ marginTop: 10 }} onClick={() => setTab("transactions")}>Zobraziť všetky transakcie</button>}
+                {txs.length > 5 && <button className="btn soft block" style={{ marginTop: 10 }} onClick={() => setTab("transactions")}>{S.groupPage.showEntries}</button>}
               </>
             ) : (
-              <div className="card empty"><p className="mu">Zatiaľ žiadne výdavky. Pridaj prvý tlačidlom plus.</p></div>
+              <div className="card empty"><p className="mu">{S.groupPage.empty}</p></div>
             )}
 
-            <div className="sec"><b>Členovia</b>{group.members.length > 3 && <button className="mu small" onClick={() => setTab("members")}>Všetci ({group.members.length})</button>}</div>
+            <div className="sec"><b>{S.groupPage.members}</b>{group.members.length > 3 && <button className="mu small" onClick={() => setTab("members")}>{S.groupPage.allMembers(group.members.length)}</button>}</div>
             <div className="card list">
               {[...group.members]
                 .sort((x, y) => Math.abs(balances.get(y.id) ?? 0) - Math.abs(balances.get(x.id) ?? 0))
@@ -192,13 +193,13 @@ export default function GroupPage() {
                   return (
                     <button key={m.id} className="rowi" onClick={() => setTab("members")}>
                       <Avatar name={m.name} color={memberColor(group, m.id)} />
-                      <div className="grow"><div className="tx-head"><b className="clamp2">{m.name}</b>{group.meId === m.id && <span className="tag">ty</span>}</div></div>
+                      <div className="grow"><div className="tx-head"><b className="clamp2">{m.name}</b>{group.meId === m.id && <span className="tag">{S.you}</span>}</div></div>
                       <span className={`amt pill ${b > 0 ? "pos" : b < 0 ? "neg" : "mu"}`}>{fmtSigned(b)} {u}</span>
                     </button>
                   );
                 })}
             </div>
-            {group.members.length > 3 && <button className="btn soft block" style={{ marginTop: 10 }} onClick={() => setTab("members")}>Zobraziť všetkých členov</button>}
+            {group.members.length > 3 && <button className="btn soft block" style={{ marginTop: 10 }} onClick={() => setTab("members")}>{S.groupPage.showMembers}</button>}
           </>
         )}
 
@@ -206,23 +207,23 @@ export default function GroupPage() {
           <>
             <div className="chips" style={{ margin: "10px 0 2px" }}>
               <Select
-                ariaLabel="Filter podľa člena"
+                ariaLabel={S.groupPage.filterMember}
                 value={memberFilter}
                 onChange={setMemberFilter}
-                options={[{ value: "", label: "Všetci" }, ...group.members.map((m) => ({ value: m.id, label: m.name }))]}
+                options={[{ value: "", label: S.groupPage.everyone }, ...group.members.map((m) => ({ value: m.id, label: m.name }))]}
               />
               <Select
-                ariaLabel="Filter podľa typu"
+                ariaLabel={S.groupPage.filterType}
                 value={typeFilter}
                 onChange={(v) => setTypeFilter(v as typeof typeFilter)}
-                options={[{ value: "", label: "Výdavky aj prevody" }, { value: "expense", label: "Len výdavky" }, { value: "transfer", label: "Len prevody" }]}
+                options={[{ value: "", label: S.groupPage.bothTypes }, { value: "expense", label: S.groupPage.onlyExpenses }, { value: "transfer", label: S.groupPage.onlyTransfers }]}
               />
             </div>
-            <div className="sec"><b>{plural(filtered.length, "transakcia", "transakcie", "transakcií")}</b><span className="mu small">výdavky spolu {fmt(filteredSum)} {u}</span></div>
+            <div className="sec"><b>{S.entries(filtered.length)}</b><span className="mu small">{S.groupPage.expensesTotal} {fmt(filteredSum)} {u}</span></div>
             {filtered.length ? (
               <div className="card list">{filtered.map((t) => <TxRow key={t.id} tx={t} members={group.members} currency={group.currency} categories={groupCategories(group)} href={`/groups/${group.id}/tx/${t.id}`} />)}</div>
             ) : (
-              <div className="card empty"><p className="mu">Nič tu nie je.</p></div>
+              <div className="card empty"><p className="mu">{S.groupPage.nothing}</p></div>
             )}
           </>
         )}
@@ -237,13 +238,13 @@ export default function GroupPage() {
                   <div key={m.id} className="rowi">
                     <Avatar name={m.name} color={memberColor(group, m.id)} />
                     <div className="grow">
-                      <div className="tx-head"><b className="clamp2">{m.name}</b>{isMe && <span className="tag">ty</span>}</div>
+                      <div className="tx-head"><b className="clamp2">{m.name}</b>{isMe && <span className="tag">{S.you}</span>}</div>
                       <div className={`small tn ${b > 0 ? "pos" : b < 0 ? "neg" : "mu"}`} style={{ marginTop: 2 }}>{fmtSigned(b)} {u}</div>
                     </div>
                     {/* kým appka nevie, kto si, dá sa to povedať priamo tu; potom už len v okne ceruzky */}
-                    {!group.meId && <button className="btn sm soft" onClick={() => setMe(group.id, m.id)}>To som ja</button>}
+                    {!group.meId && <button className="btn sm soft" onClick={() => setMe(group.id, m.id)}>{S.groupPage.thisIsMe}</button>}
                     {!group.archived && (
-                      <button className="icon-btn mu" aria-label={`Upraviť člena ${m.name}`} onClick={() => setEditing(m.id)}><Icon name="edit" size={18} /></button>
+                      <button className="icon-btn mu" aria-label={S.groupPage.editMember(m.name)} onClick={() => setEditing(m.id)}><Icon name="edit" size={18} /></button>
                     )}
                   </div>
                 );
@@ -254,19 +255,19 @@ export default function GroupPage() {
               style={{ marginTop: 12 }}
               onSubmit={(e) => {
                 e.preventDefault();
-                const p = group.members.length >= LIMITS.members ? `Skupina môže mať najviac ${LIMITS.members} členov.` : memberNameProblem(newMember, group.members.map((m) => m.name));
+                const p = group.members.length >= LIMITS.members ? S.limit.maxMembers(LIMITS.members) : memberNameProblem(newMember, group.members.map((m) => m.name));
                 setMemberError(p);
                 if (p) return;
                 setAdding(true);
                 void addMember(group.id, newMember)
                   .then(() => setNewMember(""))
-                  .catch((err) => setMemberError(err instanceof Error ? err.message : "Člena sa nepodarilo pridať."))
+                  .catch((err) => setMemberError(err instanceof Error ? err.message : S.who.addFailed))
                   .finally(() => setAdding(false));
               }}
             >
-              <label htmlFor="new-m">Nový člen</label>
-              <input id="new-m" value={newMember} maxLength={LIMITS.member} onChange={(e) => { setNewMember(e.target.value); setMemberError(""); }} placeholder="meno" enterKeyHint="done" aria-invalid={!!memberError} />
-              <button className="btn sm" type="submit" disabled={!newMember.trim() || adding}>{adding ? "Pridávam…" : "Pridať"}</button>
+              <label htmlFor="new-m">{S.groupPage.newMember}</label>
+              <input id="new-m" value={newMember} maxLength={LIMITS.member} onChange={(e) => { setNewMember(e.target.value); setMemberError(""); }} placeholder={S.groupPage.memberPlaceholder} enterKeyHint="done" aria-invalid={!!memberError} />
+              <button className="btn sm" type="submit" disabled={!newMember.trim() || adding}>{adding ? S.adding : S.add}</button>
             </form>}
             {memberError && <div className="banner warn" style={{ marginTop: 8 }} role="alert"><Icon name="alert" size={16} /> {memberError}</div>}
           </>
@@ -327,7 +328,7 @@ export default function GroupPage() {
       {toast && (
         <div className={`banner ${toast.bad ? "warn" : "ok"} toast`} role="status" style={{ position: "fixed", left: 16, right: 16, bottom: 100, maxWidth: 448, margin: "0 auto", boxShadow: "var(--sh)", zIndex: 30 }}>
           <Icon name={toast.bad ? "alert" : "check"} size={18} /> <span style={{ flex: 1 }}>{toast.text}</span>
-          {toast.undo && <button style={{ fontWeight: 700, color: "var(--ac-dk)" }} onClick={() => { toast.undo?.(); setToast(null); }}>Späť</button>}
+          {toast.undo && <button style={{ fontWeight: 700, color: "var(--ac-dk)" }} onClick={() => { toast.undo?.(); setToast(null); }}>{S.groupPage.undo}</button>}
         </div>
       )}
     </main>

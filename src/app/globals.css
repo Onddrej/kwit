@@ -220,7 +220,7 @@ a.rowi:active, button.rowi:active { background: var(--bg); }
   .nav a.on { background: var(--ac-bg); color: var(--ac-dk); }
   .nav .fab { order: 8; margin-top: 22px; width: auto; height: 46px; padding: 0 10px; gap: 8px; border-radius: var(--r-m); justify-content: center; }
   .nav .fab:hover { background: var(--ac-dk); }
-  .nav .fab::after { content: "Pridať"; white-space: nowrap; }
+  .nav .fab::after { content: attr(aria-label); white-space: nowrap; }
   .nav-user { order: 9; display: flex; align-items: center; gap: 10px; margin-top: auto; padding: 10px 8px; min-width: 0; }
   .nav-user div { min-width: 0; font-size: var(--fs-sm); line-height: 1.25; }
   .nav-user b { display: block; font-size: var(--fs-md); }
@@ -416,6 +416,10 @@ body:has(.demobar) .screen { min-height: calc(100dvh - 48px); }
   .lg-settled .lg-r, .lg-settled-once .lg-r { transform: translate(2px, 1px); }
 }
 
+/* Appka v angličtine: server posiela slovenské texty, kým ich LangGate neprepíše, je vidno len logo (poistka: najviac 3 s). */
+html[data-wait] body { visibility: hidden; animation: langwait 0s 3s forwards; }
+html[data-wait] .loadscreen .lg { visibility: visible; }
+@keyframes langwait { to { visibility: visible; } }
 .loadscreen { align-items: center; justify-content: center; }
 .coinbox { display: flex; flex-direction: column; align-items: center; gap: 8px; text-align: center; }
 .saved-overlay { position: fixed; inset: 0; z-index: 60; background: var(--bg); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; font-weight: 700; color: var(--ac-dk); animation: lgfade 0.15s ease-out; }

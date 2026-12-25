@@ -8,7 +8,8 @@ import { Avatar } from "./ui";
 import "./cash.css";
 import { allWallets, foreignCurrencies } from "@/lib/cash";
 import { memberColor } from "@/lib/colors";
-import { fmtDate, money, plural, unit } from "@/lib/format";
+import { fmtDate, money, unit } from "@/lib/format";
+import { S } from "@/lib/i18n";
 import type { Group, Transaction } from "@/lib/types";
 
 /**
@@ -26,7 +27,7 @@ export function CashSection({ group, all }: { group: Group; all: Transaction[] }
 
   return (
     <>
-      <div className="sec"><b>Hotovosť</b>{!group.archived && ws.length > 0 && <Link className="mu small" href={add}>+ Výber</Link>}</div>
+      <div className="sec"><b>{S.cash.title}</b>{!group.archived && ws.length > 0 && <Link className="mu small" href={add}>{S.cash.addLink}</Link>}</div>
       {ws.length ? (
         <div className="card list">
           {ws.map((w) => {
@@ -38,11 +39,11 @@ export function CashSection({ group, all }: { group: Group; all: Transaction[] }
                   <Avatar name={name(w.memberId)} color={memberColor(group, w.memberId)} />
                   <div className="grow">
                     <b className="clamp2">{name(w.memberId)} · {w.currency}</b>
-                    <div className="mu small">{plural(w.pockets.length, "výber", "výbery", "výberov")} · kurz {fmtRate(w.base / w.cash)} {gu}</div>
+                    <div className="mu small">{S.cash.withdrawals(w.pockets.length)} · {S.cash.rate} {fmtRate(w.base / w.cash)} {gu}</div>
                   </div>
                   <div className="r">
                     <b className={w.left < 0 ? "neg" : undefined}>{money(w.left, w.currency)}</b>
-                    <small>{w.left < 0 ? "chýba výber?" : `zostáva z ${money(w.cash, w.currency)}`}</small>
+                    <small>{w.left < 0 ? S.cash.missing : S.cash.leftOf(money(w.cash, w.currency))}</small>
                   </div>
                   <span className="mu" style={{ display: "flex", transform: isOpen ? "rotate(90deg)" : undefined }}><Icon name="chev" size={18} /></span>
                 </button>
@@ -51,10 +52,10 @@ export function CashSection({ group, all }: { group: Group; all: Transaction[] }
                     <Link key={p.tx.id} href={`/groups/${group.id}/tx/${p.tx.id}`} className="rowi cash-row cash-pocket">
                       <div className="ti t"><Icon name="cash" size={18} /></div>
                       <div className="grow">
-                        <b>{money(p.cash, w.currency)} za {money(p.base, group.currency)}</b>
-                        <div className="mu small">{fmtDate(p.tx.date)} · {p.fee ? `poplatok ${money(p.fee, w.currency)}` : "bez poplatku"} · {fmtRate(p.rate)} {gu}{p.tx.pending ? " · čaká na odoslanie" : ""}</div>
+                        <b>{S.cash.swapped(money(p.cash, w.currency), money(p.base, group.currency))}</b>
+                        <div className="mu small">{fmtDate(p.tx.date)} · {p.fee ? S.cash.fee(money(p.fee, w.currency)) : S.cash.noFee} · {fmtRate(p.rate)} {gu}{p.tx.pending ? ` · ${S.tx.waiting}` : ""}</div>
                       </div>
-                      <div className="r">{p.left > 0 ? <><b>{money(p.left, w.currency)}</b><small>zostáva</small></> : <small>minuté</small>}</div>
+                      <div className="r">{p.left > 0 ? <><b>{money(p.left, w.currency)}</b><small>{S.cash.left}</small></> : <small>{S.cash.spent}</small>}</div>
                     </Link>
                   ))}
               </div>
@@ -65,8 +66,8 @@ export function CashSection({ group, all }: { group: Group; all: Transaction[] }
         <div className="card cash-empty">
           <div className="ti t"><Icon name="cash" size={18} /></div>
           <div>
-            <p className="small">Vyberal niekto hotovosť v {curs[0]}? Zapíš výber a výdavky z hotovosti dostanú skutočný kurz aj s poplatkom bankomatu.</p>
-            {!group.archived && <Link className="btn sm" href={add}>Zapísať výber</Link>}
+            <p className="small">{S.cash.empty(curs[0])}</p>
+            {!group.archived && <Link className="btn sm" href={add}>{S.cash.addButton}</Link>}
           </div>
         </div>
       )}

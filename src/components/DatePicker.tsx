@@ -2,11 +2,9 @@
 
 import { useRef, useState } from "react";
 import { fieldDate, fmtDate, today } from "@/lib/format";
+import { S } from "@/lib/i18n";
 import { Icon } from "./icons";
 import { Popover } from "./Popover";
-
-const MONTHS = ["január", "február", "marec", "apríl", "máj", "jún", "júl", "august", "september", "október", "november", "december"];
-const WEEKDAYS = ["Po", "Ut", "St", "Št", "Pi", "So", "Ne"];
 
 const pad = (n: number) => String(n).padStart(2, "0");
 const iso = (y: number, m: number, d: number) => `${y}-${pad(m + 1)}-${pad(d)}`;
@@ -50,15 +48,15 @@ export function DatePicker({ value, onChange, id, align = "right" }: { value: st
         <span className="dd-val">{fieldDate(base)}</span>
         <Icon name="calendar" size={16} />
       </button>
-      <Popover rect={rect} onClose={close} align={align} estH={360} label="Výber dátumu">
+      <Popover rect={rect} onClose={close} align={align} estH={360} label={S.time.pick}>
         <div className="cal">
           <div className="cal-h">
-            <button type="button" className="icon-btn" aria-label="Predchádzajúci mesiac" onClick={() => step(-1)}><Icon name="chevl" size={18} /></button>
-            <b>{MONTHS[view.m]} {view.y}</b>
-            <button type="button" className="icon-btn" aria-label="Nasledujúci mesiac" onClick={() => step(1)}><Icon name="chev" size={18} /></button>
+            <button type="button" className="icon-btn" aria-label={S.time.prevMonth} onClick={() => step(-1)}><Icon name="chevl" size={18} /></button>
+            <b>{S.time.months[view.m]} {view.y}</b>
+            <button type="button" className="icon-btn" aria-label={S.time.nextMonth} onClick={() => step(1)}><Icon name="chev" size={18} /></button>
           </div>
           <div className="cal-g">
-            {WEEKDAYS.map((w) => <div key={w} className="cal-w">{w}</div>)}
+            {S.time.weekdays.map((w) => <div key={w} className="cal-w">{w}</div>)}
             {cells.map((d, i) => {
               if (d === null) return <span key={`b${i}`} />;
               const v = iso(view.y, view.m, d);
@@ -69,7 +67,7 @@ export function DatePicker({ value, onChange, id, align = "right" }: { value: st
               );
             })}
           </div>
-          <button type="button" className="btn soft block" style={{ marginTop: 8 }} onClick={() => pick(t)}>Dnes</button>
+          <button type="button" className="btn soft block" style={{ marginTop: 8 }} onClick={() => pick(t)}>{S.time.today}</button>
         </div>
       </Popover>
     </>

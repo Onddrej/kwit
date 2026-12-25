@@ -1,4 +1,5 @@
 import { fmtDate } from "./format";
+import { S } from "./i18n";
 
 const RATES_KEY = "kwit:rates";
 const TIMEOUT = 8000;
@@ -39,13 +40,10 @@ export async function fetchRate(from: string, to: string): Promise<{ rate: numbe
 /** Vysvetlenie pod poľom kurzu. API dáva len dnešný kurz, preto pri inom dátume výdavku na to upozorní. */
 export function rateNote(status: RateStatus, date: string, today: string): string {
   switch (status) {
-    case "loading": return "Načítavam kurz…";
-    case "failed": return "Kurz sa nepodarilo načítať, zadaj ho ručne.";
-    case "cached": return "Posledný uložený kurz (bez internetu), uprav ho podľa potreby.";
-    case "live":
-      return date === today
-        ? "Aktuálny kurz, môžeš ho upraviť podľa skutočnej výmeny."
-        : `Toto je dnešný kurz, výdavok má dátum ${fmtDate(date)} Ak bol kurz vtedy iný, uprav ho.`;
+    case "loading": return S.rate.loading;
+    case "failed": return S.rate.failed;
+    case "cached": return S.rate.cached;
+    case "live": return date === today ? S.rate.live : S.rate.liveOther(fmtDate(date));
     default: return "";
   }
 }

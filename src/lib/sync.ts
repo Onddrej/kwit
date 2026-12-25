@@ -1,3 +1,5 @@
+import { S } from "./i18n";
+
 /**
  * Pomocné pravidlá synchronizácie bez závislosti na prehliadači (dajú sa testovať).
  */
@@ -23,24 +25,27 @@ export function errorKind(e: RpcError): ErrorKind {
   return "permanent";
 }
 
-/** Zrozumiteľný dôvod, prečo server zmenu odmietol. */
+/** Server nepozná funkciu, lebo mu chýba novšia migrácia. */
+export const isMissingFunction = (message: string) => /could not find the function/i.test(message);
+
+/** Zrozumiteľný dôvod, prečo server zmenu odmietol. Správy zo servera sú vždy slovenské, výsledok je v jazyku appky. */
 export function failureReason(message: string): string {
-  if (/neplatný odkaz/i.test(message)) return "Odkaz skupiny už neplatí alebo je skupina archivovaná.";
-  if (/člen má transakcie/i.test(message)) return "Člen má transakcie, nedá sa odstrániť.";
-  if (/meno už existuje/i.test(message)) return "Člen s týmto menom už je v skupine.";
-  if (/člen neexistuje/i.test(message)) return "Tento člen už v skupine nie je.";
-  if (/len správca/i.test(message)) return "Túto zmenu môže urobiť len správca skupiny.";
-  if (/kategória má výdavky/i.test(message)) return "Kategória má výdavky. Skry ju, alebo jej výdavky presuň do Iné.";
-  if (/názov kategórie už existuje/i.test(message)) return "Takú kategóriu už skupina má.";
-  if (/predvolené kategórie/i.test(message)) return "Predvolené kategórie sa nedajú zmazať, len skryť.";
-  if (/Iné sa nedá skryť/i.test(message)) return "Kategória Iné sa nedá skryť.";
-  if (/neplatn[áé] kategóri|kategória je dvakrát/i.test(message)) return "Kategórie sa nepodarilo uložiť, skús to znova.";
-  if (/members_iban_shape/i.test(message)) return "IBAN nie je platný.";
-  if (/transactions_type_check/i.test(message)) return "Server výbery hotovosti ešte nepodporuje (chýba aktualizácia databázy).";
-  if (/could not find the function/i.test(message)) return "Server túto zmenu ešte nepodporuje (chýba aktualizácia databázy).";
-  if (/_len|too long|value too long/i.test(message)) return "Text je príliš dlhý.";
-  if (/amount/i.test(message)) return "Suma je mimo povoleného rozsahu.";
-  return "Server zmenu odmietol.";
+  if (/neplatný odkaz/i.test(message)) return S.err.linkInvalid;
+  if (/člen má transakcie/i.test(message)) return S.err.memberHasTxs;
+  if (/meno už existuje/i.test(message)) return S.err.memberExists;
+  if (/člen neexistuje/i.test(message)) return S.err.memberGone;
+  if (/len správca/i.test(message)) return S.err.ownerOnly;
+  if (/kategória má výdavky/i.test(message)) return S.err.categoryHasExpenses;
+  if (/názov kategórie už existuje/i.test(message)) return S.err.categoryExists;
+  if (/predvolené kategórie/i.test(message)) return S.err.categoryBuiltin;
+  if (/Iné sa nedá skryť/i.test(message)) return S.err.categoryOther;
+  if (/neplatn[áé] kategóri|kategória je dvakrát/i.test(message)) return S.err.categoriesRetry;
+  if (/members_iban_shape/i.test(message)) return S.err.iban;
+  if (/transactions_type_check/i.test(message)) return S.err.noCash;
+  if (isMissingFunction(message)) return S.err.noFunction;
+  if (/_len|too long|value too long/i.test(message)) return S.err.tooLong;
+  if (/amount/i.test(message)) return S.err.amountRange;
+  return S.err.rejected;
 }
 
 /** Zhoduje sa obsah dvoch transakcií (bez autora a časov)? Používa sa na upozornenie pri súbežnej úprave. */

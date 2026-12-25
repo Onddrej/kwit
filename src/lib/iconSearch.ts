@@ -1,7 +1,12 @@
-/** Skupiny ikon a slovenské kľúčové slová pre vyhľadávanie (bez diakritiky, hľadá sa aj bez nej). */
-export const ICON_GROUPS: { label: string; icons: [name: string, keywords: string][] }[] = [
+import { DICTS, lang, type Lang } from "./i18n";
+import { ICON_WORDS_EN } from "./iconWordsEn";
+
+/**
+ * Skupiny ikon a slovenské kľúčové slová pre vyhľadávanie (bez diakritiky, hľadá sa aj bez nej). Názvy skupín sú
+ * v `S.iconGroups` v rovnakom poradí, anglické slová v iconWordsEn.ts.
+ */
+export const ICON_GROUPS: { icons: [name: string, keywords: string][] }[] = [
   {
-    label: "Doprava",
     icons: [
       ["plane", "lietadlo letenka let letenky"],
       ["plane-departure", "odlet letisko"],
@@ -44,7 +49,6 @@ export const ICON_GROUPS: { label: string; icons: [name: string, keywords: strin
     ],
   },
   {
-    label: "Ubytovanie",
     icons: [
       ["bed", "postel ubytovanie noc"],
       ["building", "hotel budova"],
@@ -66,7 +70,6 @@ export const ICON_GROUPS: { label: string; icons: [name: string, keywords: strin
     ],
   },
   {
-    label: "Príroda a more",
     icons: [
       ["ripple", "surf surfovanie vlny more ocean"],
       ["surfboard", "surf surfovanie doska vlny"],
@@ -84,7 +87,6 @@ export const ICON_GROUPS: { label: string; icons: [name: string, keywords: strin
     ],
   },
   {
-    label: "Jedlo a pitie",
     icons: [
       ["tools-kitchen-2", "jedlo restauracia obed vecera"],
       ["chef-hat", "kuchar varenie"],
@@ -129,7 +131,6 @@ export const ICON_GROUPS: { label: string; icons: [name: string, keywords: strin
     ],
   },
   {
-    label: "Nákupy",
     icons: [
       ["shopping-cart", "nakup potraviny supermarket"],
       ["shopping-bag", "taska obchod nakupy"],
@@ -160,7 +161,6 @@ export const ICON_GROUPS: { label: string; icons: [name: string, keywords: strin
     ],
   },
   {
-    label: "Domácnosť",
     icons: [
       ["bolt", "elektrina energie prud"],
       ["flame", "plyn kurenie"],
@@ -206,7 +206,6 @@ export const ICON_GROUPS: { label: string; icons: [name: string, keywords: strin
     ],
   },
   {
-    label: "Zábava a šport",
     icons: [
       ["ticket", "vstupenka listok atrakcie"],
       ["movie", "kino film"],
@@ -260,7 +259,6 @@ export const ICON_GROUPS: { label: string; icons: [name: string, keywords: strin
     ],
   },
   {
-    label: "Zdravie",
     icons: [
       ["first-aid-kit", "lekarnicka prva pomoc"],
       ["pill", "lieky lekaren tabletky"],
@@ -278,7 +276,6 @@ export const ICON_GROUPS: { label: string; icons: [name: string, keywords: strin
     ],
   },
   {
-    label: "Služby",
     icons: [
       ["briefcase", "praca"],
       ["building-bank", "banka"],
@@ -299,7 +296,6 @@ export const ICON_GROUPS: { label: string; icons: [name: string, keywords: strin
     ],
   },
   {
-    label: "Iné",
     icons: [
       ["box", "ine ostatne"],
       ["star", "hviezda oblubene"],
@@ -315,13 +311,21 @@ export const ICON_GROUPS: { label: string; icons: [name: string, keywords: strin
 ];
 
 const norm = (s: string) => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
-const ALL = ICON_GROUPS.flatMap((g) => g.icons.map(([name, kw]) => ({ name, group: norm(g.label).split(/\s+/), words: norm(`${name} ${kw}`).split(/[\s-]+/) })));
+type Entry = { name: string; group: string[]; words: string[] };
+const index = (l: Lang): Entry[] =>
+  ICON_GROUPS.flatMap((g, i) => g.icons.map(([name, kw]) => ({ name, group: norm(DICTS[l].iconGroups[i]).split(/\s+/), words: norm(`${name} ${l === "sk" ? kw : ICON_WORDS_EN[name] ?? ""}`).split(/[\s-]+/) })));
+const ALL: Record<Lang, Entry[]> = { sk: index("sk"), en: index("en") };
+/** Hľadá v jazyku appky a až keď nič nenájde, skúsi druhý jazyk (skupina môže mať kategórie pomenované v ňom). */
+const find = (test: (e: Entry) => boolean): string[] => {
+  const hits = ALL[lang].filter(test);
+  return (hits.length ? hits : ALL[lang === "sk" ? "en" : "sk"].filter(test)).map((e) => e.name);
+};
 
 /** Ikony, ktoré obsahujú všetky zadané slová (každé ako začiatok kľúčového slova, názvu alebo skupiny). */
 export function searchIcons(query: string): string[] {
   const terms = norm(query).split(/\s+/).filter(Boolean);
   if (!terms.length) return [];
-  return ALL.filter((i) => terms.every((t) => i.words.some((w) => w.startsWith(t)) || i.group.some((w) => w.startsWith(t)))).map((i) => i.name);
+  return find((i) => terms.every((t) => i.words.some((w) => w.startsWith(t)) || i.group.some((w) => w.startsWith(t))));
 }
 
 /**
@@ -331,5 +335,5 @@ export function searchIcons(query: string): string[] {
 export function suggestIcons(label: string, limit = 14): string[] {
   const stems = norm(label).split(/[\s,.;/–-]+/).filter((t) => t.length >= 3).map((t) => t.slice(0, 5));
   if (!stems.length) return [];
-  return ALL.filter((i) => stems.some((s) => i.words.some((w) => w.startsWith(s)))).slice(0, limit).map((i) => i.name);
+  return find((i) => stems.some((s) => i.words.some((w) => w.startsWith(s)))).slice(0, limit);
 }

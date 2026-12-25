@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from "react";
+import { S } from "./i18n";
 
 /** Otázka v okne appky (náhrada za systémové confirm()). `danger` = nevratný krok, tlačidlo je červené. */
 export type Question = { title: string; text?: string; note?: string; yes: string; no?: string; danger?: boolean };
@@ -35,4 +36,4 @@ const subscribe = (cb: () => void) => {
 export const useQuestion = () => useSyncExternalStore(subscribe, currentQuestion, () => null);
 
 /** Otázka pred zahodením rozpísaných zmien v okne. */
-export const askDiscard = () => ask({ title: "Zahodiť zmeny?", text: "Čo si v okne zmenil, sa neuloží.", yes: "Zahodiť", no: "Pokračovať v úprave", danger: true });
+export const askDiscard = () => ask({ title: S.ask.discardTitle, text: S.ask.discardText, yes: S.discard, no: S.keepEditing, danger: true });

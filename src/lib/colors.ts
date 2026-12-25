@@ -5,7 +5,7 @@ export function tint(color: string, alpha: number): string {
   return `color-mix(in srgb, ${color} ${Math.round(alpha * 100)}%, transparent)`;
 }
 
-/** Farby skupiny bez fotky: svetlá, stredná a tmavá. Vyberie sa podľa názvu. */
+/** Farby skupiny bez fotky: svetlá, stredná a tmavá. Vyberie sa podľa názvu. Názvy farieb sú v `S.tones`. */
 export const GROUP_TONES: [string, string, string][] = [
   ["#a7d8c4", "#3f9f7e", "#0f6d4f"],
   ["#a9cdee", "#5b93d0", "#2b5fa8"],
@@ -14,8 +14,6 @@ export const GROUP_TONES: [string, string, string][] = [
   ["#f2c0cf", "#d4688a", "#9a3158"],
   ["#a8dde6", "#43a9bf", "#1f6f86"],
 ];
-
-export const GROUP_COLOR_NAMES = ["Zelená", "Modrá", "Oranžová", "Fialová", "Ružová", "Tyrkysová"];
 
 type Tinted = { name: string; color?: number };
 

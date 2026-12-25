@@ -1,11 +1,12 @@
 import type { ReactNode } from "react";
 import type { CategoryTotal } from "@/lib/categories";
+import { S } from "@/lib/i18n";
 
 /** Skladaný pruh: podiel jednotlivých kategórií na výdavkoch. */
 export function StackBar({ totals, height = 8 }: { totals: CategoryTotal[]; height?: number }) {
   const sum = totals.reduce((a, t) => a + t.total, 0);
   return (
-    <div className="stackbar" style={{ height }} role="img" aria-label="Podiel kategórií">
+    <div className="stackbar" style={{ height }} role="img" aria-label={S.trips.shareOfCategories}>
       {totals.filter((t) => t.total > 0).map((t) => (
         <i key={t.id} style={{ width: `${(t.total / sum) * 100}%`, background: t.color }} />
       ))}

@@ -3,6 +3,7 @@
 import { usePathname } from "next/navigation";
 import { useEffect, useSyncExternalStore } from "react";
 import { demoStored, exitDemo, isDemo, leavesDemo } from "@/lib/demo";
+import { S } from "@/lib/i18n";
 
 const noop = () => () => {};
 /** Je appka v ukážke? Pri vykreslení na serveri a pred načítaním v prehliadači je to vždy false. */
@@ -29,9 +30,9 @@ export function DemoBar() {
 
   if (!demo) return null;
   return (
-    <div className="demobar" role="region" aria-label="Ukážka">
-      <span><b>Toto je ukážka.</b> Nič sa neodosiela.</span>
-      <button type="button" onClick={() => exitDemo()}>Ukončiť</button>
+    <div className="demobar" role="region" aria-label={S.demo.title}>
+      <span><b>{S.demo.bar}</b> {S.demo.barText}</span>
+      <button type="button" onClick={() => exitDemo()}>{S.demo.end}</button>
     </div>
   );
 }

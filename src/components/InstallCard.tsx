@@ -1,23 +1,9 @@
 "use client";
 
 import { useState, useSyncExternalStore } from "react";
+import { S } from "@/lib/i18n";
 import { detectPlatform, isStandalone, promptInstall, useCanInstall, type Platform } from "@/lib/install";
 import { Icon } from "./icons";
-
-export const INSTALL_STEPS: Record<Platform, { label: string; steps: string[] }> = {
-  ios: {
-    label: "iPhone a iPad",
-    steps: ["Otvor Kwit v Safari.", "Ťukni na tlačidlo Zdieľať (štvorec so šípkou nahor).", "Vyber Pridať na plochu a potvrď."],
-  },
-  android: {
-    label: "Android",
-    steps: ["Otvor Kwit v Chrome.", "Ťukni na menu (tri bodky vpravo hore).", "Vyber Inštalovať aplikáciu alebo Pridať na plochu."],
-  },
-  desktop: {
-    label: "Počítač",
-    steps: ["Otvor Kwit v Chrome alebo Edge.", "Klikni na ikonu inštalácie vpravo v adresnom riadku.", "Potvrď Nainštalovať. V Safari na Macu: Súbor, Pridať do Docku."],
-  },
-};
 
 const noop = () => () => {};
 
@@ -32,19 +18,18 @@ export function InstallCard() {
   if (installed) {
     return (
       <div className="banner ok" style={{ marginTop: 12 }} role="status">
-        <Icon name="check" size={16} /> Kwit beží ako nainštalovaná aplikácia.
+        <Icon name="check" size={16} /> {S.install.running}
       </div>
     );
   }
 
-  const info = INSTALL_STEPS[platform];
   return (
     <div className="card install" style={{ marginTop: 12 }}>
       <div className="install-head">
         <div className="install-ico"><Icon name="down" size={20} /></div>
         <div className="grow">
-          <b>Nainštaluj si aplikáciu</b>
-          <div className="mu small">Otvára sa ako bežná appka, bez prehliadača, a funguje aj offline.</div>
+          <b>{S.install.cardTitle}</b>
+          <div className="mu small">{S.install.cardText}</div>
         </div>
       </div>
       {canInstall && !declined ? (
@@ -56,13 +41,13 @@ export function InstallCard() {
             if (!ok) setDeclined(true);
           }}
         >
-          Nainštalovať
+          {S.install.install}
         </button>
       ) : (
         <>
-          <div className="install-tag">{info.label}</div>
+          <div className="install-tag">{S.install.devices[platform]}</div>
           <ol className="install-steps">
-            {info.steps.map((s, i) => (
+            {S.install.steps[platform].map((s, i) => (
               <li key={s}>
                 <span className="install-n">{i + 1}</span>
                 <span>{s}</span>

@@ -5,7 +5,7 @@ import { useState, useSyncExternalStore } from "react";
 import { Icon } from "@/components/icons";
 import { Header } from "@/components/ui";
 import { pasteText } from "@/lib/clipboard";
-import { plural } from "@/lib/format";
+import { S } from "@/lib/i18n";
 import { isStandalone } from "@/lib/install";
 import { parseInvite } from "@/lib/invite";
 import { redeemInvite } from "@/lib/store";
@@ -33,29 +33,29 @@ export default function JoinByCode() {
         setTimeout(() => router.replace("/"), 1200);
       }
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Nepodarilo sa pripojiť.");
+      setError(e instanceof Error ? e.message : S.join.error);
       setBusy(false);
     }
   };
 
   const paste = async () => {
     const t = await pasteText();
-    if (!t) return setError("Schránku sa nepodarilo prečítať. Vlož odkaz do políčka ručne.");
+    if (!t) return setError(S.join.pasteFailed);
     setValue(t.trim());
     if (parseInvite(t)) void submit(t);
   };
 
   return (
     <main className="screen form">
-      <Header back="/" title="Pripojiť sa ku skupine" />
+      <Header back="/" title={S.home.joinGroup} />
       <p className="mu" style={{ margin: "4px 4px 12px" }}>
-        Skopíruj odkaz na pozvánku zo správy, ktorú ti poslali, a vlož ho sem.
+        {S.join.text}
       </p>
 
       <form onSubmit={(e) => { e.preventDefault(); void submit(); }}>
         <div className="card">
           <div className="field">
-            <label htmlFor="j-link">Odkaz</label>
+            <label htmlFor="j-link">{S.join.link}</label>
             <input
               id="j-link"
               value={value}
@@ -70,24 +70,22 @@ export default function JoinByCode() {
           </div>
         </div>
         {error && <div className="banner warn" style={{ marginTop: 10 }} role="alert"><Icon name="alert" size={16} /> {error}</div>}
-        {joined > 0 && <div className="banner ok" style={{ marginTop: 10 }} role="status"><Icon name="check" size={16} /> Pripojené: {plural(joined, "skupina", "skupiny", "skupín")}.</div>}
+        {joined > 0 && <div className="banner ok" style={{ marginTop: 10 }} role="status"><Icon name="check" size={16} /> {S.join.joined(joined)}</div>}
         {canPaste && !value.trim() ? (
           <button className="btn block lg" type="button" style={{ marginTop: 12 }} disabled={busy} onClick={() => void paste()}>
-            {busy ? "Pripájam…" : "Vložiť odkaz zo schránky"}
+            {busy ? S.join.joining : S.join.paste}
           </button>
         ) : (
           <button className="btn block lg" type="submit" style={{ marginTop: 12 }} disabled={busy || !value.trim()}>
-            {busy ? "Pripájam…" : "Pripojiť"}
+            {busy ? S.join.joining : S.join.submit}
           </button>
         )}
       </form>
 
       <div className="card" style={{ padding: 14, marginTop: 18 }}>
-        <b>{standalone ? "Skupiny máš v prehliadači?" : "Skupiny máš v inom zariadení?"}</b>
+        <b>{standalone ? S.join.inBrowser : S.join.inOther}</b>
         <p className="mu small" style={{ marginTop: 4 }}>
-          {standalone
-            ? "Nainštalovaná appka má vlastné úložisko, preto v nej skupiny z prehliadača nevidíš. Vlož sem odkazy na pozvánky, alebo všetky skupiny prenes naraz: otvor Kwit v prehliadači, v Profile ťukni na Preniesť skupiny a kód, ktorý dostaneš, zadaj sem do políčka."
-            : "Vlož sem odkazy na pozvánky, alebo všetky skupiny prenes naraz: v zariadení, kde ich máš, ťukni v Profile na Preniesť skupiny a kód, ktorý dostaneš, zadaj sem do políčka."}
+          {standalone ? S.join.inBrowserText : S.join.inOtherText}
         </p>
       </div>
     </main>

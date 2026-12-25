@@ -7,6 +7,7 @@
  */
 const PREFIX = "kwit:demo";
 const FLAG = `${PREFIX}:on`;
+const LANG = `${PREFIX}:lang`;
 let mode: boolean | null = null;
 
 /** Obrazovky, ktoré pracujú so skutočnými skupinami (pozvánka, založenie skupiny): ukážka sa na nich končí. */
@@ -40,11 +41,15 @@ export function isDemo(): boolean {
   return mode;
 }
 
+/** Jazyk, v ktorom sú napísané skupiny práve spustenej ukážky. */
+export const demoLang = () => sessionStorage.getItem(LANG);
+
 /** Zapne ukážku s danými dátami a načíta appku znova. Vráti false, keď prehliadač nedovolí nič uložiť. */
-export function openDemo(key: string, value: string): boolean {
+export function openDemo(key: string, value: string, lang: string): boolean {
   try {
     clear();
     sessionStorage.setItem(`${PREFIX}:${key}`, value);
+    sessionStorage.setItem(LANG, lang);
     sessionStorage.setItem(FLAG, "1");
   } catch {
     clear();

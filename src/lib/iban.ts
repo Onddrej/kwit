@@ -1,3 +1,4 @@
+import { S } from "./i18n";
 import type { Group, Member } from "./types";
 
 /** IBAN bez medzier a veľkými písmenami. */
@@ -41,11 +42,11 @@ export function ibanProblem(c: IbanCheck, raw: string): string {
   if (c.ok || c.reason === "empty") return "";
   if (c.reason === "short") {
     const need = (LENGTHS[normalizeIban(raw).slice(0, 2)] ?? 15) - normalizeIban(raw).length;
-    return `Ešte ${need} ${need === 1 ? "znak" : need < 5 ? "znaky" : "znakov"}.`;
+    return S.iban.missing(need);
   }
-  if (c.reason === "format") return "IBAN začína kódom krajiny, napr. SK31…";
-  if (c.reason === "length") return "IBAN je dlhší, než má byť.";
-  return "Kontrolný súčet nesedí. Skontroluj preklep.";
+  if (c.reason === "format") return S.iban.format;
+  if (c.reason === "length") return S.iban.long;
+  return S.iban.checksum;
 }
 
 /** SK3112000000198742637541 → "SK31 1200 0000 1987 4263 7541" */
@@ -66,6 +67,6 @@ const WEEK = 7 * 24 * 3600 * 1000;
 export function recentIbanChange(group: Pick<Group, "members">, m: Member, now = Date.now()): { by: string; at: string } | null {
   if (!m.ibanChangedAt || now - new Date(m.ibanChangedAt).getTime() > WEEK) return null;
   if (!m.ibanChangedBy || m.ibanChangedBy === m.id) return null;
-  return { by: group.members.find((x) => x.id === m.ibanChangedBy)?.name ?? "niekto", at: m.ibanChangedAt };
+  return { by: group.members.find((x) => x.id === m.ibanChangedBy)?.name ?? S.someoneLower, at: m.ibanChangedAt };
 }
 

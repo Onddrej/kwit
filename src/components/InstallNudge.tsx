@@ -2,19 +2,14 @@
 
 import { useState, useSyncExternalStore } from "react";
 import { copyText } from "@/lib/clipboard";
+import { S } from "@/lib/i18n";
 import { detectPlatform, hideInstallNudge, isStandalone, promptInstall, useCanInstall, useInstallNudgeHidden, type Platform } from "@/lib/install";
 import { formatCode } from "@/lib/invite";
 import { createTransfer } from "@/lib/store";
 import { Icon } from "./icons";
-import { INSTALL_STEPS } from "./InstallCard";
 import { Sheet } from "./Sheet";
 
 const noop = () => () => {};
-
-const IOS_STEPS = [
-  "Ťukni v Safari na Zdieľať (štvorec so šípkou nahor). Ak ho nevidíš, je v ponuke pod tromi bodkami.",
-  "Vyber Pridať na plochu a potvrď.",
-];
 
 /**
  * Výzva „Kwit ako aplikácia“ pod zoznamom skupín. Ukáže sa, len keď Kwit nebeží ako nainštalovaná appka.
@@ -54,7 +49,7 @@ export function InstallNudge({ canTransfer }: { canTransfer: boolean }) {
       setTransfer(await createTransfer());
       setCopied(false);
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Kód sa nepodarilo vytvoriť.");
+      setError(e instanceof Error ? e.message : S.transferCode.failed);
     }
     setBusy(false);
   };
@@ -63,7 +58,7 @@ export function InstallNudge({ canTransfer }: { canTransfer: boolean }) {
     if (!ios && canInstall) {
       if (await promptInstall()) {
         hideInstallNudge();
-        setMsg("Kwit je nainštalovaný. Nájdeš ho medzi aplikáciami.");
+        setMsg(S.install.installed);
       }
       return;
     }
@@ -73,16 +68,16 @@ export function InstallNudge({ canTransfer }: { canTransfer: boolean }) {
 
   const later = () => {
     hideInstallNudge();
-    setMsg("Skryté na 30 dní. Inštalácia je stále v Profile.");
+    setMsg(S.install.hidden);
   };
 
   const done = () => {
     setSheet(false);
     hideInstallNudge();
-    if (withCode) setMsg("Nový prenosový kód si kedykoľvek vytvoríš v Profile, v časti Preniesť skupiny.");
+    if (withCode) setMsg(S.install.codeLater);
   };
 
-  const steps = ios ? IOS_STEPS : INSTALL_STEPS[platform].steps;
+  const steps = ios ? S.install.iosShort : S.install.steps[platform];
   const until = transfer ? new Date(transfer.expiresAt).toLocaleTimeString("sk-SK", { hour: "2-digit", minute: "2-digit" }) : "";
 
   return (
@@ -90,19 +85,19 @@ export function InstallNudge({ canTransfer }: { canTransfer: boolean }) {
       <div className="card inst-nudge">
         <div className="install-ico"><Icon name="down" size={20} /></div>
         <div className="grow" style={{ minWidth: 0 }}>
-          <b>Kwit ako aplikácia</b>
-          <p className="mu small" style={{ margin: "2px 0 10px" }}>Otvorí sa z plochy bez prehliadača a funguje aj offline.</p>
+          <b>{S.install.nudgeTitle}</b>
+          <p className="mu small" style={{ margin: "2px 0 10px" }}>{S.install.nudgeText}</p>
           <div className="row" style={{ gap: 8, justifyContent: "flex-start" }}>
-            <button type="button" className="btn sm xs" onClick={() => void install()}>Nainštalovať</button>
-            <button type="button" className="btn sm xs soft" onClick={later}>Teraz nie</button>
+            <button type="button" className="btn sm xs" onClick={() => void install()}>{S.install.install}</button>
+            <button type="button" className="btn sm xs soft" onClick={later}>{S.install.notNow}</button>
           </div>
         </div>
       </div>
 
       {sheet && (
-        <Sheet title={ios ? "Pridaj Kwit na plochu" : "Nainštaluj Kwit"} onClose={() => setSheet(false)}>
+        <Sheet title={ios ? S.install.iosTitle : S.install.title} onClose={() => setSheet(false)}>
           <p className="mu small" style={{ margin: "4px 0 12px" }}>
-            {withCode ? "Trvá to pol minúty. Skupiny si do appky prenesieš jedným kódom." : "Trvá to pol minúty."}
+            {withCode ? S.install.halfMinuteCode : S.install.halfMinute}
           </p>
           <ol className="install-steps">
             {steps.map((s, i) => (
@@ -114,7 +109,7 @@ export function InstallNudge({ canTransfer }: { canTransfer: boolean }) {
             {withCode && (
               <li>
                 <span className="install-n">{steps.length + 1}</span>
-                <span>Otvor Kwit z plochy, ťukni na Pripojiť sa ku skupine a do políčka na odkaz zadaj tento kód:</span>
+                <span>{S.install.enterCode}</span>
               </li>
             )}
           </ol>
@@ -123,8 +118,8 @@ export function InstallNudge({ canTransfer }: { canTransfer: boolean }) {
             <div style={{ marginTop: 12 }}>
               {transfer ? (
                 <>
-                  <div className="codebox" aria-label={`Prenosový kód ${transfer.code.split("").join(" ")}`}>{formatCode(transfer.code)}</div>
-                  <div className="mu small" style={{ textAlign: "center", marginTop: 6 }}>Platí do {until} a dá sa použiť raz.</div>
+                  <div className="codebox" aria-label={S.transferCode.code(transfer.code.split("").join(" "))}>{formatCode(transfer.code)}</div>
+                  <div className="mu small" style={{ textAlign: "center", marginTop: 6 }}>{S.transferCode.validUntil(until)}</div>
                   <button
                     type="button"
                     className="btn soft block"
@@ -134,24 +129,24 @@ export function InstallNudge({ canTransfer }: { canTransfer: boolean }) {
                       setCopied(true);
                     }}
                   >
-                    {copied ? "✓ Kód skopírovaný" : "Kopírovať kód"}
+                    {copied ? S.transferCode.copied : S.transferCode.copy}
                   </button>
                 </>
               ) : error ? (
                 <>
                   <div className="banner warn" role="alert"><Icon name="alert" size={16} /> {error}</div>
-                  <button type="button" className="btn soft block" style={{ marginTop: 10 }} disabled={busy} onClick={() => void makeCode()}>Skúsiť znova</button>
+                  <button type="button" className="btn soft block" style={{ marginTop: 10 }} disabled={busy} onClick={() => void makeCode()}>{S.retry}</button>
                 </>
               ) : (
-                <div className="codebox mu" aria-live="polite" style={{ fontSize: "var(--fs-base)", letterSpacing: 0 }}>{busy ? "Vytváram prenosový kód…" : " "}</div>
+                <div className="codebox mu" aria-live="polite" style={{ fontSize: "var(--fs-base)", letterSpacing: 0 }}>{busy ? S.transferCode.creatingLong : " "}</div>
               )}
               <p className="banner info" style={{ marginTop: 10, fontWeight: 500 }}>
-                Prečo kód: appka na ploche má na iPhone vlastné úložisko, skupiny zo Safari v nej na začiatku nie sú.
+                {S.install.whyCode}
               </p>
             </div>
           )}
 
-          <button type="button" className="btn block" style={{ marginTop: 14 }} onClick={done}>Hotovo</button>
+          <button type="button" className="btn block" style={{ marginTop: 14 }} onClick={done}>{S.done}</button>
         </Sheet>
       )}
     </>

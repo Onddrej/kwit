@@ -5,8 +5,9 @@ import { StackBar } from "@/components/CategoryViz";
 import { Header, Loading } from "@/components/ui";
 import { groupCategories, myShareTxs, totalsByCategory, tripDays } from "@/lib/categories";
 import { groupBanner } from "@/lib/colors";
-import { fmtDate, money, plural } from "@/lib/format";
+import { fmtDate, money } from "@/lib/format";
 import { ScopeToggle } from "@/components/ScopeToggle";
+import { S } from "@/lib/i18n";
 import { useData } from "@/lib/store";
 import { useTripDaysMap } from "@/lib/tripDays";
 import { useTripScope } from "@/lib/tripScope";
@@ -33,10 +34,10 @@ export default function Trips() {
 
   return (
     <main className="screen">
-      <Header title={<h1 className="h1">Výlety</h1>} />
+      <Header title={<h1 className="h1">{S.nav.trips}</h1>} />
       {data.groups.length > 0 && <ScopeToggle />}
       {trips.length === 0 ? (
-        <div className="card empty"><p className="mu">Zatiaľ žiadne výdavky. Pridaj ich v skupine a prehľad sa zobrazí tu.</p></div>
+        <div className="card empty"><p className="mu">{S.trips.empty}</p></div>
       ) : (
         <>
           <div className="stack" style={{ marginTop: 4 }}>
@@ -53,13 +54,13 @@ export default function Trips() {
                 <div className="rowi" style={{ padding: "0 0 10px", border: 0 }}>
                   <div className="grow">
                     <div className="mu small">
-                      {whole && <span className="tag" style={{ marginLeft: 0, marginRight: 6 }}>celá skupina</span>}
-                      {from === to ? fmtDate(from) : `${fmtDate(from)} – ${fmtDate(to)}`} · {plural(days, "deň", "dni", "dní")}
+                      {whole && <span className="tag" style={{ marginLeft: 0, marginRight: 6 }}>{S.trips.wholeTag}</span>}
+                      {from === to ? fmtDate(from) : `${fmtDate(from)} – ${fmtDate(to)}`} · {S.days(days)}
                     </div>
                   </div>
                   <div style={{ textAlign: "right" }}>
                     <b className="tn">{money(total, g.currency)}</b>
-                    <div className="mu small tn">{money(Math.round(total / days), g.currency)} / deň</div>
+                    <div className="mu small tn">{money(Math.round(total / days), g.currency)} {S.perDay}</div>
                   </div>
                 </div>
                 <StackBar totals={totals} />

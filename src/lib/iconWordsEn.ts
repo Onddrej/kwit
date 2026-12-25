@@ -1,0 +1,38 @@
+/**
+ * Anglické kľúčové slová k ikonám (bez samotného názvu ikony, ten sa prehľadáva vždy). Ikona, ktorej názov hovorí
+ * všetko, tu byť nemusí.
+ */
+export const ICON_WORDS_EN: Record<string, string> = {
+  plane: "airplane flight flights ticket", "plane-departure": "departure airport takeoff", "plane-arrival": "arrival airport landing",
+  car: "auto drive", "car-suv": "jeep", "steering-wheel": "driver driving rental rent car", "gas-station": "petrol fuel diesel gasoline", "charging-pile": "ev electric charger",
+  parking: "park car", road: "motorway highway toll", "road-sign": "vignette motorway toll", bus: "coach", "bus-stop": "public transport", train: "railway rail metro", ship: "ferry boat cruise",
+  sailboat: "yacht sailing boat", anchor: "harbour harbor port marina", speedboat: "motorboat", kayak: "canoe rafting paddle", bike: "bicycle cycling", scooter: "kick", motorbike: "motorcycle",
+  "car-garage": "service repair mechanic", "map-pin": "place location", route: "trip journey", luggage: "baggage suitcase bag", world: "abroad travel globe", "car-4wd": "offroad terrain jeep",
+  truck: "van moving lorry", "car-crash": "accident damage insurance", "building-tunnel": "toll", "building-bridge": "toll", "building-airport": "flight", compass: "orientation navigation", lifebuoy: "lifeguard rescue ring", "traffic-lights": "city semaphore",
+  bed: "accommodation sleep night lodging", building: "hotel apartment", "building-skyscraper": "city hotel", "building-cottage": "cabin chalet lodge", home: "house flat apartment", tent: "camping camp", caravan: "camper motorhome rv", key: "rent lock",
+  door: "room", sofa: "couch airbnb living", bath: "bathroom tub", pool: "swimming spa", beach: "sea sand", mountain: "hiking hills", sun: "summer sunny", snowflake: "winter snow", trees: "forest woods nature",
+  ripple: "surf surfing waves sea ocean", surfboard: "surf surfing waves", "scuba-mask": "snorkel snorkeling snorkelling", "scuba-diving": "dive", campfire: "fire bonfire barbecue", tree: "park", leaf: "nature organic", flower: "flowers bouquet",
+  sunset: "evening", sunrise: "morning", umbrella: "rain parasol", snowman: "winter", "building-lighthouse": "coast",
+  "tools-kitchen-2": "food restaurant lunch dinner meal", "chef-hat": "cook cooking chef", burger: "hamburger fast food", meat: "steak", fish: "seafood", bread: "bakery pastry", egg: "breakfast", grill: "barbecue bbq", cake: "birthday celebration",
+  cookie: "biscuit sweets", candy: "sweets", apple: "fruit", carrot: "vegetables veg", coffee: "cafe espresso", cup: "tea", beer: "pub bar drinks", "glass-full": "wine drinks", "glass-champagne": "prosecco sparkling", "glass-cocktail": "drink drinks bar",
+  bottle: "water drinks", "bowl-chopsticks": "sushi asian ramen noodles", sausage: "hotdog", "egg-fried": "breakfast", lemon: "lemonade citrus", cherry: "fruit", melon: "fruit watermelon", milkshake: "smoothie", mug: "cocoa hot chocolate tea",
+  teapot: "tea", "glass-gin": "tonic drink", pepper: "spice spices", lollipop: "sweets candy",
+  "shopping-cart": "groceries supermarket trolley", "shopping-bag": "shop shopping store", basket: "market groceries", receipt: "bill", gift: "present", shirt: "clothes clothing tshirt", shoe: "shoes boots", hanger: "clothes wardrobe", diamond: "jewellery jewelry",
+  sunglasses: "glasses", perfume: "cosmetics drugstore beauty", tag: "sale discount price", "credit-card": "payment bank", cash: "money", coin: "money tip", wallet: "purse money", "pig-money": "savings piggy bank", "gift-card": "voucher",
+  "cash-banknote": "money exchange currency", coins: "change money tip", "credit-card-refund": "refund return", "receipt-refund": "refund return complaint", "shirt-sport": "jersey sportswear", eyeglass: "glasses optician", rings: "wedding engagement", "building-store": "shop",
+  bolt: "electricity power energy", flame: "gas heating fire", droplet: "water", wifi: "internet", "device-mobile": "phone mobile plan", "device-tv": "television streaming", router: "internet wifi", plug: "electricity socket", bulb: "light lighting", trash: "rubbish garbage waste",
+  "wash-machine": "washing laundry", spray: "cleaning cleaner", bucket: "cleaning mop", tool: "repair tools fix", hammer: "repair tools", paint: "painting decorating", plant: "garden plants flowers", armchair: "furniture chair", lamp: "furniture light",
+  fridge: "refrigerator", dog: "pet", cat: "pet", paw: "pet pets animal", "baby-carriage": "child kids stroller pram", school: "education", book: "books reading", pencil: "stationery writing", backpack: "rucksack bag", microwave: "appliances kitchen",
+  "vacuum-cleaner": "cleaning hoover", ironing: "laundry iron", "toilet-paper": "drugstore bathroom", recycle: "recycling waste", shovel: "garden", "garden-cart": "gardening wheelbarrow", seeding: "seeds planting garden", "dog-bowl": "pet food", bone: "pet dog treat",
+  headphones: "electronics music", cloud: "storage subscription", "calendar-repeat": "subscription monthly recurring",
+  ticket: "tickets entry admission attractions", movie: "cinema film", music: "concert", microphone: "karaoke singing", "masks-theater": "theatre play", confetti: "party celebration", balloon: "party", "device-gamepad-2": "games gaming console", cards: "poker game",
+  "ball-football": "soccer", swimming: "swim pool", run: "running jogging", barbell: "gym fitness workout", trekking: "hiking hike trip", "ski-jumping": "skiing skis", "fish-hook": "fishing", camera: "photo photography", palette: "art painting", "building-castle": "sightseeing monument",
+  "building-arch": "museum sightseeing monument", snowboarding: "winter snowboard", "ice-skating": "skates", horse: "riding", "horse-toy": "toys kids", puzzle: "games", chess: "board games", "guitar-pick": "guitar concert", piano: "music lessons", "ball-american-football": "rugby",
+  "ping-pong": "table tennis", karate: "martial arts", stretching: "exercise", treadmill: "gym fitness", target: "archery darts", trophy: "competition win cup", medal: "competition award", parachute: "paragliding skydiving", mask: "carnival", "building-carousel": "amusement park funfair",
+  "building-stadium": "match arena", "building-monument": "memorial sightseeing",
+  "first-aid-kit": "medicine", pill: "medicine pharmacy drugs", vaccine: "vaccination shot", stethoscope: "doctor", dental: "dentist teeth", heartbeat: "health", massage: "wellness spa", bandage: "plaster", pills: "medicine vitamins", ambulance: "emergency",
+  "building-hospital": "doctor", wheelchair: "accessible", smoking: "cigarettes tobacco",
+  briefcase: "work job business", "building-bank": "fees", "file-invoice": "bill", printer: "print printing", mail: "post letter", package: "parcel", "truck-delivery": "courier shipping", scissors: "haircut hairdresser barber", shield: "insurance", lock: "security",
+  gavel: "lawyer fine court", tax: "taxes", percentage: "fee commission", mailbox: "post", "truck-loading": "moving", "building-church": "wedding",
+  box: "other misc", star: "favourite favorite", heart: "love", sparkles: "special", users: "group shared", calendar: "subscription", dots: "other more", "users-group": "group shared",
+};

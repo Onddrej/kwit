@@ -10,9 +10,10 @@ import { GroupReorder } from "@/components/GroupReorder";
 import { InstallNudge } from "@/components/InstallNudge";
 import { GroupPhoto, Loading } from "@/components/ui";
 import { computeBalances } from "@/lib/balances";
-import { money, moneySigned, plural } from "@/lib/format";
+import { money, moneySigned } from "@/lib/format";
 import { moveGroup, sortGroups } from "@/lib/groupOrder";
 import { holdGroupOrder, saveGroupOrder, useGroupOrder } from "@/lib/groupOrderStore";
+import { S } from "@/lib/i18n";
 import { startDemo, useData } from "@/lib/store";
 import type { Group } from "@/lib/types";
 
@@ -21,8 +22,8 @@ function GroupInfo({ g, count }: { g: Group; count: number }) {
     <>
       <GroupPhoto group={g} />
       <div className="grow">
-        <b className="ellip" style={{ display: "block" }}>{g.name}{g.archived && <span className="tag">archív</span>}</b>
-        <div className="mu small">{plural(g.members.length, "člen", "členovia", "členov")} · {plural(count, "transakcia", "transakcie", "transakcií")}</div>
+        <b className="ellip" style={{ display: "block" }}>{g.name}{g.archived && <span className="tag">{S.home.archivedTag}</span>}</b>
+        <div className="mu small">{S.members(g.members.length)} · {S.entries(count)}</div>
       </div>
     </>
   );
@@ -34,8 +35,8 @@ function GroupRow({ g, mine, count }: { g: Group; mine: number | null; count: nu
       <GroupInfo g={g} count={count} />
       {mine !== null && (
         <div className="amtcol">
-          <small>{mine > 0 ? "v pluse" : mine < 0 ? "dlžíš" : "stav"}</small>
-          <div className={`amt pill ${mine > 0 ? "pos" : mine < 0 ? "neg" : "mu"}`}>{mine === 0 ? "Vyrovnané" : moneySigned(mine, g.currency)}</div>
+          <small>{mine > 0 ? S.home.inPlus : mine < 0 ? S.home.inMinus : S.home.state}</small>
+          <div className={`amt pill ${mine > 0 ? "pos" : mine < 0 ? "neg" : "mu"}`}>{mine === 0 ? S.home.settled : moneySigned(mine, g.currency)}</div>
         </div>
       )}
     </Link>
@@ -81,41 +82,41 @@ export default function Home() {
       <div className="home-hdr">
         <LogoMark tile size={38} />
         <span className="home-word" translate="no">kwit</span>
-        <h1 className="sr-only">Tvoje skupiny</h1>
+        <h1 className="sr-only">{S.home.heading}</h1>
       </div>
 
       {rows.length === 0 ? (
         <div className="card empty">
           <div className="coinbox"><LogoMark anim="float" tone="green" size={84} /></div>
-          <div className="h1" style={{ fontSize: "var(--fs-xl)" }}>Zatiaľ žiadna skupina</div>
-          <p className="mu">Pripoj sa odkazom od správcu skupiny, alebo sa prihlás a založ vlastnú pre výlet, byt či obedy.</p>
-          <Link href="/join" className="btn block lg">Pripojiť sa ku skupine</Link>
-          <Link href="/groups/new" className="btn ghost block" style={{ marginTop: 8 }}>+ Nová skupina</Link>
+          <div className="h1" style={{ fontSize: "var(--fs-xl)" }}>{S.home.emptyTitle}</div>
+          <p className="mu">{S.home.emptyText}</p>
+          <Link href="/join" className="btn block lg">{S.home.joinGroup}</Link>
+          <Link href="/groups/new" className="btn ghost block" style={{ marginTop: 8 }}>{S.home.newGroup}</Link>
           <div className="empty-links">
-            <Link href="/profile">Prihlásiť sa ako správca</Link>
-            <button onClick={() => { if (!startDemo()) router.push("/demo"); }}>Vyskúšať s ukážkovými dátami</button>
+            <Link href="/profile">{S.home.adminLogin}</Link>
+            <button onClick={() => { if (!startDemo()) router.push("/demo"); }}>{S.home.tryDemo}</button>
           </div>
         </div>
       ) : (
         <>
           <div className="card hero" style={{ padding: "20px 20px 18px" }}>
-            <div className="mu small">Tvoj celkový zostatok</div>
+            <div className="mu small">{S.home.balance}</div>
             {totals.map(({ currency, total, owed, owe }, i) => (
               <div key={currency} style={i ? { marginTop: 14, paddingTop: 12, borderTop: "1px solid rgba(255, 255, 255, 0.2)" } : undefined}>
                 <div className={`big tn ${total > 0 ? "pos" : total < 0 ? "neg" : ""}`} style={{ fontSize: totals.length > 1 ? "var(--fs-2xl)" : "var(--fs-3xl)", margin: "4px 0 12px" }}>
                   {moneySigned(total, currency)}
                 </div>
                 <div className="row">
-                  <div><div className="mu small">Dlhujú ti</div><div className="amt pos">{money(owed, currency)}</div></div>
-                  <div><div className="mu small">Ty dlžíš</div><div className="amt neg">{money(owe, currency)}</div></div>
+                  <div><div className="mu small">{S.home.owed}</div><div className="amt pos">{money(owed, currency)}</div></div>
+                  <div><div className="mu small">{S.home.owe}</div><div className="amt neg">{money(owe, currency)}</div></div>
                 </div>
               </div>
             ))}
           </div>
 
           <div className="sec">
-            <b>Skupiny <span className="mu small">· {rows.length}</span></b>
-            {rows.length > 1 && <button className="small go-edit" onClick={() => setSorting((v) => !v)}>{sorting ? "Hotovo" : "Upraviť poradie"}</button>}
+            <b>{S.nav.groups} <span className="mu small">· {rows.length}</span></b>
+            {rows.length > 1 && <button className="small go-edit" onClick={() => setSorting((v) => !v)}>{sorting ? S.done : S.home.reorder}</button>}
           </div>
           {sorting && rows.length > 1 ? (
             <GroupReorder
@@ -125,18 +126,18 @@ export default function Home() {
           ) : rows.length > 0 ? (
             <div className="card list">{rows.map((r) => <GroupRow key={r.g.id} {...r} />)}</div>
           ) : (
-            <div className="card empty"><p className="mu">Všetky skupiny sú v archíve.</p></div>
+            <div className="card empty"><p className="mu">{S.home.allArchived}</p></div>
           )}
           {!demo && <InstallNudge canTransfer={data.groups.some((g) => g.token)} />}
           <div className="row" style={{ marginTop: 14, gap: 8 }}>
-            <Link href="/groups/new" className="btn ghost">+ Nová skupina</Link>
-            <Link href="/join" className="btn soft">Pripojiť sa</Link>
+            <Link href="/groups/new" className="btn ghost">{S.home.newGroup}</Link>
+            <Link href="/join" className="btn soft">{S.home.join}</Link>
           </div>
 
           {archivedRows.length > 0 && (
             <>
               <button className="sec" style={{ width: "100%", alignItems: "center" }} aria-expanded={showArchive} onClick={() => setShowArchive((v) => !v)}>
-                <b>Archív <span className="mu small">· {archivedRows.length}</span></b>
+                <b>{S.home.archive} <span className="mu small">· {archivedRows.length}</span></b>
                 <span className={`mu chev${showArchive ? " up" : ""}`}><Icon name="chevd" size={18} /></span>
               </button>
               {showArchive && <div className="card list" style={{ opacity: 0.8 }}>{archivedRows.map((r) => <GroupRow key={r.g.id} {...r} />)}</div>}

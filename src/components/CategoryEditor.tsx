@@ -7,7 +7,7 @@ import { Sheet } from "./Sheet";
 import "./categories.css";
 import { addCategory, CATEGORY_PALETTE, categoryLabelProblem, findCategory, groupCategories, isBuiltin, newCategoryId, OTHER } from "@/lib/categories";
 import { underWhite } from "@/lib/colors";
-import { plural } from "@/lib/format";
+import { S } from "@/lib/i18n";
 import { ICON_GROUPS, searchIcons, suggestIcons } from "@/lib/iconSearch";
 import { cleanText, LIMITS } from "@/lib/limits";
 import { saveCategories } from "@/lib/store";
@@ -36,7 +36,7 @@ export function CategoryEditor({ group, category, usage = 0, onClose, onSaved }:
   const other = findCategory(cats, OTHER);
   const builtin = category ? isBuiltin(category.id) : false;
   const locked = category?.id === OTHER;
-  const preview: Category = { id: category?.id ?? "new", label: cleanText(label) || "Názov", icon, color };
+  const preview: Category = { id: category?.id ?? "new", label: cleanText(label) || S.title, icon, color };
 
   const run = async (next: Category[], moved: string[] = [], savedId?: string) => {
     setBusy(true);
@@ -46,7 +46,7 @@ export function CategoryEditor({ group, category, usage = 0, onClose, onSaved }:
       if (savedId) onSaved?.(savedId);
       onClose();
     } catch (e) {
-      setProblem(e instanceof Error ? e.message : "Kategórie sa nepodarilo uložiť.");
+      setProblem(e instanceof Error ? e.message : S.cat.saveFailed);
       setBusy(false);
     }
   };
@@ -74,14 +74,14 @@ export function CategoryEditor({ group, category, usage = 0, onClose, onSaved }:
   };
 
   const info = isNew
-    ? "Nová kategória sa ukáže pri výdavku pred „Iné“. Poradie zmeníš v zozname kategórií."
+    ? S.cat.infoNew
     : locked
-      ? "„Iné“ je kategória pre výdavky bez kategórie, preto sa nedá skryť ani zmazať."
+      ? S.cat.infoOther
       : builtin
-        ? "Predvolená kategória. Dá sa skryť, ale nie zmazať; „Obnoviť predvolené“ ju vráti do pôvodnej podoby."
+        ? S.cat.infoBuiltin
         : usage
-          ? `Kategóriu má ${plural(usage, "výdavok", "výdavky", "výdavkov")}. Skrytím si ju výdavky nechajú, zmazaním sa presunú do „${other.label}“.`
-          : "Kategória zatiaľ nemá výdavky, takže sa dá zmazať.";
+          ? S.cat.infoUsed(usage, other.label)
+          : S.cat.infoUnused;
 
   const q = query.trim();
   const results = q ? searchIcons(q) : [];
@@ -92,7 +92,7 @@ export function CategoryEditor({ group, category, usage = 0, onClose, onSaved }:
       type="button"
       className="ce-ic"
       aria-pressed={name === icon}
-      aria-label={`Ikona ${name}`}
+      aria-label={S.cat.iconOf(name)}
       title={name}
       style={name === icon ? { background: underWhite(color), color: "#fff" } : undefined}
       onClick={() => {
@@ -105,7 +105,7 @@ export function CategoryEditor({ group, category, usage = 0, onClose, onSaved }:
   );
 
   return (
-    <Sheet title={isNew ? "Nová kategória" : "Upraviť kategóriu"} dirty={dirty} busy={busy} onClose={onClose} onSubmit={save}>
+    <Sheet title={isNew ? S.cat.newTitle : S.cat.editTitle} dirty={dirty} busy={busy} onClose={onClose} onSubmit={save}>
 
       <div className="ce-preview" aria-hidden="true">
         <span className="ce-tile" style={categoryTileStyle({ color })}><CategoryIcon name={icon} size={30} /></span>
@@ -113,53 +113,54 @@ export function CategoryEditor({ group, category, usage = 0, onClose, onSaved }:
       </div>
 
       <div className="field me-box">
-        <label htmlFor="ce-name">Názov</label>
-        <input id="ce-name" value={label} maxLength={LIMITS.category} placeholder="napr. Trajekt" autoComplete="off" data-autofocus={isNew ? "" : undefined} enterKeyHint="done"
+        <label htmlFor="ce-name">{S.title}</label>
+        <input id="ce-name" value={label} maxLength={LIMITS.category} placeholder={S.cat.placeholder} autoComplete="off" data-autofocus={isNew ? "" : undefined} enterKeyHint="done"
           onChange={(e) => changeLabel(e.target.value)} aria-invalid={touched && !!labelProblem} />
       </div>
       {touched && labelProblem && <p className="ce-err" role="alert">{labelProblem}</p>}
 
-      <div className="f-lab ce-lab">Farba</div>
-      <div className="ce-colors" role="radiogroup" aria-label="Farba">
-        {CATEGORY_PALETTE.map((p) => {
+      <div className="f-lab ce-lab">{S.cat.color}</div>
+      <div className="ce-colors" role="radiogroup" aria-label={S.cat.color}>
+        {CATEGORY_PALETTE.map((p, i) => {
+          const name = S.palette[i];
           const owner = cats.find((c) => c.id !== category?.id && c.color === p.color);
           return (
             <button key={p.color} type="button" role="radio" aria-checked={p.color === color} className={`ce-sw${owner ? " used" : ""}`}
-              style={{ background: p.color, color: p.color }} aria-label={owner ? `${p.name}, už má ${owner.label}` : p.name} title={owner ? `${p.name} · už má ${owner.label}` : p.name}
+              style={{ background: p.color, color: p.color }} aria-label={owner ? S.cat.colorUsed(name, owner.label) : name} title={owner ? S.cat.colorUsedTip(name, owner.label) : name}
               onClick={() => setColor(p.color)}>
               {p.color === color && <span style={{ color: "#fff", display: "flex" }}><Icon name="check" size={16} stroke={3} /></span>}
             </button>
           );
         })}
       </div>
-      {cats.some((c) => c.id !== category?.id && c.color === color) && <p className="mu small ce-hint">Bodka znamená, že farbu už má iná kategória. Použiť ju môžeš, len v grafe splynú.</p>}
+      {cats.some((c) => c.id !== category?.id && c.color === color) && <p className="mu small ce-hint">{S.cat.colorHint}</p>}
 
-      <div className="f-lab ce-lab">Ikona</div>
+      <div className="f-lab ce-lab">{S.cat.icon}</div>
       <div className="ce-search">
         <Icon name="search" size={18} />
-        <input id="ce-icon-q" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Hľadať ikonu, napr. pivo, benzín" autoComplete="off" aria-label="Hľadať ikonu" />
-        {q && <button type="button" aria-label="Vymazať hľadanie" onClick={() => setQuery("")}><Icon name="close" size={16} /></button>}
+        <input id="ce-icon-q" value={query} onChange={(e) => setQuery(e.target.value)} placeholder={S.cat.searchPlaceholder} autoComplete="off" aria-label={S.cat.search} />
+        {q && <button type="button" aria-label={S.cat.clearSearch} onClick={() => setQuery("")}><Icon name="close" size={16} /></button>}
       </div>
       {q ? (
         results.length ? (
           <>
-            <div className="ce-igroup"><span>Výsledky</span><span>{plural(results.length, "ikona", "ikony", "ikon")}</span></div>
+            <div className="ce-igroup"><span>{S.cat.results}</span><span>{S.cat.icons(results.length)}</span></div>
             <div className="ce-icons">{results.map(iconButton)}</div>
           </>
         ) : (
-          <p className="ce-empty">Pre „{q}“ sa nič nenašlo. Skús iné slovo, napr. „jedlo“, „auto“ alebo „šport“.</p>
+          <p className="ce-empty">{S.cat.noIcon(q)}</p>
         )
       ) : (
         <>
           {suggested.length > 0 && (
             <>
-              <div className="ce-igroup"><span>Podľa názvu „{cleanText(label)}“</span></div>
+              <div className="ce-igroup"><span>{S.cat.byName(cleanText(label))}</span></div>
               <div className="ce-icons">{suggested.map(iconButton)}</div>
             </>
           )}
-          {ICON_GROUPS.map((g) => (
-            <div key={g.label}>
-              <div className="ce-igroup"><span>{g.label}</span></div>
+          {ICON_GROUPS.map((g, i) => (
+            <div key={i}>
+              <div className="ce-igroup"><span>{S.iconGroups[i]}</span></div>
               <div className="ce-icons">{g.icons.map(([name]) => iconButton(name))}</div>
             </div>
           ))}
@@ -170,16 +171,14 @@ export function CategoryEditor({ group, category, usage = 0, onClose, onSaved }:
 
       {confirmDelete && category && (
         <div className="ce-confirm" role="alert">
-          <b>Zmazať kategóriu „{category.label}“?</b>
+          <b>{S.cat.deleteTitle(category.label)}</b>
           <div className="mu small">
-            {usage
-              ? `${plural(usage, "výdavok sa presunie", "výdavky sa presunú", "výdavkov sa presunie")} do „${other.label}“. Späť sa to vrátiť nedá. Do aktivity sa zapíše jeden záznam.`
-              : "Nemá žiadne výdavky. Zmena sa zapíše do aktivity skupiny."}
+            {usage ? S.cat.deleteUsed(usage, other.label) : S.cat.deleteUnused}
           </div>
           <div className="ce-acts">
-            <button type="button" className="btn soft" onClick={() => setConfirmDelete(false)} disabled={busy}>Nechať</button>
+            <button type="button" className="btn soft" onClick={() => setConfirmDelete(false)} disabled={busy}>{S.cat.keep}</button>
             <button type="button" className="btn red" disabled={busy} onClick={() => void run(cats.filter((c) => c.id !== category.id), usage ? [category.id] : [])}>
-              {busy ? "Mažem…" : usage ? "Presunúť a zmazať" : "Zmazať"}
+              {busy ? S.deleting : usage ? S.cat.moveAndDelete : S.delete}
             </button>
           </div>
         </div>
@@ -190,15 +189,15 @@ export function CategoryEditor({ group, category, usage = 0, onClose, onSaved }:
       <div className="ce-acts">
         {category && !locked && (
           <button type="button" className="btn soft" disabled={busy} onClick={() => void run(cats.map((c) => (c.id === category.id ? { ...c, hidden: !category.hidden } : c)))}>
-            <Icon name={category.hidden ? "eye" : "eyeoff"} size={17} /> {category.hidden ? "Zobraziť" : "Skryť"}
+            <Icon name={category.hidden ? "eye" : "eyeoff"} size={17} /> {category.hidden ? S.cat.show : S.cat.hide}
           </button>
         )}
         {category && !builtin && !confirmDelete && (
           <button type="button" className="btn red" disabled={busy} onClick={() => setConfirmDelete(true)}>
-            <Icon name="trash" size={17} /> Zmazať
+            <Icon name="trash" size={17} /> {S.delete}
           </button>
         )}
-        <button type="submit" className="btn" disabled={busy || (touched && !!labelProblem)}>{busy && !confirmDelete ? "Ukladám…" : isNew ? "Pridať" : "Uložiť"}</button>
+        <button type="submit" className="btn" disabled={busy || (touched && !!labelProblem)}>{busy && !confirmDelete ? S.saving : isNew ? S.add : S.save}</button>
       </div>
     </Sheet>
   );

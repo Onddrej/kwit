@@ -7,6 +7,7 @@ import { RequireAuthor } from "@/components/AuthorPicker";
 import { CashForm } from "@/components/CashForm";
 import { TxForm } from "@/components/TxForm";
 import { Header, Loading } from "@/components/ui";
+import { S } from "@/lib/i18n";
 import { useData } from "@/lib/store";
 
 export default function NewTransaction() {
@@ -27,12 +28,12 @@ function NewTransactionInner() {
   const { bfcacheId } = router;
   if (!data) return <Loading />;
   const group = data.groups.find((g) => g.id === id);
-  if (!group) return <main className="screen"><Header back="/" title="Skupina neexistuje" /></main>;
+  if (!group) return <main className="screen"><Header back="/" title={S.groupMissing} /></main>;
   if (group.archived)
     return (
       <main className="screen">
-        <Header back={`/groups/${id}`} title="Archivovaná skupina" />
-        <div className="card empty"><p className="mu">Skupina je archivovaná, len na čítanie.</p><Link className="btn" href={`/groups/${id}`}>Späť</Link></div>
+        <Header back={`/groups/${id}`} title={S.archivedTitle} />
+        <div className="card empty"><p className="mu">{S.archivedText}</p><Link className="btn" href={`/groups/${id}`}>{S.back}</Link></div>
       </main>
     );
   return (

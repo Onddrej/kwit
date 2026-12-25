@@ -154,9 +154,11 @@ self.addEventListener("activate", (event) => {
   );
 });
 
+// Jazyk appky si pamätá zariadenie (kwit:lang, src/lib/i18n); bez neho ostáva slovenčina.
 const OFFLINE_PAGE = `<!doctype html><html lang="sk"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Kwit: bez pripojenia</title>
 <style>body{font-family:system-ui,sans-serif;background:#f4f6f1;color:#10231c;margin:0;min-height:100vh;display:grid;place-items:center;text-align:center;padding:24px}a,button{display:inline-block;margin:6px;padding:12px 18px;border-radius:14px;border:0;background:#157a57;color:#fff;font:inherit;font-weight:700;text-decoration:none}button{background:#e9efe6;color:#10231c}</style></head>
-<body><div><h1 style="font-size:22px">Si bez pripojenia</h1><p>Táto stránka sa dá otvoriť len s internetom. Tvoje skupiny a výdavky sú dostupné aj offline.</p><a href="/">Otvoriť Kwit</a><button onclick="location.reload()">Skúsiť znova</button></div></body></html>`;
+<body><div><h1 id="t" style="font-size:22px">Si bez pripojenia</h1><p id="p">Táto stránka sa dá otvoriť len s internetom. Tvoje skupiny a výdavky sú dostupné aj offline.</p><a id="o" href="/">Otvoriť Kwit</a><button id="r" onclick="location.reload()">Skúsiť znova</button></div>
+<script>try{if(localStorage.getItem("kwit:lang")==="en"){document.documentElement.lang="en";document.title="Kwit: offline";t.textContent="You are offline";p.textContent="This page only opens with internet. Your groups and expenses are available offline too.";o.textContent="Open Kwit";r.textContent="Try again"}}catch(e){}</script></body></html>`;
 const offlinePage = () => new Response(OFFLINE_PAGE, { status: 503, headers: { "content-type": "text/html; charset=utf-8" } });
 
 /** Otvorenie stránky: najprv sieť, bez nej (alebo pri chybe servera) uložená kostra obrazovky. */

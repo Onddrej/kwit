@@ -3,6 +3,7 @@
 import { useRef, useState } from "react";
 import { Icon } from "./icons";
 import { PhotoCropper } from "./PhotoCropper";
+import { S } from "@/lib/i18n";
 
 export function PhotoPicker({ value, name, onChange }: { value?: string; name: string; onChange: (photo: string | undefined, thumb?: number) => void }) {
   const input = useRef<HTMLInputElement>(null);
@@ -14,7 +15,7 @@ export function PhotoPicker({ value, name, onChange }: { value?: string; name: s
         className="card"
         onClick={() => input.current?.click()}
         style={{ width: 176, height: 110, borderRadius: 22, display: "inline-grid", placeItems: "center", overflow: "hidden", color: "var(--ac)" }}
-        aria-label="Vybrať fotku skupiny"
+        aria-label={S.photo.pick}
       >
         {value ? (
           // eslint-disable-next-line @next/next/no-img-element -- lokálna data URL
@@ -25,9 +26,9 @@ export function PhotoPicker({ value, name, onChange }: { value?: string; name: s
       </button>
       <div className="mu small" style={{ marginTop: 8 }}>
         {value ? (
-          <button type="button" className="mu small" onClick={() => onChange(undefined)}>Odstrániť fotku</button>
+          <button type="button" className="mu small" onClick={() => onChange(undefined)}>{S.photo.remove}</button>
         ) : (
-          `Fotka skupiny ${name ? `„${name}“` : ""} (voliteľná)`
+          S.photo.optional(name)
         )}
       </div>
       <input

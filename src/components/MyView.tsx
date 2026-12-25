@@ -7,6 +7,7 @@ import { LogoMark } from "./Logo";
 import { Avatar, TxRow } from "./ui";
 import { WhyPayment } from "./WhyPayment";
 import { IbanNudge } from "./IbanNudge";
+import { S } from "@/lib/i18n";
 import { shortIban } from "@/lib/iban";
 import "./myview.css";
 import { groupCategories, myShareOf, myShareTxs, totalsByCategory } from "@/lib/categories";
@@ -21,8 +22,8 @@ import type { Cents, Group, Payment, Transaction } from "@/lib/types";
 export function ScopePill() {
   const scope = useTripScope();
   return (
-    <div className="sp" role="tablist" aria-label="Pohľad na skupinu">
-      {([["mine", "user", "Iba moje"], ["all", "users", "Celá skupina"]] as const).map(([k, icon, label]) => (
+    <div className="sp" role="tablist" aria-label={S.mine.view}>
+      {([["mine", "user", S.mine.onlyMine], ["all", "users", S.mine.wholeGroup]] as const).map(([k, icon, label]) => (
         <button key={k} type="button" role="tab" aria-selected={scope === k} className={scope === k ? "on" : ""} onClick={() => setTripScope(k)}>
           <Icon name={icon} size={17} />
           {label}
@@ -39,9 +40,9 @@ export function MyBalanceCard({ group, balance }: { group: Group; balance: Cents
   const u = unit(group.currency);
   return (
     <div className={`mb${cls}`}>
-      <div className="mb-lab ellip">{me ? `${me.name}, tvoj zostatok v skupine` : "Tvoj zostatok v skupine"}</div>
+      <div className="mb-lab ellip">{me ? S.mine.balanceOf(me.name) : S.mine.balance}</div>
       <div className="mb-amt tn">{fmtSigned(balance)} {u}</div>
-      <div className="mb-sub">{balance > 0 ? `Ostatní ti dlhujú spolu ${fmt(balance)} ${u}` : balance < 0 ? `Zostáva ti zaplatiť ${fmt(-balance)} ${u}` : "Si vyrovnaný"}</div>
+      <div className="mb-sub">{balance > 0 ? S.mine.owedTotal(`${fmt(balance)} ${u}`) : balance < 0 ? S.mine.leftToPay(`${fmt(-balance)} ${u}`) : S.mine.settled}</div>
     </div>
   );
 }
@@ -59,15 +60,15 @@ export function WhoAmICard({ group }: { group: Group }) {
     try {
       pick(await addMember(group.id, name));
     } catch (e) {
-      setProblem(e instanceof Error ? e.message : "Člena sa nepodarilo pridať.");
+      setProblem(e instanceof Error ? e.message : S.who.addFailed);
     }
     setBusy(false);
   };
 
   return (
     <div className="who card">
-      <h3 className="big">Kto si?</h3>
-      <p className="mu small">Aby sme ti ukázali tvoj zostatok a platby, vyber svoje meno. Zapamätá sa to v tomto zariadení.</p>
+      <h3 className="big">{S.who.title}</h3>
+      <p className="mu small">{S.who.cardText}</p>
       <div className="who-list">
         {group.members.map((m) => (
           <button key={m.id} type="button" className="who-m" onClick={() => pick(m.id)}>
@@ -84,19 +85,19 @@ export function WhoAmICard({ group }: { group: Group }) {
               e.preventDefault();
               const existing = group.members.find((m) => sameName(m.name, name));
               if (existing) return pick(existing.id);
-              const p = group.members.length >= LIMITS.members ? `Skupina môže mať najviac ${LIMITS.members} členov.` : memberNameProblem(name, group.members.map((m) => m.name));
+              const p = group.members.length >= LIMITS.members ? S.limit.maxMembers(LIMITS.members) : memberNameProblem(name, group.members.map((m) => m.name));
               setProblem(p);
               if (!p) void add();
             }}
           >
-            <label htmlFor="who-name">Meno</label>
-            <input id="who-name" value={name} maxLength={LIMITS.member} onChange={(e) => { setName(e.target.value); setProblem(""); }} autoFocus placeholder="tvoje meno" />
-            <button className="btn sm" type="submit" disabled={!name.trim() || busy}>{busy ? "Pridávam…" : "Pridať"}</button>
+            <label htmlFor="who-name">{S.who.name}</label>
+            <input id="who-name" value={name} maxLength={LIMITS.member} onChange={(e) => { setName(e.target.value); setProblem(""); }} autoFocus placeholder={S.who.yourName} />
+            <button className="btn sm" type="submit" disabled={!name.trim() || busy}>{busy ? S.adding : S.add}</button>
           </form>
           {problem && <div className="banner warn" style={{ marginTop: 8 }} role="alert"><Icon name="alert" size={16} /> {problem}</div>}
         </>
       ) : !group.archived && (
-        <button type="button" className="who-more" onClick={() => setAdding(true)}>Nie som v zozname</button>
+        <button type="button" className="who-more" onClick={() => setAdding(true)}>{S.who.notListed}</button>
       )}
     </div>
   );
@@ -132,7 +133,7 @@ export function MyView({ group, txs, payments, archived, onRecord, onPay }: { gr
   return (
     <>
       {owed > 0 && !archived && !iban(me) && <IbanNudge group={group} owed={owed} />}
-      <div className="sec"><b>Vyrovnanie</b>{iban(me) && <span className="ib-line"><Icon name="bank" size={13} />{shortIban(iban(me)!)}</span>}</div>
+      <div className="sec"><b>{S.mine.settleUp}</b>{iban(me) && <span className="ib-line"><Icon name="bank" size={13} />{shortIban(iban(me)!)}</span>}</div>
       {mine.length ? (
         <div className="card list">
           {mine.map((p) => {
@@ -142,15 +143,15 @@ export function MyView({ group, txs, payments, archived, onRecord, onPay }: { gr
               <div key={p.from + p.to} className="rowi pay-row">
                 <Avatar name={name(other)} small color={memberColor(group, other)} />
                 <div className="pay-main">
-                  <div className="pay-names"><b>{out ? `Zaplať ${name(p.to)}` : `${name(p.from)} ti dlží`}</b></div>
+                  <div className="pay-names"><b>{out ? S.mine.pay(name(p.to)) : S.mine.owesYou(name(p.from))}</b></div>
                   <span className={`amt pill ${out ? "neg" : "pos"}`}>{fmt(p.amount)} {u}</span>
-                  {out && (iban(p.to) ? <span className="ib-line"><Icon name="bank" size={13} />{shortIban(iban(p.to)!)}</span> : <span className="ib-none">{name(p.to)} zatiaľ nezadal(a) IBAN</span>)}
-                  {out && <button type="button" className="whylink" onClick={() => setWhy(p)}>Prečo práve {name(p.to)}?</button>}
+                  {out && (iban(p.to) ? <span className="ib-line"><Icon name="bank" size={13} />{shortIban(iban(p.to)!)}</span> : <span className="ib-none">{S.mine.noIban(name(p.to))}</span>)}
+                  {out && <button type="button" className="whylink" onClick={() => setWhy(p)}>{S.mine.why(name(p.to))}</button>}
                 </div>
                 {out && iban(p.to) ? (
-                  <button className="btn sm" onClick={() => onPay(p)}>Zaplatiť</button>
+                  <button className="btn sm" onClick={() => onPay(p)}>{S.mine.payButton}</button>
                 ) : (
-                  !archived && <button className="btn sm" onClick={() => onRecord(p)}>{out ? "Zaplatené" : "Prijaté"}</button>
+                  !archived && <button className="btn sm" onClick={() => onRecord(p)}>{out ? S.mine.paid : S.mine.received}</button>
                 )}
               </div>
             );
@@ -159,13 +160,13 @@ export function MyView({ group, txs, payments, archived, onRecord, onPay }: { gr
       ) : (
         <div className="card" style={{ padding: 14, display: "flex", alignItems: "center", gap: 12 }}>
           <LogoMark anim="settled-once" tone="green" size={32} />
-          <span className="mu">Si vyrovnaný, nikomu nič nedlžíš.</span>
+          <span className="mu">{S.mine.settledLong}</span>
         </div>
       )}
 
-      {hasShare && <CategorySummary txs={shareTxs} currency={group.currency} name={group.name} categories={groupCategories(group)} members={group.members} mine tools={false} title="Moje výdavky podľa kategórií" />}
+      {hasShare && <CategorySummary txs={shareTxs} currency={group.currency} name={group.name} categories={groupCategories(group)} members={group.members} mine tools={false} title={S.mine.byCategory} />}
 
-      <div className="sec tx-anchor" ref={txHead}><b>Moje transakcie</b><span className="mu small">{myTxs.length}</span></div>
+      <div className="sec tx-anchor" ref={txHead}><b>{S.mine.entries}</b><span className="mu small">{myTxs.length}</span></div>
       {myTxs.length ? (
         <>
           <div className={`card list${flash ? " flash" : ""}`}>
@@ -184,10 +185,10 @@ export function MyView({ group, txs, payments, archived, onRecord, onPay }: { gr
               );
             })}
           </div>
-          {myTxs.length > shown.length && <button className="btn soft block" style={{ marginTop: 10 }} onClick={() => setShowAll(true)}>Zobraziť všetky ({myTxs.length})</button>}
+          {myTxs.length > shown.length && <button className="btn soft block" style={{ marginTop: 10 }} onClick={() => setShowAll(true)}>{S.mine.showAll(myTxs.length)}</button>}
         </>
       ) : (
-        <div className="card empty"><p className="mu">Zatiaľ sa ťa netýka žiadna transakcia.</p></div>
+        <div className="card empty"><p className="mu">{S.mine.empty}</p></div>
       )}
       {why && <WhyPayment group={group} txs={txs} payment={why} onCheck={checkTxs} onClose={() => setWhy(null)} />}
     </>

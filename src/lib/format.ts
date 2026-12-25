@@ -1,3 +1,4 @@
+import { S } from "./i18n";
 import type { Cents } from "./types";
 
 /** 4850 → "48,50" */
@@ -28,15 +29,15 @@ export function parseCents(s: string): Cents | null {
   return Math.round(parseFloat(t) * 100);
 }
 
-/** "2026-07-12" → "12. 7." */
+/** "2026-07-12" → "12. 7.", po anglicky "12. Jul" */
 export function fmtDate(iso: string, withYear = false): string {
   const [y, m, d] = iso.split("-").map(Number);
-  return withYear ? `${d}. ${m}. ${y}` : `${d}. ${m}.`;
+  return withYear ? S.time.dateYear(d, m, y) : S.time.date(d, m);
 }
 
 /** Dátum do poľa formulára: "Dnes, 24. 12.", rok len keď nie je tento ("24. 12. 2025"). */
 export function fieldDate(iso: string, now: string = today()): string {
-  return `${iso === now ? "Dnes, " : ""}${fmtDate(iso, iso.slice(0, 4) !== now.slice(0, 4))}`;
+  return `${iso === now ? S.time.todayPrefix : ""}${fmtDate(iso, iso.slice(0, 4) !== now.slice(0, 4))}`;
 }
 
 /** Dnešný dátum v miestnom čase vo formáte YYYY-MM-DD. */
@@ -45,15 +46,10 @@ export function today(): string {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 }
 
-/** Slovenské množné číslo: plural(3, "člen", "členovia", "členov") → "3 členovia" */
-export function plural(n: number, one: string, few: string, many: string): string {
-  return `${n} ${n === 1 ? one : n >= 2 && n <= 4 ? few : many}`;
-}
-
 /** ISO čas → "12. 7. 14:32" v miestnom čase. */
 export function fmtDateTime(iso: string): string {
   const d = new Date(iso);
-  return `${d.getDate()}. ${d.getMonth() + 1}. ${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
+  return `${S.time.date(d.getDate(), d.getMonth() + 1)} ${pad2(d.getHours())}:${pad2(d.getMinutes())}`;
 }
 
 const pad2 = (n: number) => String(n).padStart(2, "0");
@@ -66,8 +62,8 @@ export function localDay(when: Date | string): string {
 
 /** "2026-11-06" → "Dnes", "Včera", inak "3. 11." (s rokom, ak je iný ako aktuálny). */
 export function dayLabel(day: string, now: Date = new Date()): string {
-  if (day === localDay(now)) return "Dnes";
-  if (day === localDay(new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1))) return "Včera";
+  if (day === localDay(now)) return S.time.today;
+  if (day === localDay(new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1))) return S.time.yesterday;
   return fmtDate(day, day.slice(0, 4) !== String(now.getFullYear()));
 }
 
@@ -76,9 +72,9 @@ export function fmtWhen(iso: string, now: Date = new Date()): string {
   const d = new Date(iso);
   const mins = Math.floor((now.getTime() - d.getTime()) / 60000);
   if (mins >= 0 && localDay(d) === localDay(now)) {
-    if (mins < 1) return "teraz";
-    if (mins < 60) return `pred ${mins} min`;
-    return `pred ${Math.floor(mins / 60)} h`;
+    if (mins < 1) return S.time.now;
+    if (mins < 60) return S.time.minsAgo(mins);
+    return S.time.hoursAgo(Math.floor(mins / 60));
   }
   return `${pad2(d.getHours())}:${pad2(d.getMinutes())}`;
 }

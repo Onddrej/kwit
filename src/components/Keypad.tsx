@@ -1,5 +1,7 @@
 "use client";
 
+import { S } from "../lib/i18n";
+
 const KEYS = ["7", "8", "9", "÷", "4", "5", "6", "×", "1", "2", "3", "−", ",", "0", "⌫", "+"];
 const OPS = "÷×−+";
 
@@ -33,9 +35,9 @@ export function applyKey(expr: string, key: string): string {
 
 export function Keypad({ onKey }: { onKey: (k: string) => void }) {
   return (
-    <div className="kp" role="group" aria-label="Kalkulačka">
+    <div className="kp" role="group" aria-label={S.form.calculator}>
       {KEYS.map((k) => (
-        <button key={k} type="button" className={OPS.includes(k) ? "op" : ""} onClick={() => onKey(k)} aria-label={k === "⌫" ? "Zmazať" : k}>
+        <button key={k} type="button" className={OPS.includes(k) ? "op" : ""} onClick={() => onKey(k)} aria-label={k === "⌫" ? S.delete : k}>
           {k}
         </button>
       ))}

@@ -2,7 +2,7 @@
 
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { copyText } from "@/lib/clipboard";
-import { plural } from "@/lib/format";
+import { S } from "@/lib/i18n";
 import { isStandalone } from "@/lib/install";
 import { formatCode } from "@/lib/invite";
 import { createTransfer } from "@/lib/store";
@@ -37,24 +37,21 @@ export function TransferCard({ count }: { count: number }) {
       setNow(Date.now());
       setCopied(false);
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Kód sa nepodarilo vytvoriť.");
+      setError(e instanceof Error ? e.message : S.transferCode.failed);
     }
     setBusy(false);
   };
 
   return (
     <div className="card" style={{ padding: 16, marginTop: 12 }}>
-      <b>Preniesť skupiny</b>
+      <b>{S.transferCode.title}</b>
       <p className="mu small" style={{ margin: "4px 0 10px" }}>
-        {standalone
-          ? "Chceš mať skupiny aj v inom zariadení? Vytvor kód a zadaj ho tam v časti Pripojiť sa ku skupine do políčka na odkaz."
-          : "Nainštaloval si si Kwit na plochu? Appka má vlastné úložisko a skupiny z prehliadača v nej najprv nevidíš. Vytvor kód a zadaj ho v appke v časti Pripojiť sa ku skupine do políčka na odkaz."}
-        {" "}Prenesie sa {plural(count, "skupina", "skupiny", "skupín")}.
+        {standalone ? S.transferCode.textInstalled : S.transferCode.textBrowser} {S.transferCode.count(count)}
       </p>
       {transfer && !expired ? (
         <>
-          <div className="codebox" aria-label={`Prenosový kód ${transfer.code.split("").join(" ")}`}>{formatCode(transfer.code)}</div>
-          <div className="mu small" style={{ textAlign: "center", marginTop: 6 }}>Platí ešte {plural(left, "minútu", "minúty", "minút")} a dá sa použiť raz.</div>
+          <div className="codebox" aria-label={S.transferCode.code(transfer.code.split("").join(" "))}>{formatCode(transfer.code)}</div>
+          <div className="mu small" style={{ textAlign: "center", marginTop: 6 }}>{S.transferCode.validFor(left)}</div>
           <button
             className="btn soft block"
             style={{ marginTop: 10 }}
@@ -63,12 +60,12 @@ export function TransferCard({ count }: { count: number }) {
               setCopied(true);
             }}
           >
-            {copied ? "✓ Kód skopírovaný" : "Kopírovať kód"}
+            {copied ? S.transferCode.copied : S.transferCode.copy}
           </button>
         </>
       ) : (
         <button className="btn block" disabled={busy} onClick={() => void create()}>
-          {busy ? "Vytváram…" : expired ? "Kód vypršal, vytvoriť nový" : "Vytvoriť prenosový kód"}
+          {busy ? S.transferCode.creating : expired ? S.transferCode.expired : S.transferCode.create}
         </button>
       )}
       {error && <div className="banner warn" style={{ marginTop: 10 }} role="alert"><Icon name="alert" size={16} /> {error}</div>}

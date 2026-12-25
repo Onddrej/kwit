@@ -12,8 +12,9 @@ import { Avatar, Balance, Brand, Bubbles, Card, Check, Coin, Confetti, Groups, I
 /** Produktová stránka Kwitu. Jeden komponent pre obe jazykové verzie: t("po slovensky", "in English"). */
 
 // Do appky sa ide úplným načítaním (obyčajný <a>), aby sa spustila ako po otvorení z prehliadača alebo z plochy.
-const APP = "/";
-const DEMO = "/demo";
+/** Odkazy do appky nesú jazyk stránky, aby sa otvorila v tom istom. */
+const APP = (lang: Lang) => `/?lang=${lang}`;
+const DEMO = (lang: Lang) => `/demo?lang=${lang}`;
 
 const category = (id: TripCat) => findCategory(DEFAULT_CATEGORIES, id);
 // Ikony sa vykreslia na serveri, aby si prehliadač nesťahoval celú sadu ikon appky.
@@ -67,7 +68,7 @@ export function Landing({ lang }: { lang: Lang }) {
   return (
     <MotionRoot lang={lang}>
       <header className="lp-head">
-        <a className="lp-hov" href={APP} aria-label={openKwit}><Brand coin={38} text={24} anim="join" /></a>
+        <a className="lp-hov" href={APP(lang)} aria-label={openKwit}><Brand coin={38} text={24} anim="join" /></a>
         <nav aria-label={t("Sekcie stránky", "Page sections")}>
           <a href="#vyhody">{t("Prečo Kwit", "Why Kwit")}</a>
           <a href="#specialne">{t("Bločky a hotovosť", "Bills and cash")}</a>
@@ -78,8 +79,8 @@ export function Landing({ lang }: { lang: Lang }) {
           <a href={LANDING.sk} lang="sk" hrefLang="sk" aria-label="Slovensky" aria-current={lang === "sk" ? "page" : undefined}>SK</a>
           <a href={LANDING.en} lang="en" hrefLang="en" aria-label="English" aria-current={lang === "en" ? "page" : undefined}>EN</a>
         </div>
-        <a className="lp-btn small light" href={DEMO}>Demo</a>
-        <a className="lp-btn small lp-sm-hide" href={APP}>{openKwit}</a>
+        <a className="lp-btn small light" href={DEMO(lang)}>Demo</a>
+        <a className="lp-btn small lp-sm-hide" href={APP(lang)}>{openKwit}</a>
       </header>
 
       <main>
@@ -94,8 +95,8 @@ export function Landing({ lang }: { lang: Lang }) {
               {more("Od rýchleho „kto komu koľko“ až po bloček z reštaurácie a hotovosť v cudzej mene.", "From a quick “who owes whom” to restaurant bills and foreign cash.")}
             </p>
             <div className="lp-actions lp-stag d3">
-              <a className="lp-btn" href={APP}>{openKwit}</a>
-              <a className="lp-btn light" href={DEMO}>{t("Vyskúšať ukážku", "Try the demo")}</a>
+              <a className="lp-btn" href={APP(lang)}>{openKwit}</a>
+              <a className="lp-btn light" href={DEMO(lang)}>{t("Vyskúšať ukážku", "Try the demo")}</a>
             </div>
             {checks(["Open source", t("Web aj appka", "Web and app"), t("Členovia bez prihlásenia", "No login for members")], "inline d5")}
           </div>
@@ -344,7 +345,7 @@ export function Landing({ lang }: { lang: Lang }) {
             <span className="lp-pop" data-loop="6000"><Coin size={96} anim="done" delay="d3" /><Confetti delay="d10" /></span>
             <h2 className="lp-in d4">{t("Ďalší výlet už s Kwitom", "Take Kwit on your next trip")}</h2>
             <p className="lp-in d5">{t("Zadarmo, bez inštalácie, v prehliadači.", "Free, in your browser, nothing to install.")}</p>
-            <a className="lp-btn" href={APP}>{openKwit}</a>
+            <a className="lp-btn" href={APP(lang)}>{openKwit}</a>
             {lang === "en" && <p className="lp-fine">The app itself is currently in Slovak.</p>}
           </div>
         </Section>
@@ -353,8 +354,8 @@ export function Landing({ lang }: { lang: Lang }) {
       <footer className="lp-foot">
         <div>
           <b>kwit</b>
-          <a href={APP}>{t("Aplikácia", "App")}</a>
-          <a href={DEMO}>{t("Ukážka", "Demo")}</a>
+          <a href={APP(lang)}>{t("Aplikácia", "App")}</a>
+          <a href={DEMO(lang)}>{t("Ukážka", "Demo")}</a>
           <a href={GITHUB_URL}>GitHub</a>
           <a href={`${GITHUB_URL}/blob/main/LICENSE`}>{t("Licencia MIT", "MIT license")}</a>
           <MotionToggle lang={lang} />

@@ -8,6 +8,7 @@ import { Popover } from "./Popover";
 import { GroupPhoto } from "./ui";
 import { sortGroups } from "@/lib/groupOrder";
 import { useGroupOrder } from "@/lib/groupOrderStore";
+import { S } from "@/lib/i18n";
 import { fold, getRecentGroups, rememberGroup } from "@/lib/recentGroups";
 import { useData } from "@/lib/store";
 import { usesCash } from "@/lib/cash";
@@ -58,7 +59,7 @@ export function AddMenu({ groupId }: { groupId?: string }) {
         ref={btn}
         type="button"
         className="fab"
-        aria-label="Pridať"
+        aria-label={S.add}
         aria-haspopup="dialog"
         aria-expanded={rect !== null}
         onClick={() => {
@@ -68,7 +69,7 @@ export function AddMenu({ groupId }: { groupId?: string }) {
       >
         <Icon name="plus" />
       </button>
-      <Popover rect={rect} onClose={close} align="left" estH={view === "pick" ? 380 : 370} label="Pridať">
+      <Popover rect={rect} onClose={close} align="left" estH={view === "pick" ? 380 : 370} label={S.add}>
         <div className="am">
           {view === "menu" ? (
             <>
@@ -76,13 +77,13 @@ export function AddMenu({ groupId }: { groupId?: string }) {
                 canPick ? (
                   <button type="button" className="am-grp" onClick={() => setView("pick")}>
                     <GroupPhoto group={current} size={30} />
-                    <span className="grow ellip"><small>Do skupiny</small><b>{current.name}</b></span>
-                    <span className="am-chg">Zmeniť</span>
+                    <span className="grow ellip"><small>{S.addMenu.toGroup}</small><b>{current.name}</b></span>
+                    <span className="am-chg">{S.addMenu.change}</span>
                   </button>
                 ) : (
                   <div className="am-grp fixed">
                     <GroupPhoto group={current} size={30} />
-                    <span className="grow ellip"><small>Skupina</small><b>{current.name}</b></span>
+                    <span className="grow ellip"><small>{S.group}</small><b>{current.name}</b></span>
                   </div>
                 )
               )}
@@ -90,40 +91,40 @@ export function AddMenu({ groupId }: { groupId?: string }) {
                 <>
                   <Link className="am-act" href={`/groups/${current.id}/tx/new`} onClick={go}>
                     <i className="am-ic ex"><Icon name="plus" size={20} /></i>
-                    <span><b>Nový výdavok</b><small>Niekto zaplatil, rozdelí sa medzi členov</small></span>
+                    <span><b>{S.addMenu.expense}</b><small>{S.addMenu.expenseText}</small></span>
                   </Link>
                   <Link className="am-act" href={`/groups/${current.id}/tx/new?type=transfer`} onClick={go}>
                     <i className="am-ic tr"><Icon name="swap" size={20} /></i>
-                    <span><b>Nový prevod</b><small>Jeden člen dá peniaze druhému</small></span>
+                    <span><b>{S.addMenu.transfer}</b><small>{S.addMenu.transferText}</small></span>
                   </Link>
                   {usesCash(current, (data?.transactions ?? []).filter((t) => t.groupId === current.id)) && (
                     <Link className="am-act" href={`/groups/${current.id}/tx/new?type=withdrawal`} onClick={go}>
                       <i className="am-ic tr"><Icon name="cash" size={20} /></i>
-                      <span><b>Výber hotovosti</b><small>Bankomat alebo zmenáreň, kurz aj s poplatkom</small></span>
+                      <span><b>{S.withdrawal}</b><small>{S.addMenu.cashText}</small></span>
                     </Link>
                   )}
                 </>
               )}
               <Link className="am-act" href="/groups/new" onClick={close}>
                 <i className="am-ic gr"><Icon name="users" size={20} /></i>
-                <span><b>Nová skupina</b><small>Založ novú skupinu</small></span>
+                <span><b>{S.addMenu.group}</b><small>{S.addMenu.groupText}</small></span>
               </Link>
             </>
           ) : (
             <>
               <button type="button" className="am-back" onClick={() => { setView("menu"); setQ(""); }}>
-                <Icon name="back" size={16} /> Späť
+                <Icon name="back" size={16} /> {S.back}
               </button>
-              {groups.length > 6 && <input className="am-q" placeholder="Hľadať skupinu" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Hľadať skupinu" autoComplete="off" />}
+              {groups.length > 6 && <input className="am-q" placeholder={S.addMenu.search} value={q} onChange={(e) => setQ(e.target.value)} aria-label={S.addMenu.search} autoComplete="off" />}
               <div className="am-list">
                 {!query && recentGroups.length > 0 && (
                   <>
-                    <div className="am-h">Naposledy použité</div>
+                    <div className="am-h">{S.addMenu.recent}</div>
                     {recentGroups.map(item)}
                   </>
                 )}
-                <div className="am-h">{query ? "Nájdené" : `Všetky skupiny (${groups.length})`}</div>
-                {match.length ? match.map(item) : <div className="am-h" style={{ textTransform: "none", letterSpacing: 0 }}>Nič sa nenašlo</div>}
+                <div className="am-h">{query ? S.addMenu.found : S.addMenu.all(groups.length)}</div>
+                {match.length ? match.map(item) : <div className="am-h" style={{ textTransform: "none", letterSpacing: 0 }}>{S.nothingFound}</div>}
               </div>
             </>
           )}

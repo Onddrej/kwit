@@ -7,6 +7,7 @@ import { RequireAuthor } from "@/components/AuthorPicker";
 import { CashForm } from "@/components/CashForm";
 import { TxForm } from "@/components/TxForm";
 import { Header, Loading } from "@/components/ui";
+import { S } from "@/lib/i18n";
 import { useData } from "@/lib/store";
 
 export default function EditTransaction() {
@@ -19,12 +20,12 @@ export default function EditTransaction() {
   if (!data) return <Loading />;
   const group = data.groups.find((g) => g.id === id);
   const tx = data.transactions.find((t) => t.id === txId && t.groupId === id);
-  if (!group || !tx) return <main className="screen"><Header back={group ? `/groups/${id}` : "/"} title="Transakcia neexistuje" /></main>;
+  if (!group || !tx) return <main className="screen"><Header back={group ? `/groups/${id}` : "/"} title={S.form.missing} /></main>;
   if (group.archived)
     return (
       <main className="screen">
-        <Header back={`/groups/${id}`} title="Archivovaná skupina" />
-        <div className="card empty"><p className="mu">Skupina je archivovaná, len na čítanie.</p><Link className="btn" href={`/groups/${id}`}>Späť</Link></div>
+        <Header back={`/groups/${id}`} title={S.archivedTitle} />
+        <div className="card empty"><p className="mu">{S.archivedText}</p><Link className="btn" href={`/groups/${id}`}>{S.back}</Link></div>
       </main>
     );
   const events = data.events.filter((e) => e.txId === txId).sort((a, b) => b.at.localeCompare(a.at));

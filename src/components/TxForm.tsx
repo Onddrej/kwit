@@ -20,6 +20,7 @@ import { CategoryEditor } from "./CategoryEditor";
 import { CategoryIcon } from "./CategoryIcon";
 import { categoryOf, groupCategories, OTHER, pickableCategories } from "@/lib/categories";
 import { memberColor, underWhite } from "@/lib/colors";
+import { S } from "@/lib/i18n";
 import { LIMITS } from "@/lib/limits";
 import { rememberGroup } from "@/lib/recentGroups";
 import { fmt, money, parseCents, today, unit } from "@/lib/format";
@@ -294,26 +295,27 @@ export function TxForm({ group, tx, events = [], initialType = "expense", onRelo
   const payersDiff = payers.reduce((a, p) => a + p.amount, 0) - typed;
 
   let problem = "";
-  if (exprInvalid) problem = "Suma nie je platný výpočet.";
-  else if (foreign && typed > 0 && rateNum <= 0) problem = "Zadaj kurz.";
-  else if (amount <= 0) problem = "Zadaj sumu.";
-  else if (amount > LIMITS.maxAmount || typed > LIMITS.maxTyped) problem = "Suma je príliš veľká.";
+  if (exprInvalid) problem = S.form.badAmount;
+  else if (foreign && typed > 0 && rateNum <= 0) problem = S.form.enterRate;
+  else if (amount <= 0) problem = S.form.enterAmount;
+  else if (amount > LIMITS.maxAmount || typed > LIMITS.maxTyped) problem = S.form.tooBig;
   else if (type === "expense") {
-    if (!title.trim()) problem = "Zadaj názov výdavku.";
-    else if (!payerIds.length) problem = "Vyber, kto platil.";
-    else if (multiPayer && payersDiff !== 0) problem = payersDiff < 0 ? `Platiteľom chýba ešte ${money(-payersDiff, cur)}.` : `Platitelia majú o ${money(payersDiff, cur)} viac.`;
-    else if (badMember) problem = `${badMember.name}: suma nie je platný výpočet.`;
-    else if (mode === "exact" && items.some((it) => !it.memberIds.length)) problem = "Vyber, medzi koho sa delí spoločná položka.";
-    else if (withCommon && withCommon.common > 0 && !inCommon.some(Boolean)) problem = "Vyber, medzi koho sa delí spoločná časť.";
+    if (!title.trim()) problem = S.form.enterTitle;
+    else if (!payerIds.length) problem = S.form.pickPayer;
+    else if (multiPayer && payersDiff !== 0) problem = payersDiff < 0 ? S.form.payersShort(money(-payersDiff, cur)) : S.form.payersOver(money(payersDiff, cur));
+    else if (badMember) problem = S.form.memberBad(badMember.name);
+    else if (mode === "exact" && items.some((it) => !it.memberIds.length)) problem = S.form.pickItem;
+    else if (withCommon && withCommon.common > 0 && !inCommon.some(Boolean)) problem = S.form.pickCommon;
     else if (!split.valid) {
+      const inU = (cents: number) => `${fmt(cents)} ${u}`;
       if (mode === "percent") {
         const pct = shares.reduce((a, s) => a + s.value, 0) / 100;
-        problem = `Percentá dávajú ${String(pct).replace(".", ",")} % namiesto 100 %.`;
-      } else if (split.diff < 0) problem = `Chýba ešte ${fmt(-split.diff)} ${u}. Súčet je ${fmt(typed + split.diff)} ${u} z ${fmt(typed)} ${u}.`;
-      else if (split.diff > 0) problem = `O ${fmt(split.diff)} ${u} viac. Súčet je ${fmt(typed + split.diff)} ${u} z ${fmt(typed)} ${u}.`;
-      else problem = "Vyber, medzi koho sa výdavok delí.";
+        problem = S.form.percentSum(String(pct).replace(".", ","));
+      } else if (split.diff < 0) problem = S.form.sumShort(inU(-split.diff), inU(typed + split.diff), inU(typed));
+      else if (split.diff > 0) problem = S.form.sumOver(inU(split.diff), inU(typed + split.diff), inU(typed));
+      else problem = S.form.pickSplit;
     }
-  } else if (!from || !to || from === to) problem = "Vyber dvoch rôznych členov.";
+  } else if (!from || !to || from === to) problem = S.form.pickTwo;
 
   const changedElsewhere = !!tx && !!base && !saved && !busy && !sameContent(tx, base);
   const changedBy = changedElsewhere ? members.find((m) => m.id === tx?.updatedBy)?.name : undefined;
@@ -321,7 +323,7 @@ export function TxForm({ group, tx, events = [], initialType = "expense", onRelo
   const save = async () => {
     // savedRef: druhý Enter alebo dvojklik počas animácie „Uložené“ nesmie uložiť výdavok ešte raz
     if (problem || savedRef.current) return;
-    if (changedElsewhere && !(await ask({ title: "Prepísať cudzie zmeny?", text: `Túto transakciu medzitým upravil(a) ${changedBy ?? "niekto iný"}. Ak ju uložíš, jeho/jej zmeny sa prepíšu.`, yes: "Uložiť aj tak", danger: true }))) return;
+    if (changedElsewhere && !(await ask({ title: S.form.overwriteTitle, text: S.form.overwriteText(changedBy), yes: S.form.overwriteYes, danger: true }))) return;
     savedRef.current = true;
     const common = {
       groupId: group.id, note: note.trim() || undefined, date, amount,
@@ -356,20 +358,20 @@ export function TxForm({ group, tx, events = [], initialType = "expense", onRelo
       (e) => {
         savedRef.current = false;
         setBusy(false);
-        setSaveError(e instanceof Error ? e.message : "Zmenu sa nepodarilo uložiť.");
+        setSaveError(e instanceof Error ? e.message : S.saveFailed);
       },
     );
   };
 
   const remove = async () => {
-    if (!tx || busy || !(await ask({ title: tx.type === "expense" ? "Zmazať výdavok?" : "Zmazať prevod?", text: `„${tx.title}“ sa zmaže všetkým v skupine a zostatky sa prepočítajú.`, yes: "Zmazať", danger: true }))) return;
+    if (!tx || busy || !(await ask({ title: tx.type === "expense" ? S.form.deleteExpense : S.form.deleteTransfer, text: S.form.deleteText(tx.title), yes: S.delete, danger: true }))) return;
     setSaveError("");
     setBusy(true);
     deleteTransaction(tx.id).then(
       () => dropGuard(() => router.replace(back)),
       (e) => {
         setBusy(false);
-        setSaveError(e instanceof Error ? e.message : "Transakciu sa nepodarilo zmazať.");
+        setSaveError(e instanceof Error ? e.message : S.form.deleteFailed);
       },
     );
   };
@@ -402,16 +404,16 @@ export function TxForm({ group, tx, events = [], initialType = "expense", onRelo
       {saved && (
         <div className="saved-overlay" role="status">
           <LogoMark anim="split" tone="green" size={96} />
-          <span>{savedOffline ? "Uložené len v tomto telefóne" : "Uložené"}</span>
-          {savedOffline && <small className="mu" style={{ fontWeight: 500, maxWidth: 280, textAlign: "center" }}>Si offline. Ostatní ho uvidia, až keď appku otvoríš s internetom.</small>}
+          <span>{savedOffline ? S.form.savedHere : S.form.saved}</span>
+          {savedOffline && <small className="mu" style={{ fontWeight: 500, maxWidth: 280, textAlign: "center" }}>{S.form.savedOffline}</small>}
         </div>
       )}
       <Header
-        left={<button className="icon-btn" onClick={requestLeave} aria-label="Zavrieť"><Icon name="close" /></button>}
-        title={tx ? (type === "expense" ? "Upraviť výdavok" : "Upraviť prevod") : type === "expense" ? "Nový výdavok" : "Nový prevod"}
+        left={<button className="icon-btn" onClick={requestLeave} aria-label={S.close}><Icon name="close" /></button>}
+        title={tx ? (type === "expense" ? S.form.editExpense : S.form.editTransfer) : type === "expense" ? S.form.newExpense : S.form.newTransfer}
         right={
           tx ? (
-            <button className="icon-btn" style={{ color: "var(--neg)" }} aria-label="Zmazať" disabled={busy} onClick={() => void remove()}>
+            <button className="icon-btn" style={{ color: "var(--neg)" }} aria-label={S.delete} disabled={busy} onClick={() => void remove()}>
               <Icon name="trash" />
             </button>
           ) : undefined
@@ -423,51 +425,51 @@ export function TxForm({ group, tx, events = [], initialType = "expense", onRelo
           <Icon name="alert" size={16} />
           <span>
             {needsOnline
-              ? "Si offline. Úprava a zmazanie sa dajú uložiť len s pripojením, aby sa neprepísali zmeny ostatných."
-              : "Si offline. Uloží sa to do tohto telefónu a odošle sa, keď appku otvoríš s internetom."}
+              ? S.form.offlineEdit
+              : S.form.offlineNew}
           </span>
         </div>
       )}
       {changedElsewhere && (
         <div className="banner warn" role="alert" style={{ marginBottom: 10, flexWrap: "wrap" }}>
           <Icon name="alert" size={16} />
-          <span style={{ flex: 1, minWidth: 180 }}>Túto transakciu medzitým upravil(a) {changedBy ?? "niekto iný"}. Uložením prepíšeš jeho/jej zmeny.</span>
-          {onReload && <button type="button" className="btn sm soft" onClick={onReload}>Načítať novú verziu</button>}
+          <span style={{ flex: 1, minWidth: 180 }}>{S.form.changedBy(changedBy)}</span>
+          {onReload && <button type="button" className="btn sm soft" onClick={onReload}>{S.form.reload}</button>}
         </div>
       )}
 
       <div className="seg">
-        <button className={type === "expense" ? "on" : ""} onClick={() => setType("expense")}>Výdavok</button>
-        <button className={type === "transfer" ? "on" : ""} onClick={() => setType("transfer")}>Prevod</button>
+        <button className={type === "expense" ? "on" : ""} onClick={() => setType("expense")}>{S.expense}</button>
+        <button className={type === "transfer" ? "on" : ""} onClick={() => setType("transfer")}>{S.transfer}</button>
       </div>
 
       <div className="txgrid">
         <div className="txcol">
           {type === "expense" && (
             <div className="tf-title">
-              <label className="f-lab" htmlFor="tx-title">Názov</label>
+              <label className="f-lab" htmlFor="tx-title">{S.title}</label>
               <div className="f-box">
-                <input id="tx-title" value={title} maxLength={LIMITS.title} onChange={(e) => setTitle(e.target.value)} placeholder="napr. Večera v koliba" autoComplete="off" />
+                <input id="tx-title" value={title} maxLength={LIMITS.title} onChange={(e) => setTitle(e.target.value)} placeholder={S.form.titlePlaceholder} autoComplete="off" />
               </div>
             </div>
           )}
 
           <div className="fld-row tf-datenote">
             <div>
-              <label className="f-lab" htmlFor="tx-date">Dátum</label>
+              <label className="f-lab" htmlFor="tx-date">{S.date}</label>
               <div className="f-box"><DatePicker id="tx-date" value={date} onChange={setDate} align="left" /></div>
             </div>
             <div>
-              <label className="f-lab" htmlFor="tx-note">Poznámka</label>
+              <label className="f-lab" htmlFor="tx-note">{S.note}</label>
               <div className="f-box">
-                <input id="tx-note" value={note} maxLength={LIMITS.note} onChange={(e) => setNote(e.target.value)} placeholder="napr. bez alkoholu" autoComplete="off" />
+                <input id="tx-note" value={note} maxLength={LIMITS.note} onChange={(e) => setNote(e.target.value)} placeholder={S.form.notePlaceholder} autoComplete="off" />
               </div>
             </div>
           </div>
 
           {type === "expense" && (
             <div className="tf-cat">
-              <span className="f-lab" id="tx-cat-lab">Kategória</span>
+              <span className="f-lab" id="tx-cat-lab">{S.category}</span>
               <div className="catrow" role="group" aria-labelledby="tx-cat-lab">
                 {pickableCategories(cats, category).map((c) => {
                   const on = category === c.id;
@@ -479,8 +481,8 @@ export function TxForm({ group, tx, events = [], initialType = "expense", onRelo
                   );
                 })}
                 {canEditCats && (
-                  <button type="button" className="catchip add" onClick={() => setNewCat(true)} title={offline ? "Novú kategóriu možno pridať len s pripojením" : undefined}>
-                    <Icon name="plus" size={16} />Nová
+                  <button type="button" className="catchip add" onClick={() => setNewCat(true)} title={offline ? S.form.newCategoryOffline : undefined}>
+                    <Icon name="plus" size={16} />{S.form.newCategory}
                   </button>
                 )}
               </div>
@@ -496,7 +498,7 @@ export function TxForm({ group, tx, events = [], initialType = "expense", onRelo
                 value={expr}
                 inputMode={coarse ? "none" : "decimal"}
                 autoComplete="off"
-                aria-label="Suma"
+                aria-label={S.amount}
                 placeholder="0"
                 enterKeyHint="done"
                 onChange={(e) => setExpr(normalizeExpr(e.target.value))}
@@ -520,7 +522,7 @@ export function TxForm({ group, tx, events = [], initialType = "expense", onRelo
               />
               <Select
                 variant="inline"
-                ariaLabel="Mena sumy"
+                ariaLabel={S.form.amountCurrency}
                 value={cur}
                 onChange={changeCur}
                 options={[group.currency, ...CURRENCIES.filter((c) => c !== group.currency)].map((c) => ({ value: c, label: unit(c) }))}
@@ -528,7 +530,7 @@ export function TxForm({ group, tx, events = [], initialType = "expense", onRelo
             </div>
             <div className="amtsub tn" aria-live="polite">
               {exprInvalid
-                ? "Skontroluj výpočet"
+                ? S.form.checkCalc
                 : [hasOperator(expr) ? `= ${money(typed, cur)}` : "", foreign && rateNum > 0 ? `≈ ${money(amount, group.currency)}` : ""].filter(Boolean).join("   ")}
             </div>
           </div>
@@ -536,8 +538,8 @@ export function TxForm({ group, tx, events = [], initialType = "expense", onRelo
           {foreign && (
             <div className="card tf-fx">
               {holders.length > 0 && (
-                <div className="cash-src" role="radiogroup" aria-label="Platené z">
-                  <span className="f-lab" style={{ margin: "0 2px 2px" }}>Platené z</span>
+                <div className="cash-src" role="radiogroup" aria-label={S.form.paidFrom}>
+                  <span className="f-lab" style={{ margin: "0 2px 2px" }}>{S.form.paidFrom}</span>
                   {holders.map((w) => {
                     const n = members.find((m) => m.id === w.memberId)?.name ?? "?";
                     const r = cashRate(w, typed);
@@ -545,7 +547,7 @@ export function TxForm({ group, tx, events = [], initialType = "expense", onRelo
                       <button key={w.memberId} type="button" role="radio" aria-checked={cashFrom === w.memberId} className="cash-opt" onClick={() => pickSource(w.memberId)}>
                         <span className="cash-radio" aria-hidden="true" />
                         <Avatar small name={n} color={memberColor(group, w.memberId)} />
-                        <span className="grow"><b>Hotovosť · {n}</b><small className={w.left < 0 ? "neg" : undefined}>zostáva {money(w.left, cur)}</small></span>
+                        <span className="grow"><b>{S.form.cashOf(n)}</b><small className={w.left < 0 ? "neg" : undefined}>{S.form.cashLeft(money(w.left, cur))}</small></span>
                         {r && <span className="rt">{fmtRate(r)} {unit(group.currency)}</span>}
                       </button>
                     );
@@ -553,25 +555,25 @@ export function TxForm({ group, tx, events = [], initialType = "expense", onRelo
                   <button type="button" role="radio" aria-checked={!cashW} className="cash-opt" onClick={() => pickSource(null)}>
                     <span className="cash-radio" aria-hidden="true" />
                     <span className="cash-ic"><Icon name="card" size={18} /></span>
-                    <span className="grow"><b>Karta alebo iný kurz</b><small>kurz z internetu, dá sa upraviť</small></span>
+                    <span className="grow"><b>{S.form.card}</b><small>{S.form.cardText}</small></span>
                   </button>
                 </div>
               )}
               <div className="field">
-                <label htmlFor="tx-rate">Kurz 1 {cur} =</label>
+                <label htmlFor="tx-rate">{S.form.rateOf(cur)}</label>
                 <input id="tx-rate" inputMode="decimal" value={rate} readOnly={!!cashW} onChange={(e) => setRate(e.target.value)} placeholder="0,0000" />
                 <span className="mu">{group.currency}</span>
               </div>
               {cashW ? (
-                <div className="mu small" style={{ padding: "0 14px 8px" }}>Kurz z výberov hotovosti vrátane poplatkov. Iný kurz zadáš cez „Karta alebo iný kurz“.</div>
+                <div className="mu small" style={{ padding: "0 14px 8px" }}>{S.form.cashRate}</div>
               ) : (
                 <div className="mu small" style={{ padding: "0 14px 8px" }}>
-                  {rateNote(rateStatus, date, today())} <a href={RATES_SOURCE_URL} target="_blank" rel="noopener noreferrer" style={{ textDecoration: "underline" }}>Kurzy: Exchange Rate API</a>
+                  {rateNote(rateStatus, date, today())} <a href={RATES_SOURCE_URL} target="_blank" rel="noopener noreferrer" style={{ textDecoration: "underline" }}>{S.form.ratesBy}</a>
                 </div>
               )}
               {cashOverdraw && (
                 <div className="banner warn" style={{ margin: "0 10px 10px" }}>
-                  <Icon name="alert" size={16} /> V hotovosti ({members.find((m) => m.id === cashOverdraw.memberId)?.name}) zostáva len {money(Math.max(0, cashOverdraw.left), cur)}. Výdavok sa uloží a zostatok pôjde do mínusu. Chýba zapísaný výber?
+                  <Icon name="alert" size={16} /> {S.form.overdraw(members.find((m) => m.id === cashOverdraw.memberId)?.name ?? "", money(Math.max(0, cashOverdraw.left), cur))}
                 </div>
               )}
             </div>
@@ -584,7 +586,7 @@ export function TxForm({ group, tx, events = [], initialType = "expense", onRelo
           {type === "expense" ? (
             <>
               <div className="tf-payer">
-                <span className="f-lab">Kto platil</span>
+                <span className="f-lab">{S.form.whoPaid}</span>
                 <PayerPicker
                   group={group}
                   selected={payerIds}
@@ -601,8 +603,8 @@ export function TxForm({ group, tx, events = [], initialType = "expense", onRelo
                     {payerIds.map((id) => (
                       <div key={id} className="rowi" style={{ padding: "6px 12px", gap: 10 }}>
                         <Avatar small name={members.find((m) => m.id === id)?.name ?? "?"} color={memberColor(group, id)} />
-                        <div className="grow">{members.find((m) => m.id === id)?.name} <span className="mu small">zaplatil</span></div>
-                        <input className="inp" inputMode="decimal" value={payerAmounts[id] ?? ""} placeholder="0,00" onChange={(e) => setPayerAmounts({ ...payerAmounts, [id]: e.target.value })} aria-label={`Koľko zaplatil ${members.find((m) => m.id === id)?.name}`} />
+                        <div className="grow">{members.find((m) => m.id === id)?.name} <span className="mu small">{S.form.paid}</span></div>
+                        <input className="inp" inputMode="decimal" value={payerAmounts[id] ?? ""} placeholder="0,00" onChange={(e) => setPayerAmounts({ ...payerAmounts, [id]: e.target.value })} aria-label={S.form.howMuch(members.find((m) => m.id === id)?.name ?? "")} />
                         <span className="mu small">{u}</span>
                       </div>
                     ))}
@@ -610,7 +612,7 @@ export function TxForm({ group, tx, events = [], initialType = "expense", onRelo
                 )}
               </div>
               <div className="tf-split">
-                <span className="f-lab">Delí sa</span>
+                <span className="f-lab">{S.form.split}</span>
                 <SplitPicker
                   group={group}
                   currency={cur}
@@ -645,16 +647,16 @@ export function TxForm({ group, tx, events = [], initialType = "expense", onRelo
             </>
           ) : (
             <div className="tf-transfer">
-              <span className="f-lab">Prevod</span>
+              <span className="f-lab">{S.transfer}</span>
               <div className="card" style={{ padding: 14, display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8 }}>
                 <div className="center" style={{ flex: 1 }}>
-                  <div className="mu small" style={{ marginBottom: 4 }}>Od</div>
-                  <Select variant="chip-on" ariaLabel="Od" value={from} onChange={setFrom} options={members.map((m) => ({ value: m.id, label: m.name }))} />
+                  <div className="mu small" style={{ marginBottom: 4 }}>{S.form.from}</div>
+                  <Select variant="chip-on" ariaLabel={S.form.from} value={from} onChange={setFrom} options={members.map((m) => ({ value: m.id, label: m.name }))} />
                 </div>
-                <button type="button" className="icon-btn mu" onClick={() => { setFrom(to); setTo(from); }} aria-label="Vymeniť odosielateľa a príjemcu" title="Vymeniť odosielateľa a príjemcu"><Icon name="swap" /></button>
+                <button type="button" className="icon-btn mu" onClick={() => { setFrom(to); setTo(from); }} aria-label={S.form.swap} title={S.form.swap}><Icon name="swap" /></button>
                 <div className="center" style={{ flex: 1 }}>
-                  <div className="mu small" style={{ marginBottom: 4 }}>Komu</div>
-                  <Select variant="chip-on" ariaLabel="Komu" value={to} onChange={setTo} options={members.map((m) => ({ value: m.id, label: m.name }))} />
+                  <div className="mu small" style={{ marginBottom: 4 }}>{S.form.to}</div>
+                  <Select variant="chip-on" ariaLabel={S.form.to} value={to} onChange={setTo} options={members.map((m) => ({ value: m.id, label: m.name }))} />
                 </div>
               </div>
             </div>
@@ -664,33 +666,33 @@ export function TxForm({ group, tx, events = [], initialType = "expense", onRelo
             {problem ? (
               amount > 0 && <div className="banner warn"><Icon name="alert" size={16} /> {problem}</div>
             ) : (
-              <div className="small pos center" style={{ fontWeight: 600 }}>✓ {type === "expense" ? `Delenie sedí: ${fmt(typed)} ${u} z ${fmt(typed)} ${u}` : "Prevod je pripravený"}</div>
+              <div className="small pos center" style={{ fontWeight: 600 }}>✓ {type === "expense" ? S.form.splitOk(`${fmt(typed)} ${u}`, `${fmt(typed)} ${u}`) : S.form.transferOk}</div>
             )}
           </div>
         </div>
       </div>
 
       {askLeave && (
-        <Sheet title={tx ? "Zahodiť zmeny?" : type === "expense" ? "Zahodiť výdavok?" : "Zahodiť prevod?"} onClose={() => setAskLeave(false)}>
-          <p className="ask-text">{tx ? "Zmeny, ktoré si urobil, sa neuložia." : "Čo si vyplnil, sa stratí."}</p>
+        <Sheet title={tx ? S.form.leaveEdit : type === "expense" ? S.form.leaveExpense : S.form.leaveTransfer} onClose={() => setAskLeave(false)}>
+          <p className="ask-text">{tx ? S.form.leaveEditText : S.form.leaveNewText}</p>
           <SheetButtons>
-            <button type="button" className="btn soft" data-autofocus="" onClick={() => setAskLeave(false)}>Pokračovať v úprave</button>
-            <button type="button" className="btn danger" onClick={leave}>Zahodiť</button>
+            <button type="button" className="btn soft" data-autofocus="" onClick={() => setAskLeave(false)}>{S.keepEditing}</button>
+            <button type="button" className="btn danger" onClick={leave}>{S.discard}</button>
           </SheetButtons>
         </Sheet>
       )}
       {newCat && <CategoryEditor group={group} onClose={() => setNewCat(false)} onSaved={(id) => setCategory(id)} />}
       {saveError && <div className="banner warn" role="alert" style={{ marginTop: 10 }}><Icon name="alert" size={16} /> {saveError}</div>}
       <button className="btn block lg" style={{ marginTop: 10 }} disabled={!!problem || saved || busy} onClick={() => void save()}>
-        {busy ? "Ukladám…" : tx ? "Uložiť zmeny" : type === "expense" ? "Uložiť výdavok" : "Uložiť prevod"}
+        {busy ? S.saving : tx ? S.saveChanges : type === "expense" ? S.form.saveExpense : S.form.saveTransfer}
       </button>
       {tx && (
         <>
-          <div className="sec"><b>História zmien</b></div>
+          <div className="sec"><b>{S.form.history}</b></div>
           {events.length ? (
             <div className="card list">{events.map((e) => <HistoryRow key={e.id} event={e} group={group} />)}</div>
           ) : (
-            <div className="card" style={{ padding: 14 }}><span className="mu small">Zatiaľ bez zaznamenaných zmien.</span></div>
+            <div className="card" style={{ padding: 14 }}><span className="mu small">{S.form.noHistory}</span></div>
           )}
         </>
       )}

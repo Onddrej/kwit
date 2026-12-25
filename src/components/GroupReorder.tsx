@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent, type ReactNode } from "react";
 import { Icon } from "./icons";
 import "./groupReorder.css";
+import { S } from "@/lib/i18n";
 
 interface Drag {
   from: number;
@@ -30,7 +31,7 @@ export function GroupReorder({ items, onMove }: { items: { id: string; name: str
   const move = (from: number, to: number) => {
     if (from === to) return;
     onMove(from, to);
-    setSaid(`${items[from].name}: miesto ${to + 1} z ${items.length}`);
+    setSaid(S.reorder.moved(items[from].name, to + 1, items.length));
   };
 
   const start = (e: PointerEvent<HTMLButtonElement>, from: number) => {
@@ -111,13 +112,13 @@ export function GroupReorder({ items, onMove }: { items: { id: string; name: str
         {items.map((it, i) => (
           <div key={it.id} className={`rowi go-row${drag?.from === i ? " drag" : ""}`} style={{ transform: shift(i) }}>
             {it.body}
-            <button type="button" className="go-grip" aria-label={`Presunúť ${it.name}, miesto ${i + 1} z ${items.length}. Ťahaj alebo použi šípky hore a dole.`} onPointerDown={(e) => start(e, i)} onKeyDown={(e) => onKey(e, i)}>
+            <button type="button" className="go-grip" aria-label={S.reorder.grip(it.name, i + 1, items.length)} onPointerDown={(e) => start(e, i)} onKeyDown={(e) => onKey(e, i)}>
               <Icon name="grip" size={22} />
             </button>
           </div>
         ))}
       </div>
-      <p className="mu small" style={{ margin: "8px 4px 0" }}>Chyť skupinu za bodky a potiahni ju. Poradie vidíš len ty, po prihlásení na všetkých svojich zariadeniach.</p>
+      <p className="mu small" style={{ margin: "8px 4px 0" }}>{S.reorder.hint}</p>
       <span className="sr-only" aria-live="polite">{said}</span>
     </>
   );
