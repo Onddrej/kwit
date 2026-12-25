@@ -22,7 +22,7 @@
   <img src="https://img.shields.io/badge/Supabase-Postgres-3ecf8e" alt="Supabase Postgres">
 </p>
 
-![Four Kwit screens: group list with the total balance, balances as bubbles with suggested payments, a new expense, and a trip overview by category](docs/images/screens.png)
+![Four Kwit screens: groups with the total balance, balances as bubbles with suggested payments, a new expense, and a trip overview by category](docs/images/screens.png)
 
 > [!NOTE]
 > The app and the product page are available in English and Slovak. The app follows your browser language, and you can change it in Profile.
