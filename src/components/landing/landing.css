@@ -277,7 +277,6 @@ html:has(.lp) { scroll-padding-top: 68px; }
 .lp-end > .lp-pop { position: relative; line-height: 0; }
 .lp-end h2 { margin-top: 24px; max-width: 760px; font-size: clamp(32px, 4.6cqi, 52px); line-height: 1.08; letter-spacing: -0.04em; font-weight: 800; text-wrap: balance; }
 .lp-end p { margin: 14px 0 28px; font-size: 18px; color: var(--lm); }
-.lp-end .lp-fine { margin: 18px 0 0; font-size: 14.5px; }
 .lp-foot { margin-top: clamp(64px, 8cqi, 104px); border-top: 1px solid #dbe2d9; }
 .lp-foot > div { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 28px; padding-top: 28px; padding-bottom: 28px; font-size: 14.5px; color: var(--lm); }
 .lp-foot b { margin-right: auto; font-size: 19px; letter-spacing: -0.04em; font-weight: 800; color: var(--tx); }

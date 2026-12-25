@@ -346,7 +346,6 @@ export function Landing({ lang }: { lang: Lang }) {
             <h2 className="lp-in d4">{t("Ďalší výlet už s Kwitom", "Take Kwit on your next trip")}</h2>
             <p className="lp-in d5">{t("Zadarmo, bez inštalácie, v prehliadači.", "Free, in your browser, nothing to install.")}</p>
             <a className="lp-btn" href={APP(lang)}>{openKwit}</a>
-            {lang === "en" && <p className="lp-fine">The app itself is currently in Slovak.</p>}
           </div>
         </Section>
       </main>

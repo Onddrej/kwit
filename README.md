@@ -25,7 +25,7 @@
 ![Four Kwit screens: group list with the total balance, balances as bubbles with suggested payments, a new expense, and a trip overview by category](docs/images/screens.png)
 
 > [!NOTE]
-> The app interface is currently in Slovak. The product page is available in English and Slovak.
+> The app and the product page are available in English and Slovak. The app follows your browser language, and you can change it in Profile.
 
 ## Features
 
@@ -122,6 +122,7 @@ src/app/                  Routes: app screens, demo, and the product page (/en, 
 src/components/           UI components and their styles
 src/components/landing/   Product page, one component for both languages
 src/lib/                  Splitting, balances, sync, currencies and their tests
+src/lib/i18n/             App texts in Slovak and English
 public/sw.js              Service worker
 supabase/                 Database migrations and the sign-in email template
 ```

@@ -17,7 +17,7 @@ Webová aplikácia na zdieľanie skupinových výdavkov, inšpirovaná Settle Up
 
 * Next.js (App Router) + TypeScript, hosting na Verceli
 * Supabase: Postgres databáza, prihlásenie a úložisko fotiek skupín
-* Jazyk rozhrania: slovenčina, texty pripravené na neskorší preklad
+* Jazyk rozhrania: slovenčina a angličtina, prepína sa v Profile
 
 ## Účty a prístup
 
@@ -52,7 +52,7 @@ Webová aplikácia na zdieľanie skupinových výdavkov, inšpirovaná Settle Up
 * Pri delení presnými sumami možno rozdiel medzi celkovou sumou a súčtom zadaných súm (napríklad poplatok za stôl alebo tringelt) rozdeliť rovnomerne ako spoločnú časť. Predvolene sa delí medzi členov so zadanou sumou a výber sa dá zmeniť. Spoločná časť sa prepočíta pri každej zmene celkovej sumy; kým ju používateľ nerozdelí, formulár hlási chýbajúcu sumu
 * Sumu člena pri delení presnými sumami možno zadať aj ako výpočet (napríklad 12,90 + 4,50)
 * Každý výdavok má kategóriu. Nová skupina má 7 predvolených (Letenky, Ubytovanie, Doprava, Jedlo, Atrakcie, Pitie, Iné; predvolená je Iné); prevody kategóriu nemajú
-* Kategórie si upravuje každá skupina zvlášť a mení ich len správca: predvolené možno premenovať, prefarbiť, zmeniť im ikonu, zoradiť a skryť; vlastné (najviac 16 kategórií v skupine) majú názov, jednu z 18 farieb (rovnakej sýtosti ako predvolené; farba, ktorú už má iná kategória, je označená) a jednu z vybraných ikon appky, v ktorých sa dá hľadať po slovensky aj bez diakritiky a ktoré sa navrhnú podľa názvu kategórie. Vlastnú bez výdavkov možno zmazať; vlastnú s výdavkami možno skryť, alebo zmazať a jej výdavky sa presunú do Iné. Skrytá sa neponúka pri novom výdavku, ale ostáva pri starých a v súhrne. „Iné“ sa skryť ani zmazať nedá
+* Kategórie si upravuje každá skupina zvlášť a mení ich len správca: predvolené možno premenovať, prefarbiť, zmeniť im ikonu, zoradiť a skryť; vlastné (najviac 16 kategórií v skupine) majú názov, jednu z 18 farieb (rovnakej sýtosti ako predvolené; farba, ktorú už má iná kategória, je označená) a jednu z vybraných ikon appky, v ktorých sa dá hľadať po slovensky (aj bez diakritiky) aj po anglicky a ktoré sa navrhnú podľa názvu kategórie. Vlastnú bez výdavkov možno zmazať; vlastnú s výdavkami možno skryť, alebo zmazať a jej výdavky sa presunú do Iné. Skrytá sa neponúka pri novom výdavku, ale ostáva pri starých a v súhrne. „Iné“ sa skryť ani zmazať nedá
 * Úprava kategórií vyžaduje pripojenie a zapíše sa do histórie aktivity
 * Neskôr: šablóny kategórií pri zakladaní skupiny (napr. Výlet, Domácnosť, Oslava)
 * Transakcie možno upravovať a mazať; každá zmena sa zobrazí v histórii aktivity
