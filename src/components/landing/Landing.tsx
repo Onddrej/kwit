@@ -8,6 +8,7 @@ import "./landing.css";
 import { BillDemo, CatsDemo, ModeDemo, ViewDemo } from "./demos";
 import { MotionRoot, MotionToggle } from "./Motion";
 import { Avatar, Balance, Brand, Bubbles, Card, Check, Coin, Confetti, Groups, Ico, Label, Phone, Section } from "./parts";
+import { Wall } from "./Wall";
 
 /** Produktová stránka Kwitu. Jeden komponent pre obe jazykové verzie: t("po slovensky", "in English"). */
 
@@ -321,6 +322,8 @@ export function Landing({ lang }: { lang: Lang }) {
             </div>
           </div>
         </Section>
+
+        <Wall lang={lang} />
 
         <Section id="opensource">
           <div className="lp-duo code">

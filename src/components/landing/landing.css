@@ -240,6 +240,17 @@ html:has(.lp) { scroll-padding-top: 68px; }
 .lp-catrows .lp-bar > div { background: var(--c); transition-duration: 0.7s; }
 .lp-plus { padding: 0 7px; border-radius: 99px; color: #fff; font-size: 11px; font-weight: 700; line-height: 18px; white-space: nowrap; }
 
+/* ── stena mobilov ───────────────────────────────────────────────── */
+.lp-wall { --w: clamp(212px, 21cqi, 344px); position: relative; height: clamp(500px, 52cqi, 840px); margin-top: clamp(64px, 8cqi, 104px); overflow: clip; view-timeline: --lp-wall block; background: radial-gradient(75% 90% at 50% 45%, #23906a, #0f5c42 62%, #0a4733); }
+.lp-wall > div { position: absolute; left: 50%; top: 50%; display: flex; align-items: center; gap: calc(var(--w) * 0.12); transform: translate(-50%, -50%) rotate(-12deg); }
+.lp-wall > div > div { display: flex; flex-direction: column; gap: calc(var(--w) * 0.12); transform: translateY(calc(var(--w) * var(--y))); }
+.lp-wall img { flex: none; width: var(--w); height: calc(var(--w) * 2.108); padding: calc(var(--w) * 0.028); border-radius: calc(var(--w) * 0.16); background: #101a15; box-shadow: inset 0 0 0 1.5px #3b4a42, inset 0 0 0 3px #0b120e, 0 40px 60px -8px rgba(2, 20, 13, 0.55); }
+/* pri posúvaní stránky idú susedné stĺpce pomaly proti sebe */
+@supports (animation-timeline: view()) {
+  .lp-wall > div > div { animation: lp-pass linear both; animation-timeline: --lp-wall; }
+  .lp-wall > div > div:nth-child(even) { animation-direction: reverse; }
+}
+
 /* ── ďalšie funkcie ───────────────────────────────────────────────── */
 .lp-bubbles { position: relative; height: 180px; border-radius: 20px; background: var(--bg); overflow: hidden; }
 .lp-bubbles.white { height: 176px; background: #fff; }
@@ -430,6 +441,7 @@ html:has(.lp) { scroll-padding-top: 68px; }
 
 /* ── pohyb: prvok má vždy hotový vzhľad, animácia popisuje len začiatok ── */
 @keyframes lp-head { from { background-color: var(--bg); box-shadow: 0 1px 0 transparent; } }
+@keyframes lp-pass { from { translate: 0 calc(var(--w) * 0.16); } to { translate: 0 calc(var(--w) * -0.16); } }
 @keyframes lp-rise { from { opacity: 0; transform: translateY(36px); } }
 @keyframes lp-sheet { from { opacity: 0; transform: translateY(110px); } }
 @keyframes lp-pop { from { transform: scale(0.3) rotate(-12deg); opacity: 0; } 55% { opacity: 1; } }
