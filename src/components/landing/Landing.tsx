@@ -1,8 +1,11 @@
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
+import { CategoryIcon, categoryTileStyle } from "@/components/CategoryIcon";
+import { DEFAULT_CATEGORIES, findCategory } from "@/lib/categories";
 import { dirham, euro, GITHUB_URL, LANDING, pick, type Lang } from "@/lib/landing";
+import { TRIP_CATS, type TripCat } from "@/lib/landingTrip";
 import "./landing.css";
-import { BillDemo, ModeDemo, ViewDemo } from "./demos";
+import { BillDemo, CatsDemo, ModeDemo, ViewDemo } from "./demos";
 import { MotionRoot, MotionToggle } from "./Motion";
 import { Avatar, Balance, Brand, Bubbles, Card, Check, Coin, Confetti, Groups, Ico, Label, Phone, Section } from "./parts";
 
@@ -11,6 +14,10 @@ import { Avatar, Balance, Brand, Bubbles, Card, Check, Coin, Confetti, Groups, I
 // Do appky sa ide úplným načítaním (obyčajný <a>), aby sa spustila ako po otvorení z prehliadača alebo z plochy.
 const APP = "/";
 const DEMO = "/demo";
+
+const category = (id: TripCat) => findCategory(DEFAULT_CATEGORIES, id);
+// Ikony sa vykreslia na serveri, aby si prehliadač nesťahoval celú sadu ikon appky.
+const CAT_ICONS = Object.fromEntries(TRIP_CATS.map((id) => [id, <CategoryIcon key={id} name={category(id).icon} />])) as Record<TripCat, ReactNode>;
 
 export function landingMetadata(lang: Lang): Metadata {
   const t = pick(lang);
@@ -30,8 +37,9 @@ export function landingMetadata(lang: Lang): Metadata {
 export function Landing({ lang }: { lang: Lang }) {
   const t = pick(lang);
   const openKwit = t("Otvoriť Kwit", "Open Kwit");
-  const pct = (n: number) => t(`${n}\u00a0%`, `${n}%`);
-  const head = (title: string, lead?: string) => (
+  /** Pokračovanie textu, ktoré sa na mobile vynechá, aby sa ukážka zmestila na jednu obrazovku. */
+  const more = (sk: string, en: string) => <span className="lp-sm-hide"> {t(sk, en)}</span>;
+  const head = (title: string, lead?: ReactNode) => (
     <>
       <h2 className="lp-h2 lp-in">{title}</h2>
       {lead && <p className="lp-lead lp-in d1">{lead}</p>}
@@ -45,6 +53,16 @@ export function Landing({ lang }: { lang: Lang }) {
       <p>{text}</p>
     </Card>
   );
+  const change = (cat: TripCat, action: "pencil" | "trash", name: string, who: string, sum: number, before?: number) => {
+    const Sum = action === "trash" ? "s" : "b";
+    return (
+      <div className={action}>
+        <span className="lp-tile" style={categoryTileStyle(category(cat))}>{CAT_ICONS[cat]}<span className="lp-badge d6"><CategoryIcon name={action} size={11} /></span></span>
+        <span className="lp-grow"><Sum>{name}</Sum><small>{who}</small></span>
+        <span className="lp-sum">{before && <small><s>{euro(before, lang)}</s></small>}<Sum>{euro(sum, lang)}</Sum></span>
+      </div>
+    );
+  };
 
   return (
     <MotionRoot lang={lang}>
@@ -60,6 +78,7 @@ export function Landing({ lang }: { lang: Lang }) {
           <a href={LANDING.sk} lang="sk" hrefLang="sk" aria-label="Slovensky" aria-current={lang === "sk" ? "page" : undefined}>SK</a>
           <a href={LANDING.en} lang="en" hrefLang="en" aria-label="English" aria-current={lang === "en" ? "page" : undefined}>EN</a>
         </div>
+        <a className="lp-btn small light" href={DEMO}>Demo</a>
         <a className="lp-btn small lp-sm-hide" href={APP}>{openKwit}</a>
       </header>
 
@@ -71,10 +90,8 @@ export function Landing({ lang }: { lang: Lang }) {
               <span className="lp-free"><span className="lp-hop d5">{t("Zadarmo.", "Free.")}<Confetti delay="d8" loop={6000} /></span></span>
             </h1>
             <p className="lp-in d2">
-              {t(
-                "Kwit spája na jednom mieste to, čo by si inak hľadal vo viacerých appkách na delenie výdavkov. Od rýchleho „kto komu koľko“ až po bloček z reštaurácie a hotovosť v cudzej mene.",
-                "Kwit puts in one place what you would otherwise look for across several bill-splitting apps. From a quick “who owes whom” to restaurant bills and foreign cash.",
-              )}
+              {t("Kwit spája na jednom mieste to, čo by si inak hľadal vo viacerých appkách na delenie výdavkov.", "Kwit puts in one place what you would otherwise look for across several bill-splitting apps.")}
+              {more("Od rýchleho „kto komu koľko“ až po bloček z reštaurácie a hotovosť v cudzej mene.", "From a quick “who owes whom” to restaurant bills and foreign cash.")}
             </p>
             <div className="lp-actions lp-stag d3">
               <a className="lp-btn" href={APP}>{openKwit}</a>
@@ -105,16 +122,15 @@ export function Landing({ lang }: { lang: Lang }) {
 
         <Section id="vyhody">
           <div className="lp-two">
-            <article data-rv className="lp-big green lp-in">
-              <div className="lp-big-coin"><Coin size={190} tile={false} anim="float" delay="d2" fill="rgba(255,255,255,0.16)" /></div>
-              <div className="lp-zero lp-pop d2" data-loop="7000">{t("0\u00a0€", "€0")}</div>
+            <article data-rv className="lp-perk green lp-in">
+              <div className="lp-perk-mark lp-pop d2" data-loop="7000">{t("0\u00a0€", "€0")}</div>
               <h2>{t("Zadarmo", "Free")}</h2>
               <p>{t("Žiadne predplatné, žiadna platená verzia, žiadne reklamy. Každá funkcia je dostupná každému.", "No subscription, no paid tier, no ads. Every feature is available to everyone.")}</p>
             </article>
-            <article data-rv className="lp-big dark lp-in d1">
-              <div className="lp-repo" data-loop="8000"><Ico name="github" size={64} width={1.5} color="#9fe0c4" className="lp-draw slow d4" /><span className="lp-type d9">Onddrej/kwit</span></div>
+            <article data-rv className="lp-perk dark lp-in d1">
+              <div className="lp-perk-mark" data-loop="8000"><Ico name="github" size={56} width={1.5} color="#9fe0c4" className="lp-draw slow d4" /></div>
               <h2>Open source</h2>
-              <p>{t("Celý kód je na GitHube. Pozri si, čo appka robí s tvojimi údajmi, spusti si ju u seba alebo pridaj, čo ti chýba.", "All the code is on GitHub. See what the app does with your data, run your own copy or add what you are missing.")}</p>
+              <p>{t("Celý kód je na GitHube. Pozri si, čo appka robí s tvojimi údajmi, spusti si ju u seba alebo pridaj, čo ti chýba.", "All the code is on GitHub. See what the app does with your data, run your own copy or add what you need.")}</p>
             </article>
           </div>
         </Section>
@@ -124,7 +140,10 @@ export function Landing({ lang }: { lang: Lang }) {
             <div data-rv style={{ flexBasis: 380 }}>
               {head(
                 t("Funguje ako web aj ako aplikácia", "Works as a website and as an app"),
-                t("Otvoríš ho v prehliadači na počítači aj v mobile a nič nesťahuješ. Ak ho používaš častejšie, pridáš si ho na plochu a otvára sa ako bežná appka.", "Open it in a browser on your computer or phone, with nothing to download. If you use it often, add it to your home screen and it opens like any other app."),
+                <>
+                  {t("Otvoríš ho v prehliadači na počítači aj v mobile a nič nesťahuješ.", "Open it in a browser on your computer or phone, with nothing to download.")}
+                  {more("Ak ho používaš častejšie, pridáš si ho na plochu a otvára sa ako bežná appka.", "If you use it often, add it to your home screen and it opens like any other app.")}
+                </>,
               )}
               {checks([t("Počítač, Android aj iPhone", "Computer, Android and iPhone"), t("Inštalácia bez obchodu s aplikáciami", "Installs without an app store"), t("Výdavok pridáš aj bez signálu, odošle sa po pripojení", "Add expenses without signal, they sync once you are online")], "d3")}
             </div>
@@ -160,14 +179,17 @@ export function Landing({ lang }: { lang: Lang }) {
             <div data-rv style={{ flexBasis: 400 }}>
               {head(
                 t("Členovia sa nemusia prihlasovať", "Members never have to log in"),
-                t("Účet má len ten, kto skupinu založí. Ostatní dostanú odkaz, vyberú si svoje meno a môžu pridávať výdavky. Bez registrácie, hesla aj overovacích e-mailov.", "Only the person who creates the group has an account. Everyone else gets a link, picks their name and starts adding expenses. No sign-up, password or confirmation email."),
+                <>
+                  {t("Účet má len ten, kto skupinu založí. Ostatní dostanú odkaz, vyberú si svoje meno a môžu pridávať výdavky.", "Only the person who creates the group has an account. Everyone else gets a link, picks their name and starts adding expenses.")}
+                  {more("Bez registrácie, hesla aj overovacích e-mailov.", "No sign-up, password or confirmation email.")}
+                </>,
               )}
               <ol className="lp-steps lp-stag d3">
                 {[
                   [t("Založ skupinu", "Create a group"), t("Názov, mena a mená ľudí.", "A name, a currency and who is in.")],
                   [t("Pošli odkaz", "Send the link"), t("Napríklad do skupinového chatu.", "To your group chat, for example.")],
                   [t("Pridávajte výdavky", "Add expenses"), t("Kwit priebežne počíta, kto komu dlží.", "Kwit keeps track of who owes whom.")],
-                ].map(([a, b], i) => <li key={a}><span className="lp-num" aria-hidden="true">{i + 1}</span><span><b>{a}</b><span>{b}</span></span></li>)}
+                ].map(([a, b], i) => <li key={a}><span className="lp-num" aria-hidden="true">{i + 1}</span><span><b>{a}</b><span className="lp-sm-hide">{b}</span></span></li>)}
               </ol>
             </div>
           </div>
@@ -177,9 +199,24 @@ export function Landing({ lang }: { lang: Lang }) {
           <ViewDemo lang={lang}>
             {head(
               t("Vidíš len svoje, alebo celú skupinu", "See just your part, or the whole group"),
-              t("Nie každý chce čítať všetky účty. Člen si prepne, čo ho zaujíma, a Kwit si to zapamätá.", "Not everyone wants to read every bill. Each member picks what they care about and Kwit remembers it."),
+              <>
+                <span className="lp-sm-hide">{t("Nie každý chce čítať všetky účty.", "Not everyone wants to read every bill.")} </span>
+                {t("Člen si prepne, čo ho zaujíma, a Kwit si to zapamätá.", "Each member picks what they care about and Kwit remembers it.")}
+              </>,
             )}
           </ViewDemo>
+        </Section>
+
+        <Section id="kategorie">
+          <CatsDemo lang={lang} icons={CAT_ICONS}>
+            {head(
+              t("Jednoduché kategórie, pekný prehľad", "Simple categories, a clear overview"),
+              <>
+                {t("Pri zapisovaní výdavku ťukneš na kategóriu. Kwit ju hneď započíta do grafu", "Tap a category when you add an expense. Kwit counts it into the chart")}
+                {more("a ty vidíš, koľko si minul na jedlo, dopravu alebo ubytovanie", "straight away and you see how much went on food, transport or your stay")}.
+              </>,
+            )}
+          </CatsDemo>
         </Section>
 
         <Section id="specialne">
@@ -192,7 +229,11 @@ export function Landing({ lang }: { lang: Lang }) {
           <div className="lp-cards">
             <Card style={{ flex: "1.25 1 480px" }}>
               <h3 className="lp-h3">{t("Bloček z reštaurácie", "The restaurant bill")}</h3>
-              <p>{t("Každý má svoje jedlo, vodu pili len niektorí a tringelt ide na všetkých. Zapíšeš to raz a Kwit dopočíta podiely. Ťukni na mená a vyskúšaj si to.", "Everyone has their own meal, only some shared the water and the tip is on all of you. Enter it once and Kwit works out the shares. Tap the names to try it.")}</p>
+              <p>
+                {t("Každý má svoje jedlo, vodu pili len niektorí a tringelt ide na všetkých.", "Everyone has their own meal, only some shared the water and the tip is on all of you.")}
+                {more("Zapíšeš to raz a Kwit dopočíta podiely.", "Enter it once and Kwit works out the shares.")}{" "}
+                {t("Ťukni na mená a vyskúšaj si to.", "Tap the names to try it.")}
+              </p>
               <BillDemo lang={lang} />
             </Card>
             <Card className="d1 lp-col" style={{ flexBasis: 380 }}>
@@ -245,13 +286,12 @@ export function Landing({ lang }: { lang: Lang }) {
               t("Kwit navrhne, kto má komu poslať peniaze. Kód PAY by square načítaš v bankovej appke, IBAN aj suma sú už vyplnené.", "Kwit suggests who should pay whom. Scan the PAY by square code in a Slovak banking app and the IBAN and amount are already filled in."),
             )}
             {feature(
-              <div className="lp-cats lp-stag d2" data-loop="7000">
-                {([[t("Ubytovanie", "Stay"), 46, "var(--ac)"], [t("Jedlo", "Food"), 28, "#e0913a"], [t("Doprava", "Transport"), 18, "#3f74c9"], [t("Iné", "Other"), 8, "#8a7fb8"]] as const).map(([name, n, color]) => (
-                  <div key={name}><span>{name}</span><div className="lp-bar thick"><div className="lp-grow-x" style={{ width: `${n * 2}%`, background: color }} /></div><b data-cnt="100">{pct(n)}</b></div>
-                ))}
+              <div className="lp-changes lp-stag d2" data-loop="7500">
+                {change("food", "pencil", t("Večera na námestí", "Dinner on the square"), t("Upravila Mia", "Edited by Mia"), 6390, 5890)}
+                {change("transport", "trash", t("Autobus na letisko", "Airport bus"), t("Zmazal Peter", "Deleted by Peter"), 960)}
               </div>,
-              t("Prehľad výletu", "Trip overview"),
-              t("Na čo išli peniaze, po kategóriách, ktoré si upravíš podľa seba. Dáta stiahneš do CSV alebo Excelu.", "Where the money went, by categories you can edit to suit you. Export the data to CSV or Excel."),
+              t("História zmien", "History of changes"),
+              t("Vidíš, kto čo pridal, upravil alebo zmazal a aká suma tam bola predtým. Nikto tak nezmení účty potichu.", "See who added, edited or deleted what, and what the amount was before. Nobody can quietly change the bill."),
               "d1",
             )}
             {feature(

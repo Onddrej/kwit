@@ -24,7 +24,7 @@ export function Legend({ totals }: { totals: CategoryTotal[] }) {
 }
 
 /** Koláč s textom uprostred. */
-export function Donut({ totals, size = 190, width = 30, children }: { totals: CategoryTotal[]; size?: number; width?: number; children?: ReactNode }) {
+export function Donut({ totals, size = 190, width = 30, children }: { totals: Pick<CategoryTotal, "id" | "color" | "total">[]; size?: number; width?: number; children?: ReactNode }) {
   const sum = totals.reduce((a, t) => a + t.total, 0);
   const r = (size - width) / 2;
   const L = 2 * Math.PI * r;

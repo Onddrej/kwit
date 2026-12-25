@@ -1,12 +1,15 @@
 "use client";
 
-import { useState, type ReactNode } from "react";
+import { useState, type CSSProperties, type ReactNode } from "react";
+import { Donut } from "@/components/CategoryViz";
+import { underWhite } from "@/lib/colors";
 import { euro, pick, type Lang } from "@/lib/landing";
+import { TRIP_DAYS, TRIP_EXPENSES, tripTotals, type TripCat } from "@/lib/landingTrip";
 import { allocate } from "@/lib/split";
 import { Bump, useAutoplay } from "./Motion";
-import { Avatar, Bubbles, Ico, Label, Phone, type Initial } from "./parts";
+import { Avatar, Bubbles, Check, Ico, Label, Phone, type Initial } from "./parts";
 
-/** Tri ukážky, ktoré si návštevník môže vyskúšať. Počítajú rovnakou funkciou ako appka. */
+/** Štyri ukážky, ktoré si návštevník môže vyskúšať. Počítajú rovnakou funkciou ako appka. */
 
 type P = { lang: Lang };
 
@@ -38,7 +41,7 @@ export function ViewDemo({ lang, children }: P & { children: ReactNode }) {
           {options.map((o) => (
             <button key={o.icon} type="button" className="lp-opt" aria-pressed={o.on} onClick={() => { take(); setMine(o.value); }}>
               <span className="lp-tile"><Ico name={o.icon} size={22} color="var(--ac-dk)" /></span>
-              <span><b>{o.name}</b><span>{o.text}</span></span>
+              <span><b>{o.name}</b><span className="lp-sm-hide">{o.text}</span></span>
             </button>
           ))}
         </div>
@@ -65,6 +68,69 @@ export function ViewDemo({ lang, children }: P & { children: ReactNode }) {
           </div>
         </Phone>
       </div>
+    </div>
+  );
+}
+
+/** Nový výdavok sa ťuknutím zaradí do kategórie a graf výletu sa hneď prepočíta. */
+export function CatsDemo({ lang, icons, children }: P & { icons: Record<TripCat, ReactNode>; children: ReactNode }) {
+  const t = pick(lang);
+  const [step, setStep] = useState(0);
+  const [cat, setCat] = useState(TRIP_EXPENSES[0].cat);
+  const { ref, take, live } = useAutoplay<HTMLDivElement>(() => {
+    const next = (step + 1) % TRIP_EXPENSES.length;
+    setStep(next);
+    setCat(TRIP_EXPENSES[next].cat);
+  });
+  const now = TRIP_EXPENSES[step];
+  const totals = tripTotals(lang, step, cat);
+  const sum = totals.reduce((a, c) => a + c.total, 0), top = Math.max(...totals.map((c) => c.total));
+  const picked = totals.find((c) => c.id === cat)!;
+  return (
+    <div className="lp-catbox" ref={ref}>
+      <div data-rv className="lp-catbox-new">
+        {children}
+        <div className="lp-new lp-in d3">
+          <b>{t("Nový výdavok", "New expense")}</b>
+          <div className="lp-new-row"><span key={step} className="lp-type">{t(now.sk, now.en)}</span><Bump>{euro(now.sum, lang)}</Bump></div>
+          <div role="group" aria-label={t("Kategória výdavku", "Expense category")} className="lp-picks">
+            {totals.map((c) => (
+              <button key={c.id} type="button" aria-pressed={c.id === cat} style={{ "--c": c.color, "--on": underWhite(c.color) } as CSSProperties} onClick={() => { take(); setCat(c.id); }}>
+                {icons[c.id]}{c.label}
+              </button>
+            ))}
+          </div>
+        </div>
+      </div>
+      <div data-rv className="lp-in lp-center lp-catbox-trip d1">
+        <Phone className="cats" role="group" aria-label={t("Prehľad výletu podľa kategórií", "Trip overview by category")}>
+          <div className="lp-screen">
+            <div className="lp-trip"><b className="lp-screen-title">{t("Maroko 2026", "Morocco 2026")}</b><small>{t("12. 9. – 16. 9. · 5 dní", "Sep 12 – 16 · 5 days")}</small></div>
+            <div className="lp-donut">
+              <Donut totals={totals} size={160} width={25}>
+                <div><span>{t("Spolu", "Total")}</span><Bump>{euro(sum, lang)}</Bump><span className="lp-sm-hide">{euro(Math.round(sum / TRIP_DAYS), lang)} / {t("deň", "day")}</span></div>
+              </Donut>
+            </div>
+            <div className="lp-catrows">
+              {totals.map((c) => (
+                <div key={c.id} className={c.id === cat ? "on" : undefined} style={{ "--c": c.color } as CSSProperties}>
+                  <span>{icons[c.id]}</span>
+                  <div className="lp-grow">
+                    <div className="lp-between"><span>{c.label}</span>{c.id === cat && <span key={step} className="lp-plus lp-pop d3" style={{ background: underWhite(c.color) }}>+{euro(now.sum, lang).replace(/[^\d.,]/g, "")}</span>}<Bump>{euro(c.total, lang)}</Bump></div>
+                    <div className="lp-bar"><div style={{ width: `${(c.total / top) * 100}%` }} /></div>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        </Phone>
+      </div>
+      <p className="sr-only" aria-live={live}>{picked.label}: {euro(picked.total, lang)}</p>
+      <ul data-rv className="lp-checks inline lp-stag lp-sm-hide">
+        <Check>{t("Vlastné kategórie", "Custom categories")}</Check>
+        <Check>{t("Moje, alebo celá skupina", "Mine or whole group")}</Check>
+        <Check>{t("Export do CSV a Excelu", "CSV and Excel export")}</Check>
+      </ul>
     </div>
   );
 }
@@ -121,7 +187,11 @@ export function BillDemo({ lang }: P) {
             <Avatar who={p.id} size={34} />
             <span className="lp-grow">
               <b>{p.name}</b>
-              <small>{euro(p.own, lang)}{waterShare[i] > 0 && ` + ${euro(waterShare[i], lang)} ${t("voda", "water")}`}{tipShare[i] > 0 && ` + ${euro(tipShare[i], lang)} ${t("tringelt", "tip")}`}</small>
+              <small>
+                {euro(p.own, lang)}
+                {waterShare[i] > 0 && <> + {euro(waterShare[i], lang)}<span className="lp-sm-hide"> {t("voda", "water")}</span></>}
+                {tipShare[i] > 0 && <> + {euro(tipShare[i], lang)}<span className="lp-sm-hide"> {t("tringelt", "tip")}</span></>}
+              </small>
             </span>
             <Bump>{euro(p.own + waterShare[i] + tipShare[i], lang)}</Bump>
           </div>

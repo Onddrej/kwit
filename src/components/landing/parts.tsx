@@ -5,8 +5,8 @@ import { euro, pick, type Lang } from "@/lib/landing";
 
 type L = { lang: Lang };
 
-/** Minca z loga. anim: join = polovice sa spoja, float = pomaly sa rozchádzajú, done = spojí sa a potvrdí fajkou. */
-export function Coin({ size, tile = true, anim, delay = "", fill = "#fff" }: { size: number; tile?: boolean; anim?: "join" | "float" | "done"; delay?: string; fill?: string }) {
+/** Minca z loga. anim: join = polovice sa spoja, done = spojí sa a potvrdí fajkou. */
+export function Coin({ size, tile = true, anim, delay = "", fill = "#fff" }: { size: number; tile?: boolean; anim?: "join" | "done"; delay?: string; fill?: string }) {
   const id = `lp${useId().replace(/\W/g, "")}`;
   return (
     <svg className={`lp-coin ${anim ? `lp-${anim}` : ""} ${delay}`} width={size} height={size} viewBox="0 0 512 512" aria-hidden="true">
