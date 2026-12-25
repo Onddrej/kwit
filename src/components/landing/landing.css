@@ -22,8 +22,8 @@
 .lp :is(.lp-balance-sum, .lp-sum, .lp-bump, .lp-between b, .lp-lines b, .lp-donut, .lp-plus, .lp-settle b, .lp-fx b, .lp-bubble span) { font-variant-numeric: tabular-nums; }
 
 /* ── rozloženie ───────────────────────────────────────────────────── */
-.lp-head, .lp-hero, .lp-sec, .lp-foot > div { max-width: 1160px; margin: 0 auto; padding-left: 24px; padding-right: 24px; }
-.lp-sec { padding-top: clamp(64px, 8cqi, 104px); scroll-margin-top: -32px; }
+.lp-hero, .lp-sec, .lp-foot > div { max-width: 1160px; margin: 0 auto; padding-left: 24px; padding-right: 24px; }
+.lp-sec { --top: clamp(64px, 8cqi, 104px); padding-top: var(--top); scroll-margin-top: calc(28px - var(--top)); }
 .lp-duo { display: flex; flex-wrap: wrap; align-items: center; gap: 48px; }
 .lp-duo.reverse { flex-wrap: wrap-reverse; }
 .lp-duo.code { gap: 40px; }
@@ -55,7 +55,13 @@
 .lp-checks.inline { flex-flow: row wrap; gap: 8px 22px; margin-top: 26px; font-size: 15px; font-weight: 600; color: var(--lm); }
 
 /* ── hlavička a úvod ──────────────────────────────────────────────── */
-.lp-head { display: flex; align-items: center; gap: 12px 24px; padding-top: 18px; padding-bottom: 18px; }
+/* Ostáva hore aj pri posúvaní. Pozadie je cez celú šírku, obsah zarovnaný so stránkou. */
+.lp-head { position: sticky; top: 0; z-index: 30; display: flex; align-items: center; gap: 12px 24px; padding: calc(12px + env(safe-area-inset-top)) max(24px, calc((100% - 1112px) / 2)) 12px; background: color-mix(in srgb, var(--bg) 88%, transparent); backdrop-filter: blur(14px); box-shadow: 0 1px 0 var(--ln); }
+/* na začiatku stránky je hlavička bez čiary; prehliadač bez tejto funkcie ju ukáže stále */
+@supports (animation-timeline: scroll()) {
+  .lp-head { animation: lp-head linear both; animation-timeline: scroll(); animation-range: 0 48px; }
+}
+html:has(.lp) { scroll-padding-top: 68px; }
 .lp-hov { margin-right: auto; }
 .lp-brand { display: flex; align-items: center; gap: 8px; font-weight: 800; letter-spacing: -0.04em; }
 .lp-head nav { display: flex; gap: 24px; font-size: 15px; font-weight: 600; }
@@ -288,11 +294,11 @@
   .lp-catbox-trip { grid-column: 1; grid-row: auto; }
 }
 
-/* ── mobil: každá funkcia aj s ukážkou sa zmestí na jednu obrazovku (asi 650 px) ── */
+/* ── mobil: každá funkcia aj s ukážkou sa zmestí na jednu obrazovku pod hlavičku (asi 600 px) ── */
 @container lp (max-width: 560px) {
   .lp .lp-sm-hide { display: none; }
-  .lp-head, .lp-hero, .lp-sec, .lp-foot > div { padding-left: 20px; padding-right: 20px; }
-  .lp-sec { padding-top: 60px; }
+  .lp-hero, .lp-sec, .lp-foot > div { padding-left: 20px; padding-right: 20px; }
+  .lp-sec { --top: 60px; }
   .lp-h2 { font-size: 28px; }
   .lp-h3 { font-size: 20px; }
   .lp-h3.under { margin-top: 16px; }
@@ -304,7 +310,7 @@
   .lp-card p { margin-top: 6px; font-size: 15px; line-height: 1.45; }
   .lp-btn { width: 100%; }
 
-  .lp-head { gap: 10px; padding-top: 14px; padding-bottom: 14px; }
+  .lp-head { gap: 10px; padding: calc(6px + env(safe-area-inset-top)) 20px 6px; }
   .lp-head .lp-btn { width: auto; min-height: 44px; padding: 0 14px; }
   .lp-hero { gap: 26px; padding-top: 14px; }
   .lp-hero p { margin-top: 14px; font-size: 17px; line-height: 1.5; }
@@ -343,7 +349,7 @@
   .lp-opt .lp-tile { width: 30px; height: 30px; border-radius: 10px; }
   .lp-opt svg { width: 17px; height: 17px; }
   .lp-opt b { font-size: 15px; line-height: 1.25; }
-  .lp-phone.view { height: 432px; border-width: 8px; border-radius: 36px; box-shadow: 0 20px 40px rgba(22, 35, 29, 0.2); }
+  .lp-phone.view { height: 396px; border-width: 8px; border-radius: 36px; box-shadow: 0 20px 40px rgba(22, 35, 29, 0.2); }
   .lp-phone.view .lp-screen { padding-top: 16px; }
   .lp-phone.view :is(.lp-screen, .lp-swap) { gap: 10px; }
 
@@ -424,6 +430,7 @@
 }
 
 /* ── pohyb: prvok má vždy hotový vzhľad, animácia popisuje len začiatok ── */
+@keyframes lp-head { from { background-color: var(--bg); box-shadow: 0 1px 0 transparent; } }
 @keyframes lp-rise { from { opacity: 0; transform: translateY(36px); } }
 @keyframes lp-sheet { from { opacity: 0; transform: translateY(110px); } }
 @keyframes lp-pop { from { transform: scale(0.3) rotate(-12deg); opacity: 0; } 55% { opacity: 1; } }
